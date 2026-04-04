@@ -22,10 +22,15 @@ Thanks to some experimenting these factors could be determined:
 - Several bones in a geometry can be batched together, yet larger amounts are split into multiple draw calls
   - up to 8 bones in one render controller can be batched into one draw call
   - exceeding bones are put into another one
-  - bones without any associated cubes are also count towards that limit
+  - bones without any associated cubes also count towards that limit
   - example villager v2 geometry
     - the entire geometry uses one draw call, except the nose, as the nose would be the 9th bone
-    - even though bones such as `held_item` do not posses any associate cubes
+    - even though bones such as `held_item` do not possess any associated cubes
+  - the limit is hardcoded in the actor vertex shader as a fixed-size uniform array (`mat4 Bones[8]`), it cannot be changed at runtime and raising it requires recompiling all shader permutations
+  - likely cause: uniform register/bandwidth pressure- every draw call uploads the full array, sharing constant buffer space with all other shader uniforms; 8 is also a performance tradeoff (too few = more draw calls, too many = heavier per-draw upload)
+  - notably the same actor shader already uses an SSBO for lighting data (`DirectionalLightSources`), so the fixed array for bones appears to be legacy carryover rather than a hard technical constraint
+  - why not 16? feasible under the same constraints, but the exact reason for 8 is unclear- possibly a conservative BGFX-era choice made before SSBOs were meaningfully available on mobile targets
+  - SSBOs (available across Vulkan, Metal, GLES 3.1) would eliminate the limit: runtime-sized, heap-bound, no per-draw full-array upload; Bedrock's own Android 8.0 minimum requirement means the historical platform holdout no longer applies
 
 - `render_group_id` does not seem to impact batching
 
