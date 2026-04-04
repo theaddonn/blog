@@ -30,18 +30,6 @@ And in fact, it was doing something very unexpected.
 ![Testing the 8-bone batching behaviour with a vanilla game entity](some_extra_blog_assets/vil_1.png)
 ![Full entity for comparison- the nose reliably overflows into a second draw call](some_extra_blog_assets/vil_3.png)
 
-```mermaid
-flowchart LR
-    subgraph dc1["Draw Call 1"]
-        B1[Bone 1] & B2[Bone 2] & B3[Bone 3] & B4[Bone 4]
-        B5[Bone 5] & B6[Bone 6] & B7[Bone 7] & B8[Bone 8]
-    end
-    subgraph dc2["Draw Call 2"]
-        B9["Bone 9 (nose)"]
-    end
-    dc1 -.->|overflow| dc2
-```
-
 Why 8? Genuinely unclear. Maybe it's a remnant of an old mobile instancing or "fast skin" optimisation from early RenderDragon. Maybe it's a constant buffer that was hardcoded at some point and never revisited. Maybe the whole engine was carefully architected so that a villager's nose would always render on its own draw call- a grand master plan we'll never fully understand. Either way, the engine is getting old, and this limit feels like it belongs to a different era.
 
 Put these two findings together and the mega-geometry approach becomes obviously self-defeating. Every hidden bone costs full vertex processing. Those hidden bones still count toward the 8-bone batching limit, so every 8 bones- visible or not- adds another draw call. The architecture was working against itself the whole time.
@@ -53,22 +41,6 @@ If each block is going to cost a draw call regardless, the goal shifts: stop was
 Block state flows from the server script to the renderer via Molang. Each tick, the script fires a batch of variable assignments as a Molang expression; Molang reads those values to pick the right texture from an array and decide whether each slot should be visible. With some variable reuse, the render controller count collapses from thousands down to roughly one.
 
 The result: 4000+ blocks rendering at 60 FPS on my mid-tier PC. Draw calls dropped by around 95% compared to the mega-geometry approach. On something like a Nintendo Switch, that ceiling probably lands closer to 700 blocks before things get uncomfortable- the limit scales with what the device can push.
-
-```mermaid
-xychart-beta
-    title "Draw calls — 3 test entities"
-    x-axis ["Mega-geometry (part_visibility)", "Per-block geometry"]
-    y-axis "Draw calls" 0 --> 20000
-    bar [18624, 768]
-```
-
-```mermaid
-xychart-beta
-    title "Blocks rendered at playable performance (mid-tier PC)"
-    x-axis ["One entity per block", "Mega-geometry", "Per-block geometry"]
-    y-axis "Blocks" 0 --> 4500
-    bar [150, 200, 4000]
-```
 
 ![RenderDoc showing the individual block draw calls in the optimised version](some_extra_blog_assets/renderdoc_indivudual.png)
 
