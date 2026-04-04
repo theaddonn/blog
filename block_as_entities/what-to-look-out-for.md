@@ -37,4 +37,6 @@ Below is a visualization of all 4 draw calls on a villager, alongside his mighty
 
 ### Comparison to Java and Java w/ Sodium/Iris
 
-todo
+- Java also uses 4 draw calls per villager entity, one for the body, one for basic clothes, one for the profession clothes, and one for the level
+
+- Java w/ Sodium/Iris also uses 4 draw calls per villager, same reasons, yet it batches them together into drawing the bodies of several villagers at once
