@@ -1,0 +1,40 @@
+# What to look out for
+
+_(All of this has only been tested on 1.26.0 with D3D12 on Windows11)_
+
+Minecraft Bedrock's rendering is pretty nasty and confusing at times, not only do we barely have any direct control, but we can still try our best.
+
+# Bedrock
+
+One essential aspect to look at is the amount of draw calls, as rendering is more often than not cpu bound with several render controllers, batching of models becomes important.
+Thanks to some experimenting these factors could be determined:
+
+- Each render controller causes (minimum) one new draw call
+  - example villager v2 entity, uses 3 (well 4 due to the thing below) draw calls for
+    - `controller.render.villager_v3_base`,
+    - `controller.render.villager_v3_masked`,
+    - `controller.render.villager_v3_level`
+
+- Part visibility does not stop a bone from being drawn
+  - `should_update_bones_and_effects_offscreen"`has no effect on this it seems
+  - `part_visibility` doesn't change if a draw call is made, it still passes through the vertex shader and only gets stopped at rasterization
+
+- Several bones in a geometry can be batched together, yet larger amounts are split into multiple draw calls
+  - up to 8 bones in one render controller can be batched into one draw call
+  - exceeding bones are put into another one
+  - bones without any associated cubes are also count towards that limit
+  - example villager v2 geometry
+    - the entire geometry uses one draw call, except the nose, as the nose would be the 9th bone
+    - even though bones such as `held_item` do not posses any associate cubes
+
+- `render_group_id` does not seem to impact batching
+
+Below is a visualization of all 4 draw calls on a villager, alongside his mighty nose:
+
+![Villager](villager.png)
+
+---
+
+### Comparison to Java and Java w/ Sodium/Iris
+
+todo
