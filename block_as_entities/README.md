@@ -29,7 +29,7 @@ Below you can see such 8 bones batched together (why 8? see below!) and still dr
 
 **There's an 8-bone batching limit.** Bedrock batches up to exactly 8 bones per draw call. The 9th bone starts a new draw call- at least for entities. I confirmed this with a vanilla game entity that has 9 bones- eight of them render in one draw call, and the 9th (the nose of the vanilla villager, which gets the last slot by virtue of having the highest pivot Y coordinate) overflows into its own separate draw call. Bones with no geometry attached count against this limit too.
 
-Testing the 8-bone batching behaviour with a vanilla game entity, the first two draw calls should be one:
+Testing the 8-bone batching behaviour with a vanilla game entity, I expected the first two draw calls to be one:
 
 ![Testing the 8-bone batching behaviour with a vanilla game entity](villager.png)
 
