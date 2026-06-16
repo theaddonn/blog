@@ -78,3 +78,5 @@ The bone limit specifically could be fixed by moving from the current fixed unif
 ---
 
 I spent around a week or two on this and went deeper than I originally planned. The `part_visibility` behaviour and the 8-bone batching limit are not documented anywhere officially as far as I'm aware- they came from staring at vertex shader output data until the numbers made sense. If you're building anything with complex entity geometry in Bedrock, both are worth knowing about.
+
+btw I'm lucy, a Minecraft Bedrock Marketplace Dev, if you found this helpful, consider buying me a coffee :)  https://ko-fi.com/theaddon
