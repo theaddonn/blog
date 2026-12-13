@@ -21,7 +21,7 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
   <section class="container-page">
     <div class="mt-8 flex max-w-[var(--reading-width)] flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by kind" data-filters>
-        <button type="button" class="chip" data-kind="all" aria-pressed="true">everything</button>
+        <button type="button" class="chip" data-kind="all" aria-pressed="true">all</button>
         {
           kinds.map((kind) => (
             <button type="button" class="chip" data-kind={kind} aria-pressed="false">

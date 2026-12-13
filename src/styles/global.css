@@ -278,7 +278,7 @@
   }
   /* A finger needs a bigger target than a pointer. */
   @media (pointer: coarse) {
-    .chip { height: 2.4rem; padding-inline: 0.85rem; }
+    .chip { height: 2.4rem; padding-inline: 0.75rem; }
   }
 
   /* A link to another post. Neutral until hovered, then it takes its area's colour on the edge. */
@@ -600,8 +600,11 @@
   }
   /* On a phone the meta line runs the full width, over the picture; next to it there's no room. */
   .writing-meta { grid-column: 1 / -1; }
-  .writing-title, .writing-text, .writing-stats { grid-column: 1; }
-  .writing-thumb { grid-column: 2; grid-row: 2 / span 3; margin-top: 0.4rem; }
+  .writing-title, .writing-text { grid-column: 1; }
+  .writing-thumb { grid-column: 2; grid-row: 2 / span 2; margin-top: 0.4rem; }
+  /* The data line runs under the picture too, and breaks between items, never inside one. */
+  .writing-stats { grid-column: 1 / -1; flex-wrap: wrap; row-gap: 0.25rem; }
+  .writing-stats > * { white-space: nowrap; }
   .writing-meta {
     display: flex;
     flex-wrap: wrap;
@@ -660,6 +663,7 @@
   @media (width >= 48rem) {
     .writing-link { grid-template-columns: minmax(0, 1fr) 11rem; column-gap: 2.5rem; padding-block: 1.6rem; }
     .writing-meta { grid-column: 1; }
+    .writing-stats { grid-column: 1; }
     .writing-thumb { grid-row: 1 / span 4; aspect-ratio: 16 / 10; margin-top: 0.2rem; }
     .writing-title { font-size: var(--text-lg); }
   }
