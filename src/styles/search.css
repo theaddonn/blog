@@ -25,6 +25,11 @@
 @media (width < 64rem) {
   .search-trigger { width: 9.5rem; }
 }
+/* On the narrowest phones the header can't fit everything: "work" goes, as the name next to it
+   leads to the same page. */
+@media (width < 23rem) {
+  [data-home] { display: none !important; }
+}
 @media (width < 40rem) {
   .search-trigger {
     width: 2.1rem;
