@@ -76,7 +76,9 @@ Shared shapes and timing live next to the colours: `--radius-box` (10px) for car
 
 ## Shapes
 
-Below the top of the home page everything is a list, not a grid of cards. Work, writing and the writing index share one table-like layout (`.listing-group`, `.listing-row` in `global.css`): a label column, a title, a line of text, and two right-aligned bits of data, separated by hairlines. Project blurbs are one short sentence so every row is the same height; check with a wide and a narrow window after editing them. Post rows put the summary under the title and cut it at two lines.
+Below the top of the home page everything is a list, not a grid of cards. Work and writing on the home page share one table-like layout (`.listing-group`, `.listing-row` in `global.css`): a label column, a title, a line of text, and two right-aligned bits of data, separated by hairlines. Project blurbs are one short sentence so every row is the same height; check with a wide and a narrow window after editing them. Post rows put the summary under the title and cut it at two lines.
+
+The writing index is a feed instead (`.writing-item`): area and kind, title, a two-line summary, then date, minutes, score and comment count in mono, with the post's hero on the right. A post without a hero gets a stipple in its area's colour (`Stipple.astro`). Score and comments come from `/api/posts` after load, are hidden at zero, and drive the new / top sort.
 
 Figures inside posts have a 1px `--line` border and a 10px radius. They are all built from the kit in `src/components/react/widget/` (a frame with title, subtitle and caption, a padded body, number tiles, a segmented toggle, a slider, a switch, `SERIES_COLORS` for things that need telling apart, and two static diagrams: `ByteLayout` for byte formats and `Flow` for steps in order), so every post's figures look like one family. A post's own figures live in `src/components/react/posts/<post id>/`. A figure only shows what its post says: no invented numbers.
 
