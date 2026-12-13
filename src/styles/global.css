@@ -900,22 +900,19 @@
 .tagline > span > span { white-space: nowrap; }
 .tagline > span > span::before { content: '·'; display: inline-block; width: 1.1em; text-align: center; }
 
-/* Groups (what it is, when, what it was tested on): side by side on wide screens, one line each on
-   a phone, so a line never starts or ends with a stray "·". Laid out as flex rows, so every "·" has
-   exactly the same room either side whatever typeface its neighbours are in. */
-.post-meta, .post-meta .meta-group { display: flex; flex-wrap: wrap; align-items: baseline; }
+/* The line under a post's title, one row of items separated by "·". Each item carries its "·" in
+   front, and the row is pulled left by that much under a clipping parent: so if the row ever has
+   to wrap (a long area name on a small phone with big text), no line starts or ends with a "·". */
+.post-meta { overflow: hidden; }
+.post-meta .meta-row { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 0.15rem; margin-left: -1.1rem; }
 .post-meta .meta-item { white-space: nowrap; }
-.post-meta .meta-item + .meta-item::before,
-.post-meta .meta-group + .meta-group::before {
+.post-meta .meta-item::before {
   content: '·';
-  margin-inline: 0.45rem;
+  display: inline-block;
+  width: 1.1rem;
+  text-align: center;
   font-family: var(--font-sans);
   font-size: var(--text-xs);
-}
-@media (width < 40rem) {
-  .post-meta { display: block; }
-  .post-meta .meta-group + .meta-group { margin-top: 0.15rem; }
-  .post-meta .meta-group + .meta-group::before { content: none; }
 }
 
 /* ------------------------------------------------------------------- prose */

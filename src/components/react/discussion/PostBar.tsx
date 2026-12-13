@@ -38,10 +38,8 @@ export default function PostBar({ post }: { post: string }) {
       />
       <a href="#comments" className="bar-btn" aria-label={comments === null ? 'Comments' : `${comments} comments`}>
         <MessageCircle size={17} strokeWidth={1.75} aria-hidden />
-        {/* Words, like "share", so the bar keeps its shape: an invitation when there are none yet. */}
-        <span className="text-sm">
-          {comments === null ? '·' : comments === 0 ? 'comment' : `${comments} comment${comments === 1 ? '' : 's'}`}
-        </span>
+        {/* Just the count, like the votes next to it: "share" is the only word in the bar. */}
+        <span className="mono">{comments ?? '·'}</span>
       </a>
       <ShareButton />
     </div>
