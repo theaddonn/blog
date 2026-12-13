@@ -8,7 +8,7 @@ export const site = {
   /** The short intro on the home page; the share card uses its first two sentences. */
   intro: 'Mostly Rust and TypeScript. Compilers, networking, security research, OS, embedded and game mods. I maintain community docs and write things up so I don’t forget them.',
   description: 'Lucy (theaddonn) is a software engineer. Projects & write-ups: networking, compilers, security & reverse engineering, graphics and more.',
-  email: 'theaddonn@gmail.com',
+  email: 'contact@theaddonn.dev',
   links: {
     github: 'https://github.com/theaddonn',
     x: 'https://x.com/theaddonn',
