@@ -68,6 +68,8 @@ The site runs on Cloudflare at https://theaddonn.dev: the static build, plus a W
 
 Pushing to `main` deploys it: `.github/workflows/site.yml` type-checks, builds, applies any new database migrations and deploys. It also runs once a night so star and download counts stay fresh, and checks every pull request without deploying. It needs one repository secret, `CLOUDFLARE_API_TOKEN`: a Cloudflare API token from the "Edit Cloudflare Workers" template with "D1: Edit" added.
 
+Mail for the domain goes through Cloudflare Email Routing: a catch-all rule forwards every address at theaddonn.dev (the site shows `contact@`) to a private inbox. Change it with `wrangler email routing rules update theaddonn.dev catch-all ...`.
+
 To deploy by hand instead:
 
 ```sh
