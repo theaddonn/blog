@@ -1,0 +1,19 @@
+---
+import { href, type Entry } from '@/lib/site';
+
+interface Props {
+  /** What this post is to the one you're reading: "older", "newer", "extends"… */
+  label: string;
+  entry: Entry;
+  /** An optional line under the title. */
+  note?: string;
+  class?: string;
+}
+const { label, entry, note, class: className } = Astro.props;
+---
+
+<a href={href(`/writing/${entry.id}`)} data-domain={entry.data.domain} class:list={['card', className]}>
+  <span class="text-xs text-mute">{label}</span>
+  <span class="mt-1 text-base leading-snug font-semibold text-ink">{entry.data.title}</span>
+  {note && <span class="mt-1 text-sm text-mute">{note}</span>}
+</a>

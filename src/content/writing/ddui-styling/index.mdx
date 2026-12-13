@@ -1,0 +1,209 @@
+---
+title: Data-Driven UI Styling in Minecraft Bedrock 1.26.60
+description: How DDUI forms are styled from a resource pack. The style definition schema, how it compiles to CSS custom properties, and what scripts can and cannot do with it.
+date: 2026-10-21
+updated: 2026-10-25
+kind: reference
+domain: security
+tags: [reverse-engineering, ui, script-api]
+testedOn: Preview 1.26.60.29
+hero:
+  image: ./hero.jpg
+  alt: The same registration form in four styles, parchment, neon, candy and vanilla.
+  href: https://x.com/theaddonn/status/2112846348164743570
+  position: 50% 3%
+source:
+  label: GitHub Gist
+  url: https://gist.github.com/theaddonn/b28c71e65b6585910c6a8d58a019a4d4
+---
+
+import Architecture from '@/components/react/posts/ddui-styling/Architecture';
+import FormAnatomy from '@/components/react/posts/ddui-styling/FormAnatomy';
+
+This document describes the styling system for Data-Driven UI (DDUI) forms introduced in Minecraft Bedrock preview
+**1.26.60.29**. The findings come from reverse engineering that build and were checked in-game.
+
+The system is marked `"format_version": "beta"` by Mojang. Its schema and behaviour may change in future releases.
+
+## Overview
+
+DDUI forms (`CustomForm` and `MessageBox` in `@minecraft/server-ui`) can be styled with style definitions shipped in a
+resource pack. A style definition is a JSON document. It sets colours, nine-slice images and padding for three parts
+of a form: the form panel, text labels and text fields. A script picks a style for each element with the `styleId`
+option.
+
+## Architecture
+
+The DDUI client is an HTML-based interface. At load time, the game compiles every style definition into a CSS class
+made of custom properties and serves the result as a generated stylesheet:
+
+<Architecture />
+
+When a form element carries a `styleId`, the client adds the matching class to that element. Colons in the identifier
+become underscores in the class name. An identifier without a namespace is used as a raw class name, which is how the
+built-in styles are selected.
+
+Each element is styled on its own. Different controls in the same form can use different styles.
+
+## Style definition format
+
+Style definitions live in `<resource pack>/ddui/styling/`. The file name doesn't matter; each file defines one style.
+
+```json
+{
+  "format_version": "beta",
+  "minecraft:ui-style": {
+    "description": { "identifier": "example:parchment" },
+    "components": {
+      "minecraft:form_panel": {
+        "image": "textures/ui/example/parchment.png",
+        "padding": [14, 14, 14, 14],
+        "image_repeat_top_bottom": "stretch",
+        "image_repeat_right_left": "stretch"
+      },
+      "minecraft:form_label": {
+        "color": "#4a2c0f",
+        "shadow": false
+      },
+      "minecraft:form_textfield": {
+        "text_color": [60, 30, 10],
+        "caret_color": "#8b0000",
+        "selection_background_color": "#c8a05a99",
+        "text_color_disabled": "#8a7a60",
+        "panel_image": "textures/ui/example/parchment_inner.png",
+        "default_image": "textures/ui/example/field.png",
+        "hovered_image": "textures/ui/example/field_focus.png",
+        "focused_image": "textures/ui/example/field_focus.png",
+        "disabled_image": "textures/ui/example/field_disabled.png"
+      }
+    }
+  }
+}
+```
+
+The nine-slice size of each image comes from the standard texture metadata file next to it. For
+`textures/ui/example/parchment.png` that file is `textures/ui/example/parchment.json`:
+
+```json
+{ "nineslice_size": 6, "base_size": [32, 32] }
+```
+
+A style may contain any subset of the three components, but `components` must not be empty. A style that contains
+only `minecraft:form_label` can be used to accent individual labels, such as a coloured header.
+
+## Schema reference
+
+The table below lists every component and property the parser accepts.
+
+| Component | Property | Type | Description |
+|---|---|---|---|
+| `minecraft:form_panel` | `image` | texture path | Panel background, drawn as a nine-slice image |
+| | `padding` | `[top, right, bottom, left]` or `[vertical, horizontal]` | Content inset inside the panel |
+| | `image_repeat_top_bottom` | `"stretch"` or `"repeat"` | Fill mode for the top and bottom edges (default `stretch`) |
+| | `image_repeat_right_left` | `"stretch"` or `"repeat"` | Fill mode for the left and right edges (default `stretch`) |
+| `minecraft:form_label` | `color` | colour | Text colour of headers and labels |
+| | `shadow` | boolean | `false` removes the text shadow; `true` has no effect |
+| `minecraft:form_textfield` | `text_color` | colour | Input text colour (required) |
+| | `caret_color` | colour | Caret colour (required) |
+| | `selection_background_color` | colour | Selection highlight colour (required) |
+| | `text_color_disabled` | colour | Input text colour while disabled (required) |
+| | `default_image` | texture path | Field border in its normal state |
+| | `hovered_image` | texture path | Field border while hovered |
+| | `focused_image` | texture path | Field border while focused |
+| | `disabled_image` | texture path | Field border while disabled |
+| | `panel_image` | texture path | Background of the row behind each control |
+
+**Colour values** can be `[r, g, b]` (alpha defaults to 255), `[r, g, b, a]`, `"#rrggbb"` or `"#rrggbbaa"`.
+
+**Texture paths** must include the `.png` extension.
+
+<FormAnatomy />
+
+## Applying styles from script
+
+`styleId` is an option on the form itself and on each control.
+
+```js
+import { world } from "@minecraft/server";
+import { CustomForm, ObservableString } from "@minecraft/server-ui";
+
+const name = new ObservableString("Steve", { clientWritable: true });
+
+new CustomForm(player, "Adventurer's Guild", { styleId: "example:parchment" })
+  .header("Guild Registration", { styleId: "example:parchment_title" })
+  .label("Please complete your registration.", { styleId: "example:parchment" })
+  .textField("Name", name, { styleId: "example:parchment" })
+  .show();
+```
+
+`styleId` also accepts an `ObservableString`. Calling `setData()` on it changes the style of an open form at once,
+without reopening it. This makes switching styles at runtime possible.
+
+## Built-in styles
+
+A `styleId` without a namespace selects a style that ships with the game. Script forms use `modalForm` by default.
+Other built-in styles include `dark`, `chest`, `barrel`, `enderChest`, `furnace`, the anvil variants, the shulker box
+variants and the copper chest variants.
+
+## Capabilities and limitations
+
+| Area | Support |
+|---|---|
+| Panel background | Supported: nine-slice image, edge repeat mode, padding |
+| Label text | Supported: colour; the shadow can be disabled |
+| Text fields | Supported: four colours, an image for each state, and a row background |
+| Control row backgrounds | Supported, through `form_textfield.panel_image` |
+| Per-element styling | Supported; each control references its own style |
+| Runtime style changes | Supported, through an observable `styleId` |
+| Interaction states | Partial: images only, and only for text fields |
+| Buttons, toggles, sliders, dropdowns, dividers | Not supported. These accept a `styleId`, but the client ignores it. |
+| Control labels and descriptions | Not supported; they are always rendered white |
+| Fonts and font sizes | Not supported |
+| Dimensions and layout | Not supported. Forms are a single vertical column of fixed width. |
+| Inheritance | Not supported. Properties a style leaves out revert to engine defaults, not to the built-in style. |
+
+The engine already defines styling variables for buttons, dividers and images, but the style schema doesn't expose
+them yet. More components are likely in later releases.
+
+## Requirements and known issues
+
+- Third-party style definitions only load in worlds with the **Beta APIs** experiment enabled.
+- Third-party packs must not use the `minecraft` namespace.
+- Texture paths without the `.png` extension fail to load and leave no visible error on the form.
+- If `minecraft:form_textfield` is present, all four colour properties are required. Without them the whole file is
+  rejected.
+- `/reload ddui` (requires operator permission and cheats) reloads styles and applies them to open forms. Changes to
+  `padding` were not picked up this way in testing, but `/reload all` applied them.
+- `textField` requires an `ObservableString` created with `{ clientWritable: true }`, even when the field is
+  disabled.
+- Padding insets the content but doesn't enlarge the form. Large values narrow the content area.
+- Because control labels are always white, row background images should be dark enough to keep them readable.
+
+## Script API availability
+
+In 1.26.60.29, style definitions load from resource packs, but `styleId` is **not available to add-on scripts**. Each
+of the twelve server-ui option types registers its properties in a binding function of the form
+`ScriptModuleMinecraftServerUI::Script*Options::bind()`. Every one of these functions registers `styleId` under the
+internal module version:
+
+```cpp
+.property("styleId", ...)
+    .release(ScriptModuleMinecraftServerUI::Internals::CURRENT)   // 2.4.0-internal
+```
+
+The affected types are `CustomFormOptions`, `TextOptions`, `TextFieldOptions`, `ButtonOptions`, `ToggleOptions`,
+`SliderOptions`, `DropdownOptions`, `DividerOptions`, `MultiButtonRowOptions`, `MessageBoxOptions`,
+`MessageBoxBodyOptions` and `MessageBoxButtonOptions`.
+
+The screenshots in this document come from a patched build. In all twelve binding functions it changes the version
+tag from `Internals::CURRENT` to `Betas::CURRENT` (2.4.0-beta). This takes one instruction per function. With that
+change, a behavior pack declaring the following dependencies can use `styleId`:
+
+```json
+"dependencies": [
+  { "module_name": "@minecraft/server", "version": "2.0.0" },
+  { "module_name": "@minecraft/server-ui", "version": "2.4.0-beta" }
+]
+```
+
+No other changes were needed. The client already applies any style identifier it receives in the form data.

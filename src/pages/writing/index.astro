@@ -1,0 +1,60 @@
+---
+import Base from '@/layouts/Base.astro';
+import PageHeader from '@/components/PageHeader.astro';
+import PostRow from '@/components/PostRow.astro';
+import { pages } from '@/data/site';
+import { getWriting, href, kindLabel } from '@/lib/site';
+
+const writing = await getWriting();
+// A filter for each kind there is something of.
+const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kind) =>
+  writing.some((entry) => entry.data.kind === kind),
+);
+---
+
+<Base title={pages.writing.title} description={pages.writing.description}>
+  <PageHeader title="Writing">
+    Things I had to work out myself because they weren’t written down anywhere. Posts are long, notes are short, and
+    references are docs for formats &amp; systems.
+  </PageHeader>
+
+  <section class="container-page">
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by kind" data-filters>
+        <button type="button" class="chip" data-kind="all" aria-pressed="true">everything</button>
+        {
+          kinds.map((kind) => (
+            <button type="button" class="chip" data-kind={kind} aria-pressed="false">
+              {kindLabel[kind].toLowerCase()}s
+            </button>
+          ))
+        }
+      </div>
+      <a href={href('/rss.xml')} class="text-sm text-mute transition-colors hover:text-ink">rss</a>
+    </div>
+
+    <div class="mt-5" data-rows>
+      {
+        writing.map((entry) => (
+          <div data-kind={entry.data.kind}>
+            <PostRow entry={entry} />
+          </div>
+        ))
+      }
+    </div>
+  </section>
+</Base>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const buttons = document.querySelectorAll<HTMLButtonElement>('[data-filters] button');
+    const rows = document.querySelectorAll<HTMLElement>('[data-rows] [data-kind]');
+    buttons.forEach((button) =>
+      button.addEventListener('click', () => {
+        const kind = button.dataset.kind;
+        buttons.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
+        rows.forEach((row) => (row.hidden = kind !== 'all' && row.dataset.kind !== kind));
+      }),
+    );
+  });
+</script>

@@ -1,0 +1,12 @@
+---
+import Base from '@/layouts/Base.astro';
+import PageHeader from '@/components/PageHeader.astro';
+import { pages } from '@/data/site';
+import { href } from '@/lib/site';
+---
+
+<Base title={pages.notFound.title}>
+  <PageHeader title="Page not found">
+    The link is wrong, or I moved something. <a href={href('/')} class="link">Back to the front page</a>.
+  </PageHeader>
+</Base>

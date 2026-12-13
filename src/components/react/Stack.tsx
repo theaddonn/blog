@@ -1,0 +1,82 @@
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { useOnScreen, useReducedMotion } from './stack/browser';
+import { StackList } from './stack/StackList';
+import { useStackDrawing } from './stack/useStackDrawing';
+
+export interface StackLayer {
+  id: string;
+  name: string;
+  /** Base colour of the slab, as #rrggbb. */
+  color: string;
+  /** A few things that live in this area. */
+  items: { label: string; href: string }[];
+}
+
+interface Props {
+  /** Top slab first. */
+  layers: StackLayer[];
+}
+
+/** How long each area stays open while the drawing steps through them on its own. */
+const CYCLE_MS = 3000;
+
+/**
+ * The areas of work as a pile of slabs drawn in dots, with a list beside it.
+ * One area is open at a time: its slab pulls apart from the pile and its
+ * entry in the list unfolds. Until someone touches it, it steps through the
+ * areas from the bottom up on its own.
+ */
+export default function Stack({ layers }: Props) {
+  const figureRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [open, setOpen] = useState(layers.length - 1);
+  const [userTookOver, setUserTookOver] = useState(false);
+  const reducedMotion = useReducedMotion();
+  const figureOnScreen = useOnScreen(figureRef);
+  const slabAtPoint = useStackDrawing(canvasRef, { layers, open, reducedMotion });
+
+  // Step up through the areas, wrapping from the top back to the bottom,
+  // until someone picks one. Pauses while nobody can see it.
+  const stepping = !userTookOver && !reducedMotion && figureOnScreen;
+  useEffect(() => {
+    if (!stepping) return;
+    const timer = window.setInterval(() => setOpen((index) => (index - 1 + layers.length) % layers.length), CYCLE_MS);
+    return () => window.clearInterval(timer);
+  }, [stepping, layers.length]);
+
+  /** Someone picked an area themselves, so stop stepping through on our own. */
+  const choose = (index: number) => {
+    setUserTookOver(true);
+    setOpen(index);
+  };
+
+  /** Pointing at an area opens it, unless that would close an entry someone is tabbing through. */
+  const point = (index: number) => {
+    if (figureRef.current?.querySelector('.stack-detail:focus-within')) return;
+    choose(index);
+  };
+
+  const pointAtDrawing = (event: MouseEvent<HTMLCanvasElement>) => {
+    const index = slabAtPoint(event.clientX, event.clientY);
+    event.currentTarget.style.cursor = index >= 0 ? 'pointer' : '';
+    if (index >= 0) point(index);
+  };
+
+  const clickDrawing = (event: MouseEvent<HTMLCanvasElement>) => {
+    const index = slabAtPoint(event.clientX, event.clientY);
+    if (index >= 0) choose(index);
+  };
+
+  return (
+    <div ref={figureRef} className="stack-figure">
+      <canvas
+        ref={canvasRef}
+        aria-hidden="true"
+        className="block aspect-square w-full"
+        onPointerMove={pointAtDrawing}
+        onClick={clickDrawing}
+      />
+      <StackList layers={layers} open={open} onPoint={point} onChoose={choose} />
+    </div>
+  );
+}

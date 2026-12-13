@@ -1,0 +1,421 @@
+---
+title: The MCB binary format
+description: Minecraft Bedrock's compiled JSON. A byte-level reconstruction of the schema-typed binary encoding that cameras, particles, trades and voxel shapes now ship in, inside .brarchive containers.
+date: 2026-07-24
+updated: 2026-08-19
+kind: reference
+domain: security
+tags: [reverse-engineering, file-formats, brarchive]
+source:
+  label: GitHub Gist
+  url: https://gist.github.com/theaddonn/e98f5e10a6f9e1c43b14b586fb670b5f
+---
+
+import { ContainerLayout, HeaderLayout, VoxelShapeLayout } from '@/components/react/posts/mcb-format/layouts';
+import HashBox from '@/components/react/posts/mcb-format/HashBox';
+
+MCB is a compiled, schema typed binary re-encoding of the definition files that
+Bedrock used to ship as plain JSON: cameras, particles, villager trades, voxel
+shapes, and more. Each MCB blob lives as a single entry inside a `.brarchive`
+container, and an archive can freely mix MCB entries with ordinary text JSON
+entries. You can tell them apart by the first four bytes: an entry is MCB when
+it starts with `7F 4D 43 42`, which is `\x7F` followed by `MCB`, in the same
+spirit as the `\x7FELF` magic.
+
+This document was reconstructed from the raw bytes of vanilla resource and
+behavior packs, cross checked against the equivalent plain JSON that ships
+alongside the compiled versions. Each claim is marked **Verified** when there is
+byte level evidence, or **Inferred** when it is the best reading of the bytes but
+not proven outright.
+
+The single most useful result: the dynamic keys in an open object (like the
+`components` map) are stored as a **32-bit FNV-1a hash** of the full key string,
+and that was matched exactly against known key names.
+
+## How the format is built: Mojang's cereal
+
+Bedrock serializes these structures with an internal C++ serialization system
+that Mojang calls cereal. One thing is worth stating plainly up front, because
+the name invites confusion: this is not the public open source cereal library,
+and it is not a fork of it either. It is Mojang's own closed source code. The two
+only share a name and a general purpose, which is turning C++ objects into a
+compact binary stream. The public library is handy as a point of comparison,
+since it tackles the same job in a similar style, but the actual byte formats
+here are Mojang's own and owe nothing to it.
+
+With that said, the general style is what explains most of the layout below.
+
+- The serializer writes a type by visiting its members in the exact order the
+  type declares them, and it writes nothing to name or tag them. A struct with a
+  known shape therefore becomes a flat run of its field values in declaration
+  order, with no keys anywhere. That is exactly what the closed objects here look
+  like, for example a voxel shape or a trade quantity.
+- It writes a container as a size followed by each element. In these files the
+  size is a variable length integer, so lists and strings both begin with a
+  varint length.
+- It writes an optional or a variant as a small tag first, meaning present or
+  absent, or which alternative is active, and then the value. The single
+  discriminator byte that sits in front of every Molang value and every enum
+  string lines up with that.
+- Because it emits whole C++ structs rather than only the fields a JSON author
+  happened to type, default values are baked into the bytes. A field the JSON
+  never mentions still occupies its slot.
+
+Keep that model in mind and the rest of the format reads naturally. The bytes
+carry values in a fixed order, and the meaning of each slot comes from the
+schema, not from anything in the stream.
+
+## The container, in brief
+
+The surrounding `.brarchive` format is documented separately. The short version,
+since the offsets are used throughout:
+
+<ContainerLayout />
+
+```
+content_base = 16 + entry_count * 256
+entry bytes  = content[content_offset .. content_offset + content_len]
+```
+
+An entry is MCB when its content begins with `7F 4D 43 42`.
+
+## The MCB header (Verified)
+
+<HeaderLayout />
+
+The three numbers after the magic are literally the file's JSON
+`"format_version"` string, split on the dots. This held across every file
+tested:
+
+| Root type          | JSON format_version | bytes 4 to 11                 | reads as |
+|--------------------|---------------------|-------------------------------|----------|
+| camera entity      | 1.26.10             | `01 00`  `1a 00`  `0a 00 00 00` | 1.26.10  |
+| particle effect    | 1.26.10             | `01 00`  `1a 00`  `0a 00 00 00` | 1.26.10  |
+| villager trades    | 1.26.10             | `01 00`  `1a 00`  `0a 00 00 00` | 1.26.10  |
+| voxel shape        | 1.21.110            | `01 00`  `15 00`  `6e 00 00 00` | 1.21.110 |
+| particle effect    | 1.20.80             | `01 00`  `14 00`  `50 00 00 00` | 1.20.80  |
+
+So the major is a `u16`, the minor is a `u16`, and the patch is a `u32`. There is
+no separate MCB container version inside the blob. The numbers are just the
+content's declared format version, which is exactly what you would expect from
+serializing a version struct of three integers.
+
+Right after the header comes the **root type string**, and its value chooses
+which body layout follows. Roots seen so far include `minecraft:camera_entity`,
+`particle_effect`, `tiers`, and `minecraft:voxel_shape`.
+
+## Strings (Verified)
+
+```
+string := varint_length(N) || N bytes of UTF-8    (no terminator)
+```
+
+The length prefix is an unsigned LEB128 varint. For any string shorter than 128
+bytes that is a single byte, which covers all the short identifiers. Longer
+strings continue into a second byte and beyond. A Molang expression of length
+329 is prefixed by `c9 02`, which is `0x49 | (0x02 << 7)` = 329, and a 241 byte
+value is prefixed by `f1 01`. This matches a string being written as a size
+followed by the characters, with the size stored as a varint.
+
+## Scalar values (Verified)
+
+Inside a struct the fields sit one after another in schema order, with no per
+field type tag. The schema alone decides what each slot is.
+
+| JSON type      | Encoding                              | Evidence |
+|----------------|---------------------------------------|----------|
+| number / float | `f32` little endian (IEEE-754)        | `field_of_view: 66` becomes `00 00 84 42`; `distance_constraint_min: 0.25` becomes `00 00 80 3e` |
+| integer        | `i32` little endian, signed           | `num_to_select: -1` becomes `ff ff ff ff`; `quantity.min: 14` becomes `0e 00 00 00` |
+| bool           | one byte, `00` or `01`                | `stretch_to_lifetime: true` becomes `01` (Inferred, strongly indicated) |
+| string / enum  | length prefixed string, see above     | `facing_camera_mode: "lookat_xyz"`, `item: "minecraft:porkchop"` |
+
+Whether a numeric slot is an integer or a float is fixed by the schema, not by
+anything in the stream. The trade quantities are integers, while the visually
+similar camera slots are floats.
+
+## Containers and objects (Verified)
+
+There are three shapes to know, and they encode differently.
+
+### Lists
+
+A JSON array is a size followed by its elements:
+
+```
+array := varint_count(N) || element * N
+```
+
+The count is a varint, so a small list is one byte, and an empty list is `00`.
+Confirmed counts include a `tiers` list of 2, a `groups` list of 1, a `trades`
+list of 2, and an empty `functions` list as a lone `00`. Elements follow back to
+back using their own schema type, whether that is a scalar, a struct, or a
+Molang value. This is a plain serialized container: a count and then its items.
+
+### Open objects (the components map)
+
+An object whose members are drawn from a large open set, such as `components`,
+is stored with hashed keys:
+
+```
+map := u32_count(N) || ( fnv1a32_key(u32) || value ) * N
+```
+
+The count here is a fixed `u32`, which is different from the varint used for
+lists. That difference is a real signal: the components collection is its own
+structure in the schema, with an explicit 32-bit count, rather than an ordinary
+list. Each member is a four byte FNV-1a key hash followed by the
+member's value. A member that is empty in JSON, written as `{}`, contributes
+just its four byte hash with no payload, so the next hash follows immediately.
+
+### Closed objects (fixed structs)
+
+An object whose keys are fixed by the schema, such as a `description`, a trade
+`quantity`, or a shape box, is stored positionally with no keys and no hashes at
+all. This is the serializer writing a struct's members in order. A voxel shape shows it
+cleanly, with zero hashes anywhere in the body:
+
+<VoxelShapeLayout />
+
+The keys `description`, `identifier`, `shape`, `boxes`, `min`, and `max` never
+appear, hashed or otherwise.
+
+The rule of thumb: open and extensible objects use the hashed map, and anything
+with a schema fixed shape uses a positional struct. To decode you need the per
+type schema for slot order and types, and you only need the hash dictionary for
+the open maps.
+
+## The hash: FNV-1a 32-bit (Verified)
+
+The dynamic keys of an open map are stored as a 32-bit FNV-1a hash of the full
+key string, little endian, in JSON order. The plain text key is not kept.
+
+```python
+def fnv1a32(s: str) -> int:
+    h = 0x811c9dc5                                  # offset basis
+    for b in s.encode("utf-8"):
+        h = ((h ^ b) * 0x01000193) & 0xffffffff     # prime 16777619
+    return h
+```
+
+The hash covers the entire identifier, including the `minecraft:` namespace
+prefix. All thirteen camera component keys matched exactly, in JSON order, at
+increasing offsets, and all nine keys of a particle effect matched
+independently. Other hash functions were ruled out by computing them and getting
+different values: FNV-1 without the xor first step, Java `hashCode`, djb2 and its
+xor variant, sdbm, CRC32 in both orientations, and the ELF hash. For
+`minecraft:camera` the stored value is `0xf79f4925`, and only FNV-1a produces it.
+
+<HashBox client:visible />
+
+Because the key text is discarded, a decoder needs a `hash to name` dictionary,
+which you build by hashing all the known identifiers for a given type once. That
+mirrors what the game itself does, hashing its known keys up front and matching
+against them. Bedrock leans on pre-hashed strings throughout its code, so a
+component collection keyed by a hashed string is a natural fit.
+
+## Molang values (Verified)
+
+Particles and cameras have many fields that in JSON are either a bare number or a
+Molang expression object like `{"expression": "...", "version": 0}`. MCB stores
+these as a tagged union, which is what a variant looks like once serialized:
+
+```
+molang := u8 tag
+          tag == 0x01 :  f32 constant                          (4 bytes)
+          tag == 0x00 :  varint_length || UTF-8 expression || u16 version
+```
+
+Examples:
+
+- `active_time: 0.15` becomes `01` then `9a 99 19 3e`, a constant f32 of 0.15.
+- `num_particles: 1` becomes `01` then `00 00 80 3f`, a constant f32 of 1.0. An
+  integer looking JSON value is stored as a float here because the schema slot is
+  Molang.
+- an expression like `{"expression": "variable.direction.x", "version": 0}`
+  becomes `00`, then `14` for the length 20, then the text, then `00 00` for the
+  version.
+
+The version trailer is a `u16`. After each expression exactly two zero bytes
+precede the next tag byte, and a four byte version would run over into the next
+value.
+
+Enum style string values, such as `facing_camera_mode: "lookat_xyz"`, appear as a
+`01` flag byte followed by a length prefixed string. The precise meaning of that
+leading byte, whether it is a present flag or a variant selector choosing a
+string over a vector, is Inferred. The visible pattern is `01` then a string.
+
+## Defaults are materialized (Verified behavior)
+
+MCB does not store only the fields present in the source JSON. It stores the full
+schema struct, including fields left at their defaults, which again is what you
+get when a whole C++ object is serialized rather than a hand written subset.
+
+- `minecraft:camera` in one camera file sets only `field_of_view: 66` in JSON,
+  but the payload is three f32 values, `66.0`, `0.025`, and `2500.0`, with the
+  last two being defaults the JSON never mentions.
+- `minecraft:camera_offset` sets only an entity offset in JSON, but the payload
+  reserves five f32 slots, two leading defaults plus the vector.
+- `minecraft:camera_orbit` carries extra trailing fields, such as an azimuth
+  range default of `[-180, 180]`, absent from the JSON.
+- Trade item entries carry several zero and `01` default slots between the item
+  string and the next entry that the JSON never lists.
+
+The consequence is that a byte exact round trip needs the compiled schema with
+its defaults, not just the source JSON.
+
+## Body layouts by root type
+
+Every body starts with the header and root type string from above, then diverges.
+
+### minecraft:camera_entity (Verified, mostly)
+
+```
+header
+string  root = "minecraft:camera_entity"
+string  identifier (description.identifier, for example "minecraft:death_camera")
+u32     component count
+map     components  ( fnv1a(id) + component struct ) * count
+```
+
+One camera file reproduced fully to the byte except for a trailing length
+prefixed string, `0c "along_camera"`, that has no counterpart in the source JSON
+and sits after the last component. It is most likely a compiled default that
+belongs to the last component or to a top level camera field. This one is still
+open.
+
+### particle_effect (Verified skeleton)
+
+```
+header
+string  root = "particle_effect"
+string  description.identifier
+string  description.basic_render_parameters.material    (positional)
+string  description.basic_render_parameters.texture     (positional)
+u32     component count
+map     components  ( fnv1a(id) + component struct ) * count
+```
+
+The `description` is a positional struct with no hashes, while `components` is a
+hashed map. Component structs mix positional scalars, Molang unions, and nested
+positional structs and lists. For example a billboard appearance stores its UV
+flipbook as f32 pairs for `base_UV`, `size_UV`, and `step_UV`, then f32 values
+for `frames_per_second` and `max_frame`, then a one byte bool for
+`stretch_to_lifetime`. Gradient and curve keys such as `"0.000000"` and
+`"1.000000"` are stored as literal length prefixed strings rather than hashes,
+since they are data rather than schema keys.
+
+### tiers (villager trades) (Verified skeleton)
+
+```
+header
+string  root = "tiers"
+array   tiers                                    (varint count)
+  tier := array groups (varint) {
+              num_to_select: i32,
+              array trades (varint) {
+                  array wants  (varint) { array choice (varint) { item struct } },
+                  array gives  (varint) { array choice (varint) { item struct } }
+              }
+          },
+          total_exp_required: i32
+```
+
+One trade file decoded to two tiers, the first with one group, a
+`num_to_select` of `ff ff ff ff` meaning -1, and two trades. Each `wants` and
+`gives` holds a `choice` list of one item, and each item is a quantity struct of
+two integers, an item string, and an empty functions list, plus schema default
+slots. No hashes appear anywhere, since the whole trade schema is closed and
+positional.
+
+### minecraft:voxel_shape (Verified, fully)
+
+The smallest and cleanest case, shown in full under closed objects above. It
+decoded byte exact.
+
+## A decoder in ten lines of prose
+
+1. Read the header and split `format_version` from the three integers.
+2. Read the root type string.
+3. Switch on the root string to select the body schema.
+4. Walk the schema in order. For a scalar, read its fixed width. For a string,
+   read a varint length then the bytes. For a list, read a varint count then that
+   many elements. For an open map, read a `u32` count then that many pairs of a
+   `u32` FNV-1a hash and a value, resolving each hash through a precomputed hash
+   to name dictionary. For a Molang slot, read the one byte tag and then either
+   an f32 or an expression with its `u16` version. Fill in schema defaults for
+   any optional field the writer still emitted.
+
+The format itself is fully understood. What a general decoder still needs is the
+per type member list for each structure, which is the schema the game hands to
+its serializer. That is the same information the engine uses, and it is what separates
+reading the shape of the data from naming every field.
+
+## Still open
+
+- The trailing `"along_camera"` string in the camera example is unexplained.
+- The exact field order and type of many individual component structs are not all
+  enumerated here. The format is understood; the per component slot maps need the
+  game's schema.
+- The leading `01` before enum strings could be a present flag or a variant
+  selector.
+- No slot has yet been seen using an integer width other than 32-bit, or a 64-bit
+  float, but types not sampled here may use them.
+- The one byte bool encoding is inferred rather than isolated against a known
+  true and false pair.
+
+## Appendix A: annotated camera hex
+
+```
+ 0  7F 4D 43 42                 magic
+ 4  01 00                       major = 1
+ 6  1A 00                       minor = 26
+ 8  0A 00 00 00                 patch = 10                    -> "1.26.10"
+12  17 "minecraft:camera_entity"  root type (length 23)
+36  16 "minecraft:death_camera"   description.identifier (length 22)
+59  0D 00 00 00                 components count = 13 (u32)
+63  D2 20 DE 77                 fnv1a("minecraft:allow_inside_block"), empty
+67  25 49 9F F7                 fnv1a("minecraft:camera")
+71  00 00 84 42                   f32 field_of_view = 66.0
+75  CD CC CC 3C                   f32 = 0.025    (default)
+79  00 40 1C 45                   f32 = 2500.0   (default)
+83  C3 1D A3 63                 fnv1a("minecraft:camera_attach_to_player")
+87  00                            1 default byte
+88  C0 C1 BC C4                 fnv1a("minecraft:camera_avoidance")
+92  00 00 00 00                   f32 relax_distance_smoothing_spring = 0
+96  00 00 80 3E                   f32 distance_constraint_min = 0.25
+100 00 00                         2 default bytes
+102 91 88 59 A5                 fnv1a("minecraft:camera_look_at_player"), empty
+106 B9 90 F4 51                 fnv1a("minecraft:camera_offset")
+110 (5 x f32)                     entity offset plus defaults
+130 3E 04 B9 4D                 fnv1a("minecraft:camera_orbit")
+134 (8 x f32) + 00 00            radius, angles, and a [-180, 180] default
+168 78 71 CF D7                 fnv1a("minecraft:camera_render_player_model"), empty
+172 9D 5D 69 CB                 fnv1a("minecraft:camera_third_person"), empty
+176 1A 12 27 DA                 fnv1a("minecraft:death_camera_component"), empty
+180 0F 52 A5 65                 fnv1a("minecraft:gameplay_affects_fov"), empty
+184 EF F7 BF 97                 fnv1a("minecraft:player_state_affects_rendering"), empty
+188 40 0C 1C 68                 fnv1a("minecraft:update_player_from_camera"), empty
+192 0C "along_camera"           trailing string, still open (not in JSON)
+                                 file length = 205
+```
+
+## Appendix B: reference FNV-1a values (little endian as stored)
+
+```
+minecraft:allow_inside_block             0x77de20d2   d2 20 de 77
+minecraft:camera                         0xf79f4925   25 49 9f f7
+minecraft:camera_attach_to_player        0x63a31dc3   c3 1d a3 63
+minecraft:camera_avoidance               0xc4bcc1c0   c0 c1 bc c4
+minecraft:camera_look_at_player          0xa5598891   91 88 59 a5
+minecraft:camera_offset                  0x51f490b9   b9 90 f4 51
+minecraft:camera_orbit                   0x4db9043e   3e 04 b9 4d
+minecraft:camera_render_player_model     0xd7cf7178   78 71 cf d7
+minecraft:camera_third_person            0xcb695d9d   9d 5d 69 cb
+minecraft:death_camera_component         0xda27121a   1a 12 27 da
+minecraft:gameplay_affects_fov           0x65a5520f   0f 52 a5 65
+minecraft:player_state_affects_rendering 0x97bff7ef   ef f7 bf 97
+minecraft:update_player_from_camera      0x681c0c40   40 0c 1c 68
+minecraft:emitter_lifetime_once          0xe403e0ba   ba e0 03 e4
+minecraft:emitter_rate_instant           0x061413b5   b5 13 14 06
+minecraft:emitter_shape_point            0x426518af   af 18 65 42
+```

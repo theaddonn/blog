@@ -1,0 +1,27 @@
+---
+/**
+ * The picture at the top of a post, from its `hero` frontmatter. Links to where it was first posted.
+ * As wide as the text, like any other figure: screenshots are rarely big enough to go wider without
+ * going soft. Cropped to 16:9; `position` says which part to keep.
+ */
+import { Image } from 'astro:assets';
+import type { Entry } from '@/lib/site';
+
+type Props = { hero: NonNullable<Entry['data']['hero']> };
+const { hero } = Astro.props;
+const Frame = hero.href ? 'a' : 'div';
+---
+
+<figure class="container-page mt-9">
+  <Frame href={hero.href} class="block max-w-[41rem] overflow-hidden rounded-[var(--radius-box)] border border-line">
+    <Image
+      src={hero.image}
+      alt={hero.alt}
+      widths={[640, 960, 1312]}
+      sizes="(min-width: 44rem) 41rem, 100vw"
+      loading="eager"
+      class="aspect-video w-full object-cover"
+      style={`object-position: ${hero.position}`}
+    />
+  </Frame>
+</figure>

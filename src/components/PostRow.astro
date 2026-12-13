@@ -1,0 +1,23 @@
+---
+import { href, isoDate, kindLabel, readingMinutes, type Entry } from '@/lib/site';
+
+interface Props {
+  entry: Entry;
+}
+const { entry } = Astro.props;
+const { data } = entry;
+---
+
+<div data-domain={data.domain} class="listing-group">
+  <p class="listing-area">
+    <time datetime={isoDate(data.date)} class="mono">{isoDate(data.date)}</time>
+  </p>
+  <a href={href(`/writing/${entry.id}`)} class="listing-row stacked">
+    <span class="listing-title">{data.title}</span>
+    <span class="listing-text">{data.description}</span>
+    <span class="listing-meta">
+      <span>{kindLabel[data.kind].toLowerCase()}</span>
+      <span class="listing-stars">{readingMinutes(entry.body)} min</span>
+    </span>
+  </a>
+</div>

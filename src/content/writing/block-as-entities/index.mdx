@@ -1,4 +1,19 @@
-# How Many Blocks Can You Render as Entities in Bedrock?
+---
+title: How Many Blocks Can You Render as Entities in Bedrock?
+description: Bedrock has no instancing API, so I spent two weeks with RenderDoc finding out how far entity geometry can be pushed. Along the way, part_visibility turned out to be a hoax and a villager's nose got its own draw call.
+date: 2026-04-04
+updated: 2026-04-14
+kind: post
+domain: games
+tags: [rendering, renderdragon, reverse-engineering]
+hero:
+  image: ./hero.jpg
+  alt: A vanilla villager with all four of its draw calls drawn.
+  position: 45% 50%
+---
+
+import DrawCallChart from '@/components/react/posts/block-as-entities/DrawCallChart';
+import BoneBatcher from '@/components/react/posts/block-as-entities/BoneBatcher';
 
 Java Edition has Flywheel. If you've ever seen the Create mod in action- machines, trains, entire structures moving as one cohesive unit- that's largely thanks to Flywheel. It batches all the individual block meshes into a single instanced draw, moves the whole thing as a group, and barely breaks a sweat at thousands of blocks. Bedrock currently has nothing like this. No runtime mesh generation, no custom shaders, and no instancing API. Every piece of visual geometry has to be declared in a resource pack before the pack is even distributed. So the question becomes: given those constraints, how many individually-textured blocks, varying in geometry, can you actually render as dynamic entities? Anndddd I spent about a week or two finding out.
 
@@ -29,6 +44,8 @@ Below you can see such 8 bones batched together (why 8? see below!) and still dr
 
 **There's an 8-bone batching limit.** Bedrock batches up to exactly 8 bones per draw call. The 9th bone starts a new draw call- at least for entities. I confirmed this with a vanilla game entity that has 9 bones- eight of them render in one draw call, and the 9th (the nose of the vanilla villager, which gets the last slot by virtue of having the highest pivot Y coordinate) overflows into its own separate draw call. Bones with no geometry attached count against this limit too.
 
+<BoneBatcher client:visible />
+
 Testing the 8-bone batching behaviour with a vanilla game entity, I expected the first two draw calls to be one:
 
 ![Testing the 8-bone batching behaviour with a vanilla game entity](villager.png)
@@ -47,7 +64,7 @@ Block state flows from the server script to the renderer via Molang. Each tick, 
 
 The result: ~4000 blocks rendering at 60 FPS on my mid-tier PC. Draw calls dropped by around 95% compared to the initial mega-geometry approach. On something like a Nintendo Switch, that ceiling probably lands closer to 700 blocks before things get uncomfortable- the limit scales with what the device can push.
 
-![](draw_call_comparison.png)
+<DrawCallChart client:visible />
 
 ## The Hard Floor
 
@@ -78,5 +95,3 @@ The bone limit specifically could be fixed by moving from the current fixed unif
 ---
 
 I spent around a week or two on this and went deeper than I originally planned. The `part_visibility` behaviour and the 8-bone batching limit are not documented anywhere officially as far as I'm aware- they came from staring at vertex shader output data until the numbers made sense. If you're building anything with complex entity geometry in Bedrock, both are worth knowing about.
-
-btw I'm lucy, a Minecraft Bedrock Marketplace Dev, if you found this helpful, consider buying me a coffee :)  https://ko-fi.com/theaddon
