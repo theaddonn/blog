@@ -10,10 +10,20 @@ interface Props {
   seed: string;
   width?: number;
   height?: number;
+  /** When the frame is shown cropped (`slice`) to a narrower box: that box's width over height. Dots are
+      only kept inside the middle part that box always shows, so the crop never cuts one. */
+  keep?: number;
   class?: string;
 }
-const { seed, width = 160, height = 100, class: className } = Astro.props;
-const dots = stippleDots(seed, width, height);
+const { seed, width = 160, height = 100, keep, class: className } = Astro.props;
+// Only whole dots, a little in from the edge: one cut in half by the frame (or touching it) looks
+// like a rendering fault.
+const MARGIN = 2;
+const shown = keep ? Math.min(width, height * keep) : width;
+const [left, right] = [(width - shown) / 2 + MARGIN, (width + shown) / 2 - MARGIN];
+const dots = stippleDots(seed, width, height).filter(
+  ({ x, y, r }) => x - r >= left && y - r >= MARGIN && x + r <= right && y + r <= height - MARGIN,
+);
 ---
 
 <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" class:list={['stipple', className]}>

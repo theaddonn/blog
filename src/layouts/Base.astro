@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import sansFont from '@fontsource-variable/hanken-grotesk/files/hanken-grotesk-latin-wght-normal.woff2?url';
 import { ClientRouter } from 'astro:transitions';
 import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
@@ -42,6 +43,8 @@ const commands = {
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
+    {/* Fetched with the page, not after the stylesheet, so text doesn't paint in a fallback and then jump. */}
+    <link rel="preload" as="font" type="font/woff2" href={sansFont} crossorigin />
     <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
     <link rel="alternate" type="application/rss+xml" title={`${site.handle}: writing`} href={href('/rss.xml')} />
     <meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)" />

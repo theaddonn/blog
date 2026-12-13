@@ -23,7 +23,7 @@ export default function BoneBatcher() {
 
   return (
     <Widget
-      title="Try it: bones into draw calls"
+      title="Bones into draw calls"
       subtitle="Every 8 bones close a batch. The 9th opens a new draw call."
       caption={caption(hideEveryOther, isVillager)}
     >
@@ -35,17 +35,17 @@ export default function BoneBatcher() {
         </div>
 
         <div className="mt-6 grid items-center gap-x-8 gap-y-4 sm:grid-cols-[1fr_auto]">
-          <RangeSlider label="Bones" value={boneCount} min={1} max={MAX_BONES} onChange={setBoneCount} />
+          <RangeSlider label="bones" value={boneCount} min={1} max={MAX_BONES} onChange={setBoneCount} />
           <Toggle checked={hideEveryOther} onChange={setHideEveryOther}>
-            Hide every other bone with <code className="font-mono text-2xs text-ink">part_visibility</code>
+            hide every other bone with <code className="font-mono text-2xs text-ink">part_visibility</code>
           </Toggle>
         </div>
       </WidgetBody>
 
       <Readouts>
-        <Readout label="Draw calls" value={drawCalls} />
-        <Readout label="Bones on screen" value={bonesShown} />
-        <Readout label="Bones through the vertex shader" value={boneCount} />
+        <Readout label="draw calls" value={drawCalls} />
+        <Readout label="bones visible" value={bonesShown} />
+        <Readout label="bones shaded" value={boneCount} />
       </Readouts>
     </Widget>
   );
@@ -74,29 +74,30 @@ function Batch({ batch, boneCount, hideEveryOther, isVillager }: BatchProps) {
   const bones = Array.from({ length: Math.min(BATCH_SIZE, boneCount - first) }, (_, k) => first + k);
   const color = BATCH_COLORS[batch]!;
   // The villager's ninth bone is the only one in its second draw call.
-  const note = isVillager && batch === 1 ? ' · the nose' : '';
+  const note = isVillager && batch === 1 ? 'the nose' : undefined;
 
+  // Drawn like a field in the byte layouts: a bracket under exactly its bones, the label under that
+  // (in sans: it's a label, where a byte field's name is an identifier).
   return (
-    <div>
-      <div className="flex gap-0.75">
-        {bones.map((bone) => (
-          <Bone
-            key={bone}
-            number={bone + 1}
-            name={isVillager ? VILLAGER_BONES[bone]! : `bone ${bone + 1}`}
-            color={color}
-            hidden={isHidden(bone, hideEveryOther)}
-          />
-        ))}
+    <div className="min-w-0">
+      <div className="w-fit">
+        <div className="flex gap-0.75">
+          {bones.map((bone) => (
+            <Bone
+              key={bone}
+              number={bone + 1}
+              name={isVillager ? VILLAGER_BONES[bone]! : `bone ${bone + 1}`}
+              color={color}
+              hidden={isHidden(bone, hideEveryOther)}
+            />
+          ))}
+        </div>
+        <span className="mt-1.5 block h-1.5 border-x border-b border-line-strong" aria-hidden="true" />
       </div>
-      <div className="mt-2 flex items-center gap-2 text-body">
-        <span className="h-px grow bg-line-strong" />
-        <span className="font-mono text-2xs whitespace-nowrap">
-          draw call {batch + 1}
-          {note}
-        </span>
-        <span className="h-px grow bg-line-strong" />
-      </div>
+      <p className="mt-1.5 text-xs leading-snug">
+        <span className="text-body">draw call {batch + 1}</span>
+        {note && <span className="block text-mute">{note}</span>}
+      </p>
     </div>
   );
 }

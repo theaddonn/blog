@@ -7,7 +7,7 @@ import { ByteLayout, Widget, WidgetBody, type ByteField } from '@/components/rea
 
 // 0x267052A0B125277D, stored little endian.
 const ARCHIVE_HEADER: ByteField[] = [
-  { offset: 0, name: 'magic · u64', bytes: ['7D', '27', '25', 'B1', 'A0', '52', '70', '26'] },
+  { offset: 0, name: 'magic · u64', bytes: ['7d', '27', '25', 'b1', 'a0', '52', '70', '26'] },
   { offset: 8, name: 'entry_count · u32', unknown: 4 },
   { offset: 12, name: 'version · u32', bytes: ['01', '00', '00', '00'] },
   { offset: 16, name: 'descriptors', span: '256 × entry_count' },
@@ -22,7 +22,7 @@ const ENTRY_DESCRIPTOR: ByteField[] = [
 
 // The voxel shape file, format_version 1.21.110.
 const MCB_HEADER: ByteField[] = [
-  { offset: 0, name: 'magic', bytes: ['7F', '4D', '43', '42'] },
+  { offset: 0, name: 'magic', bytes: ['7f', '4d', '43', '42'] },
   { offset: 4, name: 'major · u16', bytes: ['01', '00'] },
   { offset: 6, name: 'minor · u16', bytes: ['15', '00'] },
   { offset: 8, name: 'patch · u32', bytes: ['6e', '00', '00', '00'] },

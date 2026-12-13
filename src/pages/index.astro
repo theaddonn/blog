@@ -22,7 +22,7 @@ const projectsIn = (area: DomainId) => projects.filter((project) => project.doma
 // Each slab of the drawing lists a few of the things in its area.
 const stack = STACK_ORDER.map((id) => ({
   id,
-  name: domains[id].short,
+  name: domains[id].short.toLowerCase(),
   color: domains[id].color,
   items: projectsIn(id)
     .slice(0, 3)
@@ -55,13 +55,19 @@ const LATEST_POSTS = 4;
           class="size-9 flex-none translate-y-[0.06em] rounded-full object-cover ring-1 ring-line-strong"
         />
       </h1>
-      <p class="mt-3 text-base text-mute">{site.tagline}</p>
+      {/* It only breaks between its parts, and the "·" between two parts goes when they end up on
+          separate lines (each part carries one in front, hidden past the left edge at a line start). */}
+      <p class="tagline mt-3 text-base text-mute">
+        <span>
+          {site.tagline.split(' · ').map((part) => <span>{part}</span>)}
+        </span>
+      </p>
 
       <p class="mt-5 max-w-[29rem] text-lg text-body">
         {site.intro}
       </p>
 
-      <dl class="mt-7 flex gap-x-9">
+      <dl class="mt-7 flex items-start gap-x-9">
         {
           stats.map((stat) => (
             <div class="flex flex-col-reverse gap-1" title={stat.note}>

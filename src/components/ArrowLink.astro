@@ -10,9 +10,9 @@ const isExternal = href.startsWith('http');
 
 <a
   href={href}
-  class="tap group inline-flex items-center gap-1.5 text-sm text-accent"
+  class="tap inline-flex items-center gap-1.5 text-sm text-accent decoration-(--underline-thickness) underline-offset-(--underline-offset) hover:underline"
   {...isExternal && { target: '_blank', rel: 'noopener' }}
 >
   <slot />
-  <ArrowRight size={14} className="transition-transform duration-200 group-hover:translate-x-0.5" />
+  <ArrowRight size={14} />
 </a>

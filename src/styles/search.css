@@ -25,17 +25,31 @@
 @media (width < 64rem) {
   .search-trigger { width: 9.5rem; }
 }
-/* On the narrowest phones the header can't fit everything: "work" goes, as the name next to it
-   leads to the same page. */
-@media (width < 23rem) {
-  [data-home] { display: none !important; }
+/* The theme icon lines up with the right edge of the column, not its button's padding. */
+.theme-toggle { margin-right: calc((17px - 2.25rem) / 2); }
+@media (pointer: coarse) {
+  .theme-toggle { margin-left: 0; margin-right: calc((17px - 40px) / 2); }
 }
+/* On the narrowest phones the header items move closer so "work" still fits. Where even that
+   isn't enough (a small phone with big text), the header script sets data-tight and "work" goes:
+   the name next to it leads to the same page. */
+@media (width < 23rem) {
+  header nav { gap: 0.6rem; margin-right: 0; }
+  .search-trigger { width: 36px; }
+}
+header[data-tight] [data-home] { display: none; }
+/* On a phone it's just an icon, like the theme toggle next to it. */
 @media (width < 40rem) {
   .search-trigger {
-    width: 2.1rem;
+    width: 40px;
+    height: 40px;
     justify-content: center;
     padding: 0;
+    border-color: transparent;
+    background: none;
+    color: var(--body);
   }
+  .search-trigger:hover { border-color: transparent; color: var(--ink); }
   .search-trigger-label,
   .search-trigger kbd { display: none; }
 }
@@ -63,12 +77,9 @@
   box-shadow:
     0 1px 0 rgb(255 255 255 / 0.04) inset,
     0 30px 80px -24px rgb(10 10 12 / 0.55);
-  animation: cmd-in 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation: cmd-fade 140ms ease-out;
 }
 @keyframes cmd-fade { from { opacity: 0; } }
-@keyframes cmd-in {
-  from { opacity: 0; transform: translateY(-6px) scale(0.985); }
-}
 @media (prefers-reduced-motion: reduce) {
   .cmd-overlay, .cmd-content { animation: none; }
 }
@@ -102,8 +113,14 @@
   grid-template-columns: minmax(0, 1fr);
   height: min(25rem, 58dvh);
 }
+/* Nothing to show (no results, or still loading): no tall empty panel. */
+.cmd-body[data-empty] { height: auto; }
+.cmd-body[data-empty] .cmd-list { height: auto; }
 @media (width >= 52rem) {
   .cmd-body { grid-template-columns: minmax(0, 1fr) 17.5rem; }
+  /* Nothing to preview (no results, or still loading): the list gets the whole width. */
+  .cmd-body[data-empty] { grid-template-columns: minmax(0, 1fr); }
+  .cmd-body[data-empty] .cmd-preview { display: none; }
 }
 .cmd-list {
   height: 100%;
@@ -145,11 +162,11 @@
   font-size: var(--text-xs);
   color: var(--mute);
 }
+/* Matches are in ink and a little heavier: the accent is for links. */
 .cmd-content mark {
-  border-radius: 2px;
-  background: color-mix(in oklab, var(--accent) 20%, transparent);
-  color: inherit;
-  box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 20%, transparent);
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
 }
 
 .cmd-preview {
@@ -158,6 +175,9 @@
   padding: 1.1rem 1.2rem;
   border-left: 1px solid var(--line);
   background: color-mix(in oklab, var(--sunken) 45%, var(--paper));
+  /* A long preview fades out at the bottom instead of being cut off at the footer's line. */
+  padding-bottom: 2rem;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2rem), transparent);
 }
 @media (width >= 52rem) {
   .cmd-preview { display: block; }
@@ -185,6 +205,7 @@
   height: 2.4rem;
   padding-inline: 1rem;
   border-top: 1px solid var(--line);
+  background: var(--paper);
   font-size: var(--text-xs);
   color: var(--mute);
 }
@@ -193,11 +214,28 @@
 /* Touch screens: no key hints, bigger filters, and the list only as tall as its results. */
 @media (hover: none) {
   .cmd-keys { display: none; }
-  .cmd-scope { height: 2.25rem; padding-inline: 0.65rem; }
+  /* No keyboard, so no "selected" row: a highlight there looks like a row being pressed. */
+  .cmd-item[data-selected='true'] { background: none; }
+  .cmd-item[data-selected='true']:active { background: var(--sunken); }
+  /* Without key hints or a count it would be an empty band. */
+  .cmd-footer[data-empty] { display: none; }
+  .cmd-scope { height: 2.5rem; padding-inline: 0.65rem; }
   .cmd-count { margin-left: 0.3rem; }
   /* With counts the filters don't fit one row on a phone; wrap rather than run off the edge. */
   .cmd-scopes { flex-wrap: wrap; gap: 0.4rem 0.25rem; }
   .cmd-content { top: 0.75rem; }
   /* Above the on-screen keyboard: the space it leaves, less the search field, filters and footer. */
-  .cmd-body { height: auto; max-height: min(25rem, calc(var(--vvh, 100dvh) - 11rem)); }
+  .cmd-body { height: auto; }
+  /* Long titles get a second line rather than an ellipsis on a narrow screen. */
+  .cmd-title { display: -webkit-box; overflow: hidden; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .cmd-list {
+    height: auto;
+    max-height: min(25rem, calc(var(--vvh, 100dvh) - 11rem));
+  }
+}
+/* A list taller than its box fades out at the bottom, like the preview beside it, so one cut at a row
+   boundary still looks like it goes on (CommandMenu.tsx marks it). */
+.cmd-list[data-overflows] {
+  padding-bottom: 1.5rem;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 1.75rem), transparent);
 }

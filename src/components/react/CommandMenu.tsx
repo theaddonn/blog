@@ -45,6 +45,8 @@ export default function CommandMenu({ indexUrl, homeUrl, rssUrl, email, links }:
   const [scope, setScope] = useState<Scope>('all');
   const [selectedId, setSelectedId] = useState('');
   const list = useRef<HTMLDivElement>(null);
+  // Whatever had focus before the menu opened gets it back when it closes, so Tab carries on from there.
+  const returnFocus = useRef<HTMLElement | null>(null);
 
   const docs = useSearchIndex(indexUrl, open);
   const [recent, remember] = useRecent(open);
@@ -72,6 +74,28 @@ export default function CommandMenu({ indexUrl, homeUrl, rssUrl, email, links }:
     viewport.addEventListener('resize', update);
     return () => viewport.removeEventListener('resize', update);
   }, [open]);
+
+  useEffect(() => {
+    if (open) {
+      returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      return;
+    }
+    const target = returnFocus.current;
+    returnFocus.current = null;
+    // After the dialog has let go of focus.
+    if (target?.isConnected) requestAnimationFrame(() => target.focus({ preventScroll: true }));
+  }, [open]);
+
+  // Only a list that runs past its height fades out at the bottom (search.css); a short one ends cleanly.
+  useEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => {
+      const element = list.current;
+      if (!element) return;
+      element.toggleAttribute('data-overflows', element.scrollHeight > element.clientHeight + 1);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, rows]);
 
   // A new query or filter starts at the top.
   useEffect(() => {
@@ -109,7 +133,7 @@ export default function CommandMenu({ indexUrl, homeUrl, rssUrl, email, links }:
       onKeyDown={(event) => {
         if (event.key !== 'Tab') return;
         event.preventDefault();
-        setScope(nextScope(scope, event.shiftKey ? -1 : 1));
+        setScope(nextScope(scope, event.shiftKey ? -1 : 1, searching ? counts : undefined));
       }}
     >
       <div className="flex items-center gap-3 px-4">
@@ -117,18 +141,22 @@ export default function CommandMenu({ indexUrl, homeUrl, rssUrl, email, links }:
         <Command.Input
           value={query}
           onValueChange={setQuery}
-          placeholder="Search writing, projects, areas…"
+          placeholder="search writing, projects, areas…"
           className="h-14 w-full bg-transparent text-base text-ink outline-none placeholder:text-mute"
         />
         <kbd className="max-sm:hidden">esc</kbd>
+        {/* No escape key on a phone. */}
+        <button type="button" className="tap text-sm text-mute hover:text-ink sm:hidden" onClick={close}>
+          close
+        </button>
       </div>
 
       <ScopeTabs scope={scope} onChange={setScope} counts={searching ? counts : undefined} />
 
-      <div className="cmd-body">
+      <div className="cmd-body" data-empty={!selected || undefined}>
         <Command.List ref={list} className="cmd-list">
           {docs === null ? (
-            <Command.Loading className="px-4 py-10 text-center text-sm text-mute">Loading the index…</Command.Loading>
+            <Command.Loading className="px-4 py-10 text-center text-sm text-mute">loading the index…</Command.Loading>
           ) : (
             <EmptyState
               query={query}

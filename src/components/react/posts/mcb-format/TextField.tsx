@@ -18,7 +18,7 @@ export default function TextField({ label, value, onChange, ...rest }: TextField
         onChange={(event) => onChange(event.target.value)}
         spellCheck={false}
         autoComplete="off"
-        className="h-9 w-full min-w-0 border border-line-strong bg-paper px-3 font-mono text-2xs text-ink outline-offset-2 focus-visible:border-ink"
+        className="h-9 w-full min-w-0 rounded-[var(--radius-key)] border border-line-strong bg-paper px-3 pointer-coarse:h-10 font-mono text-2xs text-ink outline-offset-2 focus-visible:border-ink"
       />
     </label>
   );

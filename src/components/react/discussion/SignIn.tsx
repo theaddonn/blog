@@ -1,5 +1,6 @@
 /**
- * Where the comment box goes when you're signed out: the same card, asking you to sign in. GitHub
+ * Where the comment box goes when you're signed out: a quiet grey panel (no border, so it doesn't
+ * look like a field to type in) asking you to sign in. GitHub
  * and Discord open in a popup, which tells this page when it's done (`closePage` in worker/auth.ts).
  */
 
@@ -17,22 +18,22 @@ export function SignIn({ github, discord }: Props) {
     if (!window.open(url, 'sign-in', 'popup,width=520,height=760')) location.href = url;
   }
 
-  if (!github && !discord) return <p className="text-sm text-mute">Commenting is switched off for now.</p>;
+  if (!github && !discord) return <p className="text-sm text-mute">commenting is switched off for now.</p>;
 
   return (
-    <div className="composer flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
-      <p className="text-mute">What are your thoughts? Sign in to comment.</p>
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[var(--radius-box)] bg-sunken px-4 py-3">
+      <p className="text-sm text-body">sign in to comment with</p>
       <div className="flex flex-wrap gap-2">
         {github && (
-          <button type="button" className="btn" onClick={() => withAccount('github')}>
+          <button type="button" className="btn btn-quiet bg-paper" onClick={() => withAccount('github')}>
             <Brand name="github" />
-            GitHub
+            github
           </button>
         )}
         {discord && (
-          <button type="button" className="btn" onClick={() => withAccount('discord')}>
+          <button type="button" className="btn btn-quiet bg-paper" onClick={() => withAccount('discord')}>
             <Brand name="discord" />
-            Discord
+            discord
           </button>
         )}
       </div>

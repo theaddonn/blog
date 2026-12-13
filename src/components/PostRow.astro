@@ -1,4 +1,5 @@
 ---
+import { domains } from '@/data/domains';
 import { href, isoDate, kindLabel, readingMinutes, type Entry } from '@/lib/site';
 
 interface Props {
@@ -9,15 +10,24 @@ const { data } = entry;
 ---
 
 <div data-domain={data.domain} class="listing-group post-group">
-  <p class="listing-area">
-    <time datetime={isoDate(data.date)} class="mono">{isoDate(data.date)}</time>
+  {/* Like a work row: the area beside it on wide screens, the kind of writing under that. */}
+  <p class="listing-area post-label">
+    <span class="flex items-center gap-[0.5rem]"><span class="swatch"></span>{domains[data.domain].short.toLowerCase()}</span>
+    <span class="post-kind">{kindLabel[data.kind].toLowerCase()}</span>
   </p>
   <a href={href(`/writing/${entry.id}`)} class="listing-row stacked">
+    {/* On a phone, where the label column is gone: area and kind over the title, as on the writing index. */}
+    <span class="listing-eyebrow">
+      <span class="swatch"></span>
+      <span>{domains[data.domain].short.toLowerCase()}</span>
+      <span aria-hidden="true">·</span>
+      <span>{kindLabel[data.kind].toLowerCase()}</span>
+    </span>
     <span class="listing-title">{data.title}</span>
     <span class="listing-text">{data.description}</span>
+    {/* The data: when, and how long. */}
     <span class="listing-meta">
-      <time datetime={isoDate(data.date)} class="listing-date">{isoDate(data.date)}</time>
-      <span>{kindLabel[data.kind].toLowerCase()}</span>
+      <time datetime={isoDate(data.date)}>{isoDate(data.date)}</time>
       <span class="listing-stars">{readingMinutes(entry.body)} min</span>
     </span>
   </a>

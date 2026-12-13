@@ -21,11 +21,15 @@ export function highlight(text: string, terms: string[]): Segment[] {
   return segments;
 }
 
-/** Where each term occurs, by where it starts. */
+/**
+ * Where each term occurs, by where it starts. A single letter only counts at the start of a word,
+ * or typing "r" would mark every r on screen.
+ */
 function matchRanges(folded: string, terms: string[]): [from: number, to: number][] {
   const ranges: [number, number][] = [];
   for (const term of terms) {
     for (let at = folded.indexOf(term); at >= 0; at = folded.indexOf(term, at + term.length)) {
+      if (term.length === 1 && at > 0 && /[\p{L}\p{N}]/u.test(folded[at - 1]!)) continue;
       ranges.push([at, at + term.length]);
     }
   }

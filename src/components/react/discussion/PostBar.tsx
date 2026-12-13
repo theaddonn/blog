@@ -28,7 +28,7 @@ export default function PostBar({ post }: { post: string }) {
   }
 
   return (
-    <div className="flex h-12 items-center gap-5">
+    <div className="flex h-12 items-center gap-5 pointer-coarse:h-15">
       <VoteControl
         outlined
         score={votes?.score ?? null}
@@ -38,7 +38,10 @@ export default function PostBar({ post }: { post: string }) {
       />
       <a href="#comments" className="bar-btn" aria-label={comments === null ? 'Comments' : `${comments} comments`}>
         <MessageCircle size={17} strokeWidth={1.75} aria-hidden />
-        <span className="mono">{comments ?? '·'}</span>
+        {/* Words, like "share", so the bar keeps its shape: an invitation when there are none yet. */}
+        <span className="text-sm">
+          {comments === null ? '·' : comments === 0 ? 'comment' : `${comments} comment${comments === 1 ? '' : 's'}`}
+        </span>
       </a>
       <ShareButton />
     </div>

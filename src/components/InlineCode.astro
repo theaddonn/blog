@@ -1,0 +1,32 @@
+---
+/**
+ * Inline code in posts (passed to the post's MDX as `code`). A short one never breaks; a long name
+ * gets break points where a reader would split it. Anything with markup inside (a Shiki code block)
+ * is passed through as it is.
+ */
+import { Breakable } from '@/components/react/Breakable';
+
+/** Up to this many characters it fits on any line, so it stays in one piece. */
+const SHORT = 24;
+
+const decode = (text: string) =>
+  text.replace(/&(amp|lt|gt|quot|#39|#x27);/g, (_, name: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", '#x27': "'" })[name]!);
+
+const html = await Astro.slots.render('default');
+const plain = !html.includes('<');
+const text = plain ? decode(html) : '';
+---
+
+{
+  !plain ? (
+    <code {...Astro.props} set:html={html} />
+  ) : text.length <= SHORT ? (
+    <code {...Astro.props} class="whitespace-nowrap">
+      {text}
+    </code>
+  ) : (
+    <code {...Astro.props}>
+      <Breakable text={text} />
+    </code>
+  )
+}

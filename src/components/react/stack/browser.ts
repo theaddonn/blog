@@ -21,6 +21,19 @@ export function useReducedMotion(): boolean {
   return useSyncExternalStore(subscribeToReducedMotion, () => reducedMotionQuery().matches, () => false);
 }
 
+const stackedQuery = () => window.matchMedia('(width < 40rem)');
+
+function subscribeToStacked(onChange: () => void) {
+  const query = stackedQuery();
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+}
+
+/** Whether the screen is narrow enough that the list of areas sits under the drawing (phones). */
+export function useStacked(): boolean {
+  return useSyncExternalStore(subscribeToStacked, () => stackedQuery().matches, () => false);
+}
+
 function subscribeToTheme(onChange: () => void) {
   // The theme toggle in the header flips data-theme on <html>.
   const observer = new MutationObserver(onChange);

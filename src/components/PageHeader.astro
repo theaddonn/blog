@@ -5,16 +5,18 @@
  */
 interface Props {
   title: string;
+  /** Already inside a page column (a post, with its contents beside it): no column of its own. */
+  bare?: boolean;
 }
-const { title } = Astro.props;
+const { title, bare = false } = Astro.props;
 ---
 
-<header class="container-page pt-10 sm:pt-14">
+<header class:list={[!bare && 'container-page pt-10 sm:pt-12']}>
   <slot name="above" />
-  <h1 class="max-w-[var(--reading-width)] text-3xl tracking-tighter">{title}</h1>
+  <h1 class="max-w-[var(--reading-width)] text-[1.95rem] leading-[1.12] tracking-tighter text-balance sm:text-3xl">{title}</h1>
   {
     Astro.slots.has('default') && (
-      <p class="mt-4 max-w-[var(--reading-width)] text-base text-body sm:text-lg">
+      <p class="mt-4 max-w-[var(--reading-width)] text-base text-pretty text-body sm:text-lg">
         <slot />
       </p>
     )
