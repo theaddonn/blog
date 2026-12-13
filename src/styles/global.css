@@ -628,20 +628,25 @@
     font-variant-numeric: tabular-nums;
   }
   .writing-count[hidden] { display: none; }
-  .writing-thumb {
-    aspect-ratio: 1;
+  .cover.writing-thumb { aspect-ratio: 1; }
+  @media (width >= 48rem) {
+    .writing-link { grid-template-columns: minmax(0, 1fr) 11rem; column-gap: 2.5rem; padding-block: 1.6rem; }
+    .writing-meta { grid-column: 1; }
+    .cover.writing-thumb { grid-row: 1 / span 4; aspect-ratio: 16 / 10; margin-top: 0.2rem; }
+    .writing-title { font-size: var(--text-lg); }
+  }
+
+  /* A generated cover (Cover.astro): the dots on the area's tint, the image for the theme in use. */
+  .cover {
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: var(--radius-box);
     background: var(--accent-soft);
+    aspect-ratio: var(--cover-ratio);
   }
-  .stipple { fill: var(--fill); }
-  @media (width >= 48rem) {
-    .writing-link { grid-template-columns: minmax(0, 1fr) 11rem; column-gap: 2.5rem; padding-block: 1.6rem; }
-    .writing-meta { grid-column: 1; }
-    .writing-thumb { grid-row: 1 / span 4; aspect-ratio: 16 / 10; margin-top: 0.2rem; }
-    .writing-title { font-size: var(--text-lg); }
-  }
+  .cover img { width: 100%; height: 100%; object-fit: cover; }
+  [data-theme='dark'] .cover-light,
+  :root:not([data-theme='dark']) .cover-dark { display: none; }
 
   /* Text toggles, like new / top on the writing index. Ink when on, otherwise quiet. */
   .sort-btn {
@@ -898,14 +903,14 @@
    one fades in, and nothing slides or flies. The header is its own group and
    does not animate at all, so it simply stays where it is. */
 ::view-transition-old(root) {
-  animation: 90ms ease-out both page-out !important;
+  animation: 90ms ease-out both page-out;
 }
 ::view-transition-new(root) {
-  animation: 180ms ease-out 50ms both page-in !important;
+  animation: 180ms ease-out 50ms both page-in;
 }
-::view-transition-group(site-header) { animation: none !important; }
+::view-transition-group(site-header) { animation: none; }
 ::view-transition-old(site-header) { display: none; }
-::view-transition-new(site-header) { animation: none !important; }
+::view-transition-new(site-header) { animation: none; }
 @keyframes page-out {
   to { opacity: 0; }
 }
@@ -917,10 +922,10 @@
 @layer base {
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
-      animation-duration: 0.01ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.01ms !important;
-      scroll-behavior: auto !important;
+      animation-duration: 0.01ms;
+      animation-iteration-count: 1;
+      transition-duration: 0.01ms;
+      scroll-behavior: auto;
     }
   }
 }
