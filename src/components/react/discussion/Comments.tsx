@@ -38,9 +38,9 @@ export default function Comments({ post }: { post: string }) {
           Comments {count > 0 && <span className="mono ml-1 align-middle font-normal tracking-normal text-mute">{count}</span>}
         </h2>
         {count > 1 && (
-          <div className="flex gap-2" role="group" aria-label="Sort comments">
+          <div className="flex items-center gap-3 text-sm" role="group" aria-label="Sort comments">
             {(['top', 'new'] as const).map((option) => (
-              <button key={option} type="button" className="chip" aria-pressed={sort === option} onClick={() => setSort(option)}>
+              <button key={option} type="button" className="sort-btn" aria-pressed={sort === option} onClick={() => setSort(option)}>
                 {option}
               </button>
             ))}

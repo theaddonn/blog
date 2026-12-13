@@ -1,6 +1,7 @@
 /**
  * One comment and the replies under it, laid out like Reddit's: the avatar heads a rail, and the
- * line down the rail ties a comment to its replies. Click the line to fold the thread away.
+ * line down the rail ties a comment to its replies. Click the line to fold the thread away (not on
+ * touch screens, where a thumb resting there while scrolling would fold it by accident).
  */
 
 import { useState } from 'react';
@@ -151,7 +152,7 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
           </a>
           {held && <span className="rounded-[var(--radius-pill)] border border-line px-2 text-xs text-mute">pending</span>}
           {collapsed && (
-            <button type="button" className="text-xs text-accent hover:underline" onClick={() => setCollapsed(false)} aria-expanded="false">
+            <button type="button" className="tap text-xs text-accent hover:underline" onClick={() => setCollapsed(false)} aria-expanded="false">
               show {replies(countReplies(thread, comment.id))}
             </button>
           )}
@@ -200,7 +201,7 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
                   </div>
                 ) : (
                   <>
-                    <VoteControl score={comment.score} mine={comment.mine} onVote={vote} disabledReason={voteBlocked} />
+                    <VoteControl score={comment.score} mine={comment.mine} onVote={vote} disabledReason={voteBlocked} onBlocked={setNote} />
                     {canWrite && !held && (
                       <button type="button" className="bar-btn px-2" onClick={() => setMode('replying')}>
                         <MessageSquare size={15} strokeWidth={1.75} aria-hidden />

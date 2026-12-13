@@ -201,6 +201,9 @@
     font-size: var(--text-sm);
     color: var(--ink);
     overflow-wrap: anywhere;
+    /* When it breaks over two lines, each half gets its own closed box. */
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 }
 
@@ -334,8 +337,8 @@
     height: 1.75rem;
     transition: color var(--hover-duration);
   }
-  .vote-control > button:not(:disabled):hover { color: var(--ink); }
-  .vote-control > button:disabled { cursor: default; }
+  .vote-control > button:not([aria-disabled='true']):hover { color: var(--ink); }
+  .vote-control > button[aria-disabled='true'] { cursor: default; }
   .vote-control > button[aria-pressed='true'] { color: var(--accent); }
   .vote-control > button[aria-pressed='true'] svg { fill: currentColor; }
   .vote-control > span {
@@ -373,6 +376,11 @@
     grid-template-columns: 1.75rem minmax(0, 1fr);
     column-gap: 0.65rem;
   }
+  /* Replies indent less on a phone, so a reply to a reply still has room for a line of text. */
+  @media (width < 40rem) {
+    .comment .comment { grid-template-columns: 1.4rem minmax(0, 1fr); column-gap: 0.5rem; }
+    .comment .comment .comment-rail > :first-child { width: 1.4rem; height: 1.4rem; }
+  }
   .comment-rail {
     display: flex;
     flex-direction: column;
@@ -387,6 +395,10 @@
     transition: background-image var(--hover-duration);
   }
   .thread-line:hover { background-image: linear-gradient(var(--ink), var(--ink)); }
+  /* On a phone the line runs right where a thumb rests while scrolling: just a line there, not a button. */
+  @media (pointer: coarse) {
+    .thread-line { pointer-events: none; }
+  }
 
   /* The "…" menu on a comment. */
   .menu {
@@ -426,6 +438,7 @@
     overflow-wrap: normal;
   }
   .comment-body pre code { padding: 0; border: 0; background: none; font-size: inherit; }
+  .comment-body pre > code { display: block; width: max-content; min-width: 100%; padding-right: 0.9rem; }
   .comment-body blockquote { padding-left: 0.8rem; border-left: 2px solid var(--line-strong); color: var(--mute); }
   .comment-body ul { padding-left: 1.2rem; list-style: disc; }
   .comment-body ol { padding-left: 1.4rem; list-style: decimal; }
@@ -534,6 +547,21 @@
     overflow: hidden;
   }
 
+  /* On a phone the date moves into the data line under a post, and the data runs under the text,
+     so titles get the full width. A project without stars doesn't keep the stars' gap. */
+  .listing-date { display: none; }
+  @media (width < 48rem) {
+    .post-group > .listing-area { display: none; }
+    .listing-row.stacked .listing-meta {
+      grid-column: 1 / -1;
+      grid-row: 3;
+      gap: 1.1rem;
+      margin-top: 0.35rem;
+    }
+    .listing-row.stacked .listing-date { display: inline; }
+    .listing-stars.no-stars { display: none; }
+  }
+
   @media (width >= 48rem) {
     .listing-group { grid-template-columns: 10.5rem minmax(0, 1fr); }
     .listing-row {
@@ -628,25 +656,22 @@
     font-variant-numeric: tabular-nums;
   }
   .writing-count[hidden] { display: none; }
-  .cover.writing-thumb { aspect-ratio: 1; }
+  .writing-thumb { aspect-ratio: 1; }
   @media (width >= 48rem) {
     .writing-link { grid-template-columns: minmax(0, 1fr) 11rem; column-gap: 2.5rem; padding-block: 1.6rem; }
     .writing-meta { grid-column: 1; }
-    .cover.writing-thumb { grid-row: 1 / span 4; aspect-ratio: 16 / 10; margin-top: 0.2rem; }
+    .writing-thumb { grid-row: 1 / span 4; aspect-ratio: 16 / 10; margin-top: 0.2rem; }
     .writing-title { font-size: var(--text-lg); }
   }
 
-  /* A generated cover (Cover.astro): the dots on the area's tint, the image for the theme in use. */
-  .cover {
+  /* A post's picture box, and the dotted placeholder for posts without a picture. */
+  .placeholder, .writing-thumb {
     overflow: hidden;
     border: 1px solid var(--line);
     border-radius: var(--radius-box);
     background: var(--accent-soft);
-    aspect-ratio: var(--cover-ratio);
   }
-  .cover img { width: 100%; height: 100%; object-fit: cover; }
-  [data-theme='dark'] .cover-light,
-  :root:not([data-theme='dark']) .cover-dark { display: none; }
+  .stipple { fill: var(--fill); }
 
   /* Text toggles, like new / top on the writing index. Ink when on, otherwise quiet. */
   .sort-btn {
@@ -659,6 +684,18 @@
     color: var(--ink);
     text-decoration: underline var(--underline-thickness) var(--accent);
     text-underline-offset: var(--underline-offset);
+  }
+
+  /* Fingers need bigger targets than pointers. `.tap` grows a small text link's or button's target
+     without moving anything around it; the rest get room of their own. */
+  @media (pointer: coarse) {
+    .tap, .sort-btn {
+      padding: 0.65rem 0.35rem;
+      margin: -0.65rem -0.35rem;
+    }
+    .vote-control { height: 2.5rem; }
+    .vote-control > button { width: 2.25rem; height: 2.25rem; }
+    .bar-btn { height: 2.5rem; }
   }
 
   /* Marks an area for a moment after it is picked on the drawing. */
@@ -731,6 +768,12 @@
     text-decoration: underline;
     text-underline-offset: var(--underline-offset);
   }
+  /* Slightly taller rows for fingers, and links whose targets grow without spreading the list out. */
+  @media (pointer: coarse) {
+    .stack-name { height: 2.2rem; }
+    .stack-detail p { row-gap: 0.4rem; min-height: 4.4rem; }
+    .stack-link { padding-block: 0.35rem; margin-block: -0.35rem; }
+  }
 }
 
 /* ------------------------------------------------------------------- prose */
@@ -747,6 +790,10 @@
   overflow-wrap: break-word;
 }
 .prose > * + * { margin-top: 1.25em; }
+/* Phone lines are short, so they need less room between them. */
+@media (width < 40rem) {
+  .prose { line-height: 1.62; }
+}
 
 /* Headings */
 .prose h2 {
@@ -775,6 +822,14 @@
 }
 .prose :is(h2, h3):hover .heading-anchor,
 .prose .heading-anchor:focus-visible { opacity: 1; }
+/* Without hover (phones), the "#" stays faintly visible, with a finger-sized target that doesn't move the heading. */
+@media (hover: none) {
+  .prose .heading-anchor {
+    opacity: 0.45;
+    padding: 0.5em 0.5em;
+    margin: -0.5em -0.5em -0.5em -0.1em;
+  }
+}
 
 /* Text */
 .prose a:not(.heading-anchor) {
@@ -824,6 +879,12 @@
   line-height: 1.6;
   overflow-x: auto;
   tab-size: 2;
+}
+/* Keeps room after the longest line when the block scrolls, so the last letter isn't flush with the edge. */
+.prose pre > code { display: block; width: max-content; min-width: 100%; padding-right: 1.1rem; }
+@media (width < 40rem) {
+  .prose pre { padding-inline: 0.85rem; }
+  .prose pre > code { padding-right: 0.85rem; }
 }
 /* Shiki writes both themes' colours as variables; pick the one for the current theme. */
 .astro-code, .astro-code span { color: var(--shiki-light); }
@@ -876,6 +937,9 @@
   line-height: var(--text-sm--line-height);
 }
 .prose > table { display: block; overflow-x: auto; }
+.prose > table:focus-visible { outline-offset: 2px; }
+/* A wide block cut off by the column gets a line on its right edge, so it reads as "scrolls", not as broken. */
+.prose > :is(pre, table)[data-overflows] { box-shadow: inset -1px 0 0 var(--line-strong); }
 .prose :is(th, td) {
   padding: 0.55em 0.9em;
   border-bottom: 1px solid var(--line);
@@ -893,8 +957,12 @@
 /* Tables are mostly identifiers, so code in them is the size of other data. */
 .prose table code {
   font-size: var(--text-2xs);
-  /* Names in a table stay whole; the table scrolls sideways instead. */
+  /* Names and byte strings in a table stay whole; the table scrolls sideways instead. */
   overflow-wrap: normal;
+  white-space: nowrap;
+}
+@media (width < 40rem) {
+  .prose :is(th, td) { padding: 0.5em 0.6em; }
 }
 
 /* ------------------------------------------------------------------ motion */
@@ -918,14 +986,15 @@
   from { opacity: 0; }
 }
 
-/* In the base layer, so these !important rules outrank any animation set elsewhere. */
+/* In the base layer, where !important outranks every other layer and unlayered rule. */
 @layer base {
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.01ms;
-      animation-iteration-count: 1;
-      transition-duration: 0.01ms;
-      scroll-behavior: auto;
+    *, *::before, *::after,
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
     }
   }
 }

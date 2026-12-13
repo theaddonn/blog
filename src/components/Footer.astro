@@ -9,12 +9,12 @@ const isProfile = (url: string) => url.startsWith('http');
 
 <footer class="container-page mt-24 pb-10">
   <div class="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-3 border-t border-line pt-6 text-sm">
-    <a href={`mailto:${site.email}`} class="link">{site.email}</a>
-    <ul class="flex flex-wrap gap-x-5 gap-y-1">
+    <a href={`mailto:${site.email}`} class="link tap">{site.email}</a>
+    <ul class="flex flex-wrap gap-x-5 gap-y-3">
       {
         links.map((link) => (
           <li>
-            <a href={link.url} class="text-mute transition-colors hover:text-ink" {...isProfile(link.url) && { target: '_blank', rel: 'me noopener' }}>
+            <a href={link.url} class="tap text-mute transition-colors hover:text-ink" {...isProfile(link.url) && { target: '_blank', rel: 'me noopener' }}>
               {link.label}
             </a>
           </li>

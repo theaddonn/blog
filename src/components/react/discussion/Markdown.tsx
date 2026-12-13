@@ -67,7 +67,7 @@ export function Markdown({ source, fold = true }: { source: string; fold?: boole
         </ReactMarkdown>
       </div>
       {tall && (
-        <button type="button" className="mt-1 text-sm font-semibold text-ink hover:underline" onClick={() => setOpen(!open)} aria-expanded={open}>
+        <button type="button" className="tap mt-1 text-sm font-semibold text-ink hover:underline" onClick={() => setOpen(!open)} aria-expanded={open}>
           {open ? 'Show less' : 'Read more'}
         </button>
       )}

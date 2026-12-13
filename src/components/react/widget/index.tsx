@@ -78,7 +78,7 @@ export function Segmented<T extends string>({
           type="button"
           aria-pressed={value === option}
           onClick={() => onChange(option)}
-          className="h-7 cursor-pointer px-2.5 text-mute transition-colors aria-pressed:bg-paper aria-pressed:text-ink aria-pressed:shadow-[0_1px_0_0_var(--line-strong)]"
+          className="h-7 cursor-pointer px-2.5 text-mute pointer-coarse:h-9 pointer-coarse:px-3.5 transition-colors aria-pressed:bg-paper aria-pressed:text-ink aria-pressed:shadow-[0_1px_0_0_var(--line-strong)]"
         >
           {option}
         </button>
@@ -116,7 +116,11 @@ export function RangeSlider({ label, value, min, max, step = 1, onChange, format
         <Slider.Track className="relative h-1.5 grow rounded-full bg-line-strong">
           <Slider.Range className="absolute h-full rounded-full bg-ink" />
         </Slider.Track>
-        <Slider.Thumb className="block size-4 cursor-grab border-2 border-ink bg-paper transition-transform hover:scale-110 active:scale-95 active:cursor-grabbing" />
+        {/* Small to look at, with a finger-sized area around it to grab. */}
+        <Slider.Thumb
+          aria-label={label}
+          className="relative block size-4 cursor-grab border-2 border-ink bg-paper after:absolute after:-inset-3 after:content-[''] active:cursor-grabbing"
+        />
       </Slider.Root>
     </label>
   );

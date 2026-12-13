@@ -32,12 +32,15 @@ export default function Stack({ layers }: Props) {
   const [open, setOpen] = useState(layers.length - 1);
   const [userTookOver, setUserTookOver] = useState(false);
   const reducedMotion = useReducedMotion();
-  const figureOnScreen = useOnScreen(figureRef);
+  // The drawing, not the whole figure: on a phone the list sits below it, and the list shouldn't
+  // keep changing under a thumb once the drawing has scrolled away.
+  // The top 56px is under the sticky header, so a drawing scrolled up behind it doesn't count as seen.
+  const drawingOnScreen = useOnScreen(canvasRef, { rootMargin: '-56px 0px 0px 0px', threshold: 0.15 });
   const slabAtPoint = useStackDrawing(canvasRef, { layers, open, reducedMotion });
 
   // Step up through the areas, wrapping from the top back to the bottom,
-  // until someone picks one. Pauses while nobody can see it.
-  const stepping = !userTookOver && !reducedMotion && figureOnScreen;
+  // until someone picks or touches one. Pauses while nobody can see the drawing.
+  const stepping = !userTookOver && !reducedMotion && drawingOnScreen;
   useEffect(() => {
     if (!stepping) return;
     const timer = window.setInterval(() => setOpen((index) => (index - 1 + layers.length) % layers.length), CYCLE_MS);
@@ -68,7 +71,8 @@ export default function Stack({ layers }: Props) {
   };
 
   return (
-    <div ref={figureRef} className="stack-figure">
+    // Any touch on the figure, even the start of a scroll, means someone is reading it: hold still.
+    <div ref={figureRef} className="stack-figure" onPointerDown={() => setUserTookOver(true)}>
       <canvas
         ref={canvasRef}
         aria-hidden="true"

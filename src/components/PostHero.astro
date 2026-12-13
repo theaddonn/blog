@@ -1,12 +1,12 @@
 ---
 /**
  * The picture at the top of a post: its `hero` from the frontmatter, linked to where it was first
- * posted, or else its generated cover as a low banner (src/lib/cover.ts). As wide as the text, like any other
- * figure: screenshots are rarely big enough to go wider without going soft. Cropped to 16:9;
- * `position` says which part of a hero to keep.
+ * posted, or else the dotted placeholder in its area's colour, as a low banner. As wide as the text,
+ * like any other figure: screenshots are rarely big enough to go wider without going soft. Heroes are
+ * cropped to 16:9; `position` says which part to keep.
  */
 import { Image } from 'astro:assets';
-import Cover from '@/components/Cover.astro';
+import Stipple from '@/components/Stipple.astro';
 import type { Entry } from '@/lib/site';
 
 type Props = { entry: Entry };
@@ -30,7 +30,9 @@ const Frame = hero?.href ? 'a' : 'div';
         />
       </Frame>
     ) : (
-      <Cover entry={entry} shape="banner" sizes="(min-width: 60rem) 56rem, 100vw" loading="eager" class="max-w-[var(--reading-width)]" />
+      <div data-domain={entry.data.domain} class="placeholder aspect-[3/1] max-w-[var(--reading-width)]">
+        <Stipple seed={entry.id} width={300} height={100} class="h-full w-full" />
+      </div>
     )
   }
 </figure>

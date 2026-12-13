@@ -6,14 +6,13 @@
  * card, and little else; the description already shows as text wherever there's room for it.
  *
  * Every card is the same: the title on the left and a picture on the right, framed like a figure.
- * The picture is a post's hero, or else its generated cover (src/lib/cover.ts); pages that aren't
- * posts get the site's cover, the whole pile from the home page. Light, like the site by default:
+ * The picture is a post's hero, or else the dotted placeholder (src/lib/stipple.ts) in its area's
+ * colour; pages that aren't posts get it in the accent. Light, like the site by default:
  * it keeps its edge against Discord's and X's dark backgrounds, where a dark card melts into the page.
  */
 
 import { domains, type DomainId } from '@/data/domains';
 import { site } from '@/data/site';
-import type { CoverSubject } from '@/lib/cover';
 import { tones } from '@/lib/strata';
 
 export interface Card {
@@ -26,8 +25,8 @@ export interface Card {
   area?: DomainId;
   /** The post's hero picture on disk, and which part to keep when cropping (CSS object-position). */
   photo?: { path: string; position: string };
-  /** What to draw instead when there's no photo. */
-  cover: CoverSubject;
+  /** The dotted placeholder to draw when there's no photo: its seed and colour. */
+  stipple: { seed: string; color: string };
 }
 
 export const CARD = { width: 1200, height: 630 } as const;
@@ -39,7 +38,7 @@ export const CARD = { width: 1200, height: 630 } as const;
 export const PHOTO = { left: 520, top: 44, width: 636, height: 542 } as const;
 
 // The light theme's tokens from global.css.
-const COLORS = { paper: '#fcfcfb', ink: '#131315', body: '#3c3c41', line: '#e4e4e2', lineStrong: '#c4c4c2', accent: '#6a45a8' };
+export const COLORS = { paper: '#fcfcfb', ink: '#131315', body: '#3c3c41', line: '#e4e4e2', lineStrong: '#c4c4c2', accent: '#6a45a8' };
 const MONO = 'IBM Plex Mono';
 const MARGIN = 64;
 const PAGE = { width: CARD.width, height: CARD.height, display: 'flex', position: 'relative', background: COLORS.paper, fontFamily: 'Hanken Grotesk' } as const;
@@ -47,7 +46,7 @@ const PAGE = { width: CARD.width, height: CARD.height, display: 'flex', position
 interface LayoutProps {
   card: Card;
   avatar: string;
-  /** The cropped hero or the drawn cover, as a data URI. */
+  /** The cropped hero or the drawn placeholder, as a data URI. */
   photo: string;
 }
 

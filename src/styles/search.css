@@ -181,3 +181,12 @@
   color: var(--mute);
 }
 .cmd-footer kbd { margin-right: 0.2rem; }
+
+/* Touch screens: no key hints, bigger filters, and the list only as tall as its results. */
+@media (hover: none) {
+  .cmd-keys { display: none; }
+  .cmd-scope { height: 2.25rem; padding-inline: 0.8rem; }
+  .cmd-content { top: 0.75rem; }
+  /* Above the on-screen keyboard: the space it leaves, less the search field, filters and footer. */
+  .cmd-body { height: auto; max-height: min(25rem, calc(var(--vvh, 100dvh) - 11rem)); }
+}

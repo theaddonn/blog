@@ -12,7 +12,7 @@ const isActive = (path: string) => {
 
 <header class="sticky top-0 z-40 border-b border-line bg-paper" transition:name="site-header" transition:animate="none">
   <div class="container-page flex h-14 items-center justify-between gap-2">
-    <a href={href('/')} class="text-lg font-semibold tracking-tight text-ink" aria-label={`${site.handle}, home`}>
+    <a href={href('/')} class="inline-flex h-11 items-center text-lg font-semibold tracking-tight text-ink" aria-label={`${site.handle}, home`}>
       {site.handle}
     </a>
 
@@ -23,7 +23,7 @@ const isActive = (path: string) => {
             <a
               href={href(item.path)}
               aria-current={isActive(item.path) ? 'page' : undefined}
-              class="text-sm text-mute transition-colors hover:text-ink aria-[current=page]:text-accent"
+              class="inline-flex h-11 items-center text-sm text-mute transition-colors hover:text-ink aria-[current=page]:text-accent"
             >
               {item.label.toLowerCase()}
             </a>
