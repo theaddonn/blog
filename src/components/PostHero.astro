@@ -13,12 +13,12 @@ const Frame = hero.href ? 'a' : 'div';
 ---
 
 <figure class="container-page mt-9">
-  <Frame href={hero.href} class="block max-w-[41rem] overflow-hidden rounded-[var(--radius-box)] border border-line">
+  <Frame href={hero.href} class="block max-w-[var(--reading-width)] overflow-hidden rounded-[var(--radius-box)] border border-line">
     <Image
       src={hero.image}
       alt={hero.alt}
-      widths={[640, 960, 1312]}
-      sizes="(min-width: 44rem) 41rem, 100vw"
+      widths={[640, 960, 1344, 1792]}
+      sizes="(min-width: 60rem) 56rem, 100vw"
       loading="eager"
       class="aspect-video w-full object-cover"
       style={`object-position: ${hero.position}`}
