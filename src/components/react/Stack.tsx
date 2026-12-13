@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
-import { useOnScreen, useReducedMotion } from './stack/browser';
+import { useOnScreen, useReducedMotion, useStacked } from './stack/browser';
 import { StackList } from './stack/StackList';
 import { useStackDrawing } from './stack/useStackDrawing';
 
@@ -24,7 +24,7 @@ const CYCLE_MS = 3000;
  * The areas of work as a pile of slabs drawn in dots, with a list beside it.
  * One area is open at a time: its slab pulls apart from the pile and its
  * entry in the list unfolds. Until someone touches it, it steps through the
- * areas from the bottom up on its own.
+ * areas from the bottom up on its own (not on phones, where the list is under the drawing).
  */
 export default function Stack({ layers }: Props) {
   const figureRef = useRef<HTMLDivElement>(null);
@@ -32,6 +32,9 @@ export default function Stack({ layers }: Props) {
   const [open, setOpen] = useState(layers.length - 1);
   const [userTookOver, setUserTookOver] = useState(false);
   const reducedMotion = useReducedMotion();
+  // On a phone the list sits under the drawing and grows with the open area; stepping on its own
+  // would move everything under it, so there it only changes when someone taps.
+  const stacked = useStacked();
   // The drawing, not the whole figure: on a phone the list sits below it, and the list shouldn't
   // keep changing under a thumb once the drawing has scrolled away.
   // The top 56px is under the sticky header, so a drawing scrolled up behind it doesn't count as seen.
@@ -40,10 +43,12 @@ export default function Stack({ layers }: Props) {
 
   // Step up through the areas, wrapping from the top back to the bottom,
   // until someone picks or touches one. Pauses while nobody can see the drawing.
-  const stepping = !userTookOver && !reducedMotion && drawingOnScreen;
+  const stepping = !userTookOver && !reducedMotion && !stacked && drawingOnScreen;
   useEffect(() => {
     if (!stepping) return;
-    const timer = window.setInterval(() => setOpen((index) => (index - 1 + layers.length) % layers.length), CYCLE_MS);
+    // Not while the search is open over it: the list would move beside the menu as you type.
+    const step = () => document.querySelector('.cmd-overlay') || setOpen((index) => (index - 1 + layers.length) % layers.length);
+    const timer = window.setInterval(step, CYCLE_MS);
     return () => window.clearInterval(timer);
   }, [stepping, layers.length]);
 

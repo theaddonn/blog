@@ -2,19 +2,21 @@
 import { profiles, site } from '@/data/site';
 import { href } from '@/lib/site';
 
-const links = [...profiles.map(({ label, url }) => ({ label: label.toLowerCase(), url })), { label: 'rss', url: href('/rss.xml') }];
+// "x" on its own reads like a stray letter (and is a tiny target), so it's named by its address.
+const name = (label: string) => (label === 'X' ? 'x.com' : label.toLowerCase());
+const links = [...profiles.map(({ label, url }) => ({ label: name(label), url })), { label: 'rss', url: href('/rss.xml') }];
 // Profiles on other sites open in a new tab and are marked as mine; the feed is just a link.
 const isProfile = (url: string) => url.startsWith('http');
 ---
 
-<footer class="container-page mt-24 pb-10">
+<footer class="container-page mt-16 pb-10 sm:mt-24">
   <div class="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-3 border-t border-line pt-6 text-sm">
     <a href={`mailto:${site.email}`} class="link tap">{site.email}</a>
     <ul class="flex flex-wrap gap-x-5 gap-y-3">
       {
         links.map((link) => (
           <li>
-            <a href={link.url} class="tap text-mute transition-colors hover:text-ink" {...isProfile(link.url) && { target: '_blank', rel: 'me noopener' }}>
+            <a href={link.url} class="link tap" {...isProfile(link.url) && { target: '_blank', rel: 'me noopener' }}>
               {link.label}
             </a>
           </li>

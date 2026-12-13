@@ -10,37 +10,40 @@ const isActive = (path: string) => {
 };
 ---
 
-<header class="sticky top-0 z-40 border-b border-line bg-paper" transition:name="site-header" transition:animate="none">
-  <div class="container-page flex h-14 items-center justify-between gap-2">
-    <a href={href('/')} class="inline-flex h-11 flex-none items-center text-base font-semibold tracking-tight text-ink sm:text-lg" aria-label={`${site.handle}, home`}>
-      {site.handle}
-    </a>
+<header class="sticky top-0 z-40 bg-paper" transition:name="site-header" transition:animate="none">
+  <div class="container-page">
+    <div class="flex h-14 items-center justify-between gap-2 border-b border-line" data-header-row>
+      <a href={href('/')} class="inline-flex h-11 flex-none items-center text-base font-semibold tracking-tight text-ink sm:text-lg" aria-label={`${site.handle}, home`}>
+        {site.handle}
+      </a>
 
-    <div class="flex items-center">
-      <nav aria-label="Main" class="mr-1.5 flex items-center gap-3.5 sm:mr-6 sm:gap-7">
-        {
-          nav.map((item) => (
-            <a
-              href={href(item.path)}
-              aria-current={isActive(item.path) ? 'page' : undefined}
-              data-home={item.path === '/' || undefined}
-              class="inline-flex h-11 items-center text-sm text-mute transition-colors hover:text-ink aria-[current=page]:text-accent"
-            >
-              {item.label.toLowerCase()}
-            </a>
-          ))
-        }
-      </nav>
+      <div class="flex items-center">
+        {/* On a phone the two icons are 24px apart (their 40px boxes touch), so "about" keeps the same distance from the first. */}
+        <nav aria-label="Main" class="mr-[11.5px] flex items-center gap-3.5 sm:mr-6 sm:gap-7">
+          {
+            nav.map((item) => (
+              <a
+                href={href(item.path)}
+                aria-current={isActive(item.path) ? 'page' : undefined}
+                data-home={item.path === '/' || undefined}
+                class="nav-link hit inline-flex h-11 items-center text-sm text-mute transition-colors hover:text-ink aria-[current=page]:text-accent"
+              >
+                <span>{item.label.toLowerCase()}</span>
+              </a>
+            ))
+          }
+        </nav>
 
-      <button type="button" data-command-open class="search-trigger" aria-label="Search" aria-keyshortcuts="Control+K Meta+K /">
-        <Search size={15} strokeWidth={2} className="flex-none" />
-        <span class="search-trigger-label">search</span>
-        <kbd data-shortcut>ctrl k</kbd>
-      </button>
-      <button type="button" data-theme-toggle class="icon-btn ml-1" aria-label="Switch between light and dark theme">
-        <Sun size={17} strokeWidth={1.8} className="hidden dark:block" />
-        <Moon size={17} strokeWidth={1.8} className="dark:hidden" />
-      </button>
+        <button type="button" data-command-open class="search-trigger" aria-label="Search" aria-keyshortcuts="Control+K Meta+K /">
+          <Search size={15} strokeWidth={2} className="flex-none" />
+          <span class="search-trigger-label">search</span>
+          <kbd data-shortcut>ctrl k</kbd>
+        </button>
+        <button type="button" data-theme-toggle class="icon-btn theme-toggle ml-1" aria-label="Switch between light and dark theme">
+          <Sun size={17} strokeWidth={1.8} className="hidden dark:block" />
+          <Moon size={17} strokeWidth={1.8} className="dark:hidden" />
+        </button>
+      </div>
     </div>
   </div>
 </header>
@@ -48,8 +51,22 @@ const isActive = (path: string) => {
 <script>
   import { openSearch } from '@/lib/events';
 
+  /** Drops "work" from the header only when everything doesn't fit on one line. */
+  function fitHeader() {
+    const header = document.querySelector<HTMLElement>('header');
+    const row = header?.querySelector<HTMLElement>('[data-header-row]');
+    if (!header || !row) return;
+    header.removeAttribute('data-tight');
+    // The theme button reaches about 12px past the row on purpose (its icon lines up with the edge).
+    header.toggleAttribute('data-tight', row.scrollWidth > row.clientWidth + 13);
+  }
+  addEventListener('resize', fitHeader);
+  // The web font is a little wider than the fallback it replaces.
+  document.fonts?.ready.then(fitHeader);
+
   // The header is rendered again on every page change, so its buttons are wired up again each time.
   document.addEventListener('astro:page-load', () => {
+    fitHeader();
     document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => window.__toggleTheme());
     document.querySelector('[data-command-open]')?.addEventListener('click', openSearch);
 

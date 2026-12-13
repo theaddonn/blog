@@ -35,6 +35,8 @@ const writing = defineCollection({
           href: z.url().optional(),
           /** Which part to keep when it's cropped, as a CSS object-position. */
           position: z.string().default('50% 50%'),
+          /** A tighter crop for the small picture in lists, when no position of the hero suits that box. */
+          thumb: image().optional(),
         })
         .optional(),
     }),

@@ -35,11 +35,11 @@ export default function Comments({ post }: { post: string }) {
     <section id="comments" aria-labelledby="comments-heading" className="mt-12 scroll-mt-20">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="comments-heading" className="text-2xl">
-          Comments {count > 0 && <span className="mono ml-1 align-middle font-normal tracking-normal text-mute">{count}</span>}
+          Comments
         </h2>
         {count > 1 && (
           <div className="flex items-center gap-3 text-sm" role="group" aria-label="Sort comments">
-            {(['top', 'new'] as const).map((option) => (
+            {(['new', 'top'] as const).map((option) => (
               <button key={option} type="button" className="sort-btn" aria-pressed={sort === option} onClick={() => setSort(option)}>
                 {option}
               </button>
@@ -74,7 +74,7 @@ export default function Comments({ post }: { post: string }) {
                 ))}
               </ul>
             ) : (
-              <p className="mt-6 text-sm text-mute">No comments yet.</p>
+              <p className="mt-6 text-sm text-mute">no comments yet</p>
             )}
           </>
         )}
@@ -100,14 +100,14 @@ function NewComment({ post, me }: { post: string; me: Me }) {
   return (
     <Composer
       compact
-      placeholder="What are your thoughts?"
-      submitLabel="Comment"
+      placeholder="what are your thoughts?"
+      submitLabel="comment"
       onSubmit={send}
       header={
         <>
           <Avatar id={me.id} src={me.avatar} size={24} />
           <span className="min-w-0 truncate font-semibold text-ink">{me.name}</span>
-          <button type="button" className="ml-auto text-xs text-mute hover:text-ink" onClick={signOut}>
+          <button type="button" className="tap ml-auto text-xs text-mute hover:text-ink" onClick={signOut}>
             sign out
           </button>
         </>

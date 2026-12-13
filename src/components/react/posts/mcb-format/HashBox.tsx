@@ -11,12 +11,12 @@ export default function HashBox() {
   const hash = fnv1a32(key);
 
   return (
-    <Widget title="Try it: FNV-1a" subtitle="Type a component key, namespace included.">
+    <Widget title="FNV-1a, live" subtitle="Type a component key, namespace included.">
       <WidgetBody>
-        <TextField label="Key" value={key} onChange={setKey} />
+        <TextField label="key" value={key} onChange={setKey} />
         <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-4">
           <div>
-            <p className="text-xs text-mute">Hash</p>
+            <p className="text-xs text-mute">hash</p>
             <p className="mt-1 font-mono text-xl text-ink tabular-nums">{hex32(hash)}</p>
           </div>
           <ByteLayout label="Stored bytes" fields={[{ name: 'stored, little endian', bytes: littleEndianBytes(hash) }]} />

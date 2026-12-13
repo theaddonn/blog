@@ -19,7 +19,7 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
   </PageHeader>
 
   <section class="container-page">
-    <div class="mt-8 flex max-w-[var(--reading-width)] flex-wrap items-center justify-between gap-x-6 gap-y-3">
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
       <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by kind" data-filters>
         <button type="button" class="chip" data-kind="all" aria-pressed="true">all</button>
         {
@@ -36,11 +36,11 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
           <button type="button" class="sort-btn" data-sort="top" aria-pressed="false">top</button>
         </div>
         <span class="h-4 w-px bg-line" aria-hidden="true"></span>
-        <a href={href('/rss.xml')} class="tap text-mute transition-colors hover:text-ink">rss</a>
+        <a href={href('/rss.xml')} class="link tap">rss</a>
       </div>
     </div>
 
-    <div class="mt-5 max-w-[var(--reading-width)] border-b border-line" data-rows>
+    <div class="mt-5" data-rows>
       {writing.map((entry) => <WritingItem entry={entry} />)}
     </div>
   </section>

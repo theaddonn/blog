@@ -1,16 +1,12 @@
 ---
 title: What to Look Out For When Rendering Blocks as Entities
-description: The checklist that goes with “How Many Blocks Can You Render as Entities in Bedrock?”. What costs a draw call in RenderDragon, why part_visibility does not save you, and the 8-bone batching limit.
+description: The checklist that goes with “How Many Blocks Can You Render as Entities in Bedrock?” What costs a draw call in RenderDragon, why part_visibility does not save you, and the 8-bone batching limit.
 date: 2026-04-04
 kind: note
 domain: games
 tags: [rendering, renderdragon]
 testedOn: 1.26.0, D3D12, Windows 11
 extends: block-as-entities
-hero:
-  image: ../block-as-entities/hero.jpg
-  alt: A vanilla villager with all four of its draw calls drawn.
-  position: 45% 50%
 ---
 
 
@@ -28,7 +24,7 @@ Thanks to some experimenting these factors could be determined:
     - `controller.render.villager_v3_level`
 
 - Part visibility does not stop a bone from being drawn
-  - `should_update_bones_and_effects_offscreen"`has no effect on this it seems
+  - `should_update_bones_and_effects_offscreen` has no effect on this it seems
   - `part_visibility` doesn't change if a draw call is made, it still passes through the vertex shader and only gets stopped at rasterization
 
 - Several bones in a geometry can be batched together, yet larger amounts are split into multiple draw calls
@@ -39,9 +35,9 @@ Thanks to some experimenting these factors could be determined:
     - the entire geometry uses one draw call, except the nose, as the nose would be the 9th bone
     - even though bones such as `held_item` do not possess any associated cubes
   - the limit is hardcoded in the actor vertex shader as a fixed-size uniform array (`mat4 Bones[8]`), it cannot be changed at runtime and raising it requires recompiling all shader permutations
-  - likely cause: uniform register/bandwidth pressure- every draw call uploads the full array, sharing constant buffer space with all other shader uniforms; 8 is also a performance tradeoff (too few = more draw calls, too many = heavier per-draw upload)
+  - likely cause: uniform register/bandwidth pressure—every draw call uploads the full array, sharing constant buffer space with all other shader uniforms; 8 is also a performance tradeoff (too few = more draw calls, too many = heavier per-draw upload)
   - notably the same actor shader already uses an SSBO for lighting data (`DirectionalLightSources`), so the fixed array for bones appears to be legacy carryover rather than a hard technical constraint
-  - why not 16? feasible under the same constraints, but the exact reason for 8 is unclear- possibly a conservative BGFX-era choice made before SSBOs were meaningfully available on mobile targets
+  - why not 16? feasible under the same constraints, but the exact reason for 8 is unclear—possibly a conservative BGFX-era choice made before SSBOs were meaningfully available on mobile targets
   - SSBOs (available across Vulkan, Metal, GLES 3.1) would eliminate the limit: runtime-sized, heap-bound, no per-draw full-array upload; Bedrock's own Android 8.0 minimum requirement means the historical platform holdout no longer applies
 
 - `render_group_id` does not seem to impact batching
@@ -52,7 +48,7 @@ Below is a visualization of all 4 draw calls on a villager, alongside his mighty
 
 ---
 
-### Comparison to Java and Java w/ Sodium/Iris
+## Comparison to Java and Java w/ Sodium/Iris
 
 - Java also uses 4 draw calls per villager entity, one for the body, one for basic clothes, one for the profession clothes, and one for the level
 

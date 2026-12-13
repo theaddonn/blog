@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import type { StackLayer } from '../Stack';
 import { showArea } from '@/lib/events';
@@ -14,7 +15,7 @@ interface Props {
 /** The areas beside the drawing, as an accordion: the open one shows its links. */
 export function StackList({ layers, open, onPoint, onChoose }: Props) {
   return (
-    <ul className="stack-list">
+    <ul className="stack-list" style={{ '--rows': Math.ceil(layers.length / 2) } as CSSProperties}>
       {layers.map((layer, index) => (
         <StackRow
           key={layer.id}
@@ -54,10 +55,13 @@ function StackRow({ layer, isOpen, onPoint, onChoose }: RowProps) {
                 <ArrowUpRight size={11} />
               </a>
             ))}
-            <button type="button" onClick={() => showArea(layer.id)} className="stack-link text-accent!">
-              show below
-              <ArrowDown size={11} />
-            </button>
+            {/* Always on a line of its own, so it never reads as one more project. */}
+            <span className="basis-full">
+              <button type="button" onClick={() => showArea(layer.id)} className="stack-link">
+                show below
+                <ArrowDown size={11} />
+              </button>
+            </span>
           </p>
         </div>
       </div>

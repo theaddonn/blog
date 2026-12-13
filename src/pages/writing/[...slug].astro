@@ -6,6 +6,7 @@ import PostCard from '@/components/PostCard.astro';
 import PageHeader from '@/components/PageHeader.astro';
 import PostHero from '@/components/PostHero.astro';
 import ScrollingTable from '@/components/ScrollingTable.astro';
+import InlineCode from '@/components/InlineCode.astro';
 import PostBar from '@/components/react/discussion/PostBar';
 import Comments from '@/components/react/discussion/Comments';
 import { site } from '@/data/site';
@@ -44,114 +45,134 @@ const [older, newer] = [Astro.props.older, Astro.props.newer].map((other) => (ot
 const { data } = entry;
 const { Content, headings } = await render(entry);
 // The contents list on the side only shows the top level of headings.
-const toc = headings.filter((heading) => heading.depth === 2);
+// A trailing "(Verified …)" says how sure a section is; in the list it's noise, so it's left to the heading.
+const toc = headings
+  .filter((heading) => heading.depth === 2)
+  .map((heading) => ({ ...heading, text: heading.text.replace(/\s*\(verified[^)]*\)$/i, '') }));
 const sourcePath = entry.filePath ?? `src/content/writing/${entry.id}`;
-const meta = [
-  domains[data.domain].short.toLowerCase(),
-  kindLabel[data.kind].toLowerCase(),
-  isoDate(data.date),
-  data.updated ? `updated ${isoDate(data.updated)}` : undefined,
-  `${readingMinutes(entry.body)} min`,
-  data.testedOn ? `tested on ${data.testedOn}` : undefined,
-].filter(Boolean);
+// What the post is, then when and how long, then what it was tested on. Dates and lengths are data, so they're in mono.
+const meta: { text: string; mono?: boolean }[][] = [
+  [{ text: domains[data.domain].short.toLowerCase() }, { text: kindLabel[data.kind].toLowerCase() }],
+  [
+    { text: isoDate(data.date), mono: true },
+    ...(data.updated ? [{ text: `updated ${isoDate(data.updated)}`, mono: true }] : []),
+    { text: `${readingMinutes(entry.body)} min`, mono: true },
+  ],
+  // What it was tried on is a third group, so on a phone it gets a line of its own.
+  ...(data.testedOn ? [[{ text: `tested on ${data.testedOn}` }]] : []),
+];
 ---
 
 <Base title={data.title} description={data.description} published={data.date}>
   <article data-domain={data.domain}>
-    <PageHeader title={data.title}>
-      <a
-        slot="above"
-        href={href('/writing')}
-        class="group -mt-2 mb-4 inline-flex items-center gap-1.5 py-2 text-sm text-mute transition-colors hover:text-ink"
-      >
-        <ArrowLeft size={14} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
-        writing
-      </a>
-      {data.description}
-      <p slot="below" class="mt-5 text-xs text-mute">
-        <span class="swatch mr-1.5"></span>
-        {/* Each bit stays on one line, so a narrow screen never splits a date at its hyphens. */}
-        {meta.map((item, index) => (
-          <>
-            {index > 0 && ' · '}
-            <span class="whitespace-nowrap">{item}</span>
-          </>
-        ))}
-      </p>
-      <div slot="below" class="mt-6 max-w-[var(--reading-width)] border-y border-line">
-        <PostBar post={entry.id} client:load />
-      </div>
-    </PageHeader>
-
-    <PostHero entry={entry} />
-
-    <div class="container-page mt-8 sm:mt-10">
+    <div class="container-page pt-10 sm:pt-12">
       <div class="grid gap-x-12 xl:grid-cols-[minmax(0,var(--reading-width))_1fr]">
         <div class="min-w-0">
+          <PageHeader title={data.title} bare>
+            <a
+              slot="above"
+              href={href('/writing')}
+              class="tap -mt-2 mb-3 inline-flex items-center gap-1.5 py-2 text-sm text-mute transition-colors hover:text-ink"
+            >
+              <ArrowLeft size={14} />
+              writing
+            </a>
+            {data.description}
+            <p slot="below" class="post-meta mt-5 text-xs text-mute">
+              {
+                meta.map((group, index) => (
+                  <>
+                    {' '}
+                    <span class="meta-group">
+                      {index === 0 && <span class="swatch mr-2 self-center" />}
+                      {group.map((item) => (
+                        <>
+                          {' '}
+                          <span class:list={['meta-item', item.mono && 'font-mono text-2xs']}>{item.text}</span>
+                        </>
+                      ))}
+                    </span>
+                  </>
+                ))
+              }
+            </p>
+            <div slot="below" class="mt-6 border-y border-line">
+              <PostBar post={entry.id} client:load />
+            </div>
+          </PageHeader>
+
           {
-            extended && (
-              <PostCard
-                label={`this ${kindLabel[data.kind].toLowerCase()} extends`}
-                entry={extended}
-                note="The full write-up, with the captures and the demos."
-                class="mb-9"
-              />
-            )
-          }
-          {
-            // Below the width where the contents sit on the side, they fold up above the text instead.
-            toc.length > 2 && (
-              <details class="contents-fold mb-9 border-y border-line xl:hidden" data-contents-fold>
-                <summary>
-                  contents <span class="text-mute">· {toc.length} sections</span>
-                </summary>
-                <ol>
-                  {toc.map((heading) => (
-                    <li>
-                      <a href={`#${heading.slug}`}>{heading.text}</a>
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            )
-          }
-          <div class="prose">
-            <Content components={{ table: ScrollingTable }} />
-          </div>
-          {
-            extensions.map((extension) => (
-              <PostCard label="the short version" entry={extension} note="The findings as a checklist." class="mt-10" />
-            ))
+            // A note is short and points at the post it extends: no placeholder banner pushing it down.
+            (data.hero || data.kind !== 'note') && <PostHero entry={entry} bare />
           }
 
-          <div class="mt-12 border-y border-line">
-            <PostBar post={entry.id} client:visible />
-          </div>
-          <p class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+          <div class="mt-8">
             {
-              data.source && (
-                <a href={data.source.url} target="_blank" rel="noopener" class="link tap">
-                  first posted as a {data.source.label.toLowerCase()}
-                </a>
+              extended && (
+                <PostCard
+                  label={`this ${kindLabel[data.kind].toLowerCase()} extends`}
+                  entry={extended}
+                  note="The full write-up, with the captures and the demos."
+                  class="mb-9"
+                />
               )
             }
-            <a href={`${site.links.github}/blog/edit/main/${sourcePath}`} target="_blank" rel="noopener" class="link tap">
-              fix a mistake on github
-            </a>
-          </p>
+            {
+              // Below the width where the contents sit on the side, they fold up above the text instead.
+              toc.length > 2 && (
+                <details class="contents-fold mb-9 border-y border-line xl:hidden" data-contents-fold>
+                  <summary>
+                    <span>contents <span class="text-mute">· {toc.length} sections</span></span>
+                  </summary>
+                  <ol>
+                    {toc.map((heading) => (
+                      <li>
+                        <a href={`#${heading.slug}`}><span>{heading.text.split(/(\S+-\S+)/).map((part) => (/\S-\S/.test(part) ? <span class="whitespace-nowrap">{part}</span> : part))}</span></a>
+                      </li>
+                    ))}
+                  </ol>
+                </details>
+              )
+            }
+            <div class="prose">
+              <Content components={{ table: ScrollingTable, code: InlineCode }} />
+            </div>
+            {
+              extensions.map((extension) => (
+                <PostCard label="the short version" entry={extension} note="The findings as a checklist." class="mt-10" />
+              ))
+            }
 
-          <Comments post={entry.id} client:visible />
+            <div class="mt-12 border-y border-line">
+              <PostBar post={entry.id} client:visible />
+            </div>
+            <p class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              {
+                data.source && (
+                  <a href={data.source.url} target="_blank" rel="noopener" class="link tap">
+                    first posted as a {data.source.label.toLowerCase()}
+                  </a>
+                )
+              }
+              <a href={`${site.links.github}/blog/edit/main/${sourcePath}`} target="_blank" rel="noopener" class="link tap">
+                fix a mistake on github
+              </a>
+            </p>
+
+            <Comments post={entry.id} client:visible />
+          </div>
         </div>
 
         <aside class="hidden xl:block">
           {
             toc.length > 1 && (
-              <nav class="sticky top-20 max-h-[calc(100dvh-7rem)] overflow-y-auto pb-4" aria-label="On this page">
+              <nav class="sticky top-20 mt-10 max-h-[calc(100dvh-7rem)] overflow-y-auto pb-4" aria-label="On this page">
                 <ul class="border-l border-line">
                   {toc.map((heading) => (
                     <li>
                       <a href={`#${heading.slug}`} data-toc-link={heading.slug} class="toc-link">
-                        {heading.text}
+                        {/* A hyphenated word (FNV-1a) stays whole when the entry wraps. */}
+                        {heading.text.split(/(\S+-\S+)/).map((part) => (/\S-\S/.test(part) ? <span class="whitespace-nowrap">{part}</span> : part))}
                       </a>
                     </li>
                   ))}
@@ -163,14 +184,19 @@ const meta = [
       </div>
     </div>
 
-    <footer class="container-page mt-14">
-      <div class="max-w-[var(--reading-width)]">
-        <nav class="grid gap-4 border-t border-line pt-8 sm:grid-cols-2" aria-label="More writing">
-          {older && <PostCard label="older" entry={older} />}
-          {newer && <PostCard label="newer" entry={newer} class="sm:col-start-2" />}
-        </nav>
-      </div>
-    </footer>
+    {
+      (older || newer) && (
+        <footer class="container-page mt-14">
+          <div class="max-w-[var(--reading-width)]">
+            <nav class="grid gap-4 border-t border-line pt-8 sm:grid-cols-2" aria-label="More writing">
+              {older && <PostCard label="older" entry={older} />}
+              {/* On its own it takes the first place; a lone card in the right half looks lost. */}
+              {newer && <PostCard label="newer" entry={newer} class={older && 'sm:col-start-2'} />}
+            </nav>
+          </div>
+        </footer>
+      )
+    }
   </article>
 </Base>
 
@@ -186,9 +212,10 @@ const meta = [
     transition: color var(--hover-duration), border-color var(--hover-duration);
   }
   .toc-link:hover { color: var(--ink); }
+  /* The section you're in is the current item, so it's in the accent, like the current page in the header. */
   .toc-link[aria-current='true'] {
-    color: var(--ink);
-    border-left-color: var(--ink);
+    color: var(--accent);
+    border-left-color: var(--accent);
   }
 
   .contents-fold summary {
@@ -207,6 +234,8 @@ const meta = [
     width: 0.4rem;
     height: 0.4rem;
     margin-left: auto;
+    /* Turned, the square reaches past its box; this keeps its corner inside the column. */
+    margin-right: 0.2rem;
     border-right: 1.5px solid var(--mute);
     border-bottom: 1.5px solid var(--mute);
     transform: translateY(-0.1rem) rotate(45deg);
@@ -215,8 +244,10 @@ const meta = [
   .contents-fold ol { padding-bottom: 0.6rem; counter-reset: section; }
   .contents-fold a {
     display: flex;
+    align-items: baseline;
     gap: 0.75rem;
-    padding-block: 0.45rem;
+    min-height: 2.5rem;
+    padding-block: 0.55rem;
     font-size: var(--text-sm);
     line-height: 1.4;
     color: var(--body);
@@ -247,16 +278,49 @@ const meta = [
     });
   }
 
+  // Words joined by a hyphen (FNV-1a, 32-bit) stay whole when a heading wraps.
+  function keepHyphenatedWhole(heading: HTMLElement) {
+    const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+    const texts: Text[] = [];
+    while (walker.nextNode()) texts.push(walker.currentNode as Text);
+    for (const text of texts) {
+      if (!/\S-\S/.test(text.data) || text.parentElement?.closest('code')) continue;
+      const parts = text.data.split(/(\S+-\S+)/).map((part) => {
+        if (!/\S-\S/.test(part)) return part;
+        const whole = document.createElement('span');
+        whole.className = 'whitespace-nowrap';
+        whole.textContent = part;
+        return whole;
+      });
+      text.replaceWith(...parts);
+    }
+  }
+
   // Give every section heading a link to itself.
   function addHeadingAnchors() {
     document.querySelectorAll<HTMLElement>('.prose :is(h2, h3)[id]').forEach((heading) => {
       if (heading.querySelector('.heading-anchor')) return;
+      keepHyphenatedWhole(heading);
       const anchor = document.createElement('a');
       anchor.className = 'heading-anchor';
       anchor.href = `#${heading.id}`;
       anchor.textContent = '#';
       anchor.setAttribute('aria-label', 'Link to this section');
-      heading.append(anchor);
+      // Tied to the heading's last word, so the "#" never wraps onto a line of its own (which
+      // would leave a blank line under the heading on a phone).
+      const tail = document.createElement('span');
+      tail.className = 'whitespace-nowrap';
+      const last = heading.lastChild;
+      if (last instanceof Text) {
+        const word = last.splitText(last.data.trimEnd().lastIndexOf(' ') + 1);
+        word.replaceWith(tail);
+        tail.append(word, anchor);
+      } else if (last) {
+        last.replaceWith(tail);
+        tail.append(last, anchor);
+      } else {
+        heading.append(anchor);
+      }
     });
   }
 
@@ -270,9 +334,10 @@ const meta = [
     let frame = 0;
     const markCurrent = () => {
       frame = 0;
-      // The current section is the last heading above a line a third of the way down.
-      const line = window.innerHeight * 0.3;
-      let current = headings[0];
+      // The current section is the last heading above the middle of the screen; above the
+      // first heading, none is.
+      const line = window.innerHeight * 0.5;
+      let current: HTMLElement | undefined;
       for (const heading of headings) if (heading.getBoundingClientRect().top <= line) current = heading;
       links.forEach((link, id) => link.setAttribute('aria-current', String(id === current?.id)));
     };
@@ -295,18 +360,45 @@ const meta = [
   }
 
   // Code and tables wider than the column scroll sideways: mark them (a line on the cut edge says
-  // there's more), and make tables reachable and named for keyboards and screen readers.
+  // there's more), and make them reachable and named for keyboards and screen readers. On a phone a
+  // table that doesn't fit is laid out a row at a time instead, each value under its column's name,
+  // so nobody has to scroll two screens sideways to read a row.
+  const phone = matchMedia('(width < 40rem)');
+
   function labelScrollingTables() {
-    document.querySelectorAll<HTMLElement>('.prose > pre, .prose > .table-scroll').forEach((block) => {
-      block.toggleAttribute('data-overflows', block.scrollWidth > block.clientWidth + 1);
+    document.querySelectorAll<HTMLElement>('.prose > .table-scroll').forEach((wrapper) => {
+      const headings = [...wrapper.querySelectorAll('thead th')].map((th) => th.textContent?.trim() ?? '');
+      wrapper.querySelectorAll('tbody tr').forEach((row) => {
+        [...row.children].forEach((cell, index) => cell.setAttribute('data-label', headings[index] ?? ''));
+      });
+      wrapper.removeAttribute('data-stacked');
+      const tooWide = wrapper.scrollWidth > wrapper.clientWidth + 1;
+      wrapper.toggleAttribute('data-stacked', tooWide && phone.matches);
     });
-    document.querySelectorAll<HTMLElement>('.prose > .table-scroll[data-overflows]').forEach((wrapper) => {
-      // Focusable so arrow keys can scroll it; the table inside keeps its own semantics.
-      wrapper.tabIndex = 0;
-      wrapper.setAttribute('role', 'region');
-      wrapper.setAttribute('aria-label', 'Table, scrolls sideways');
+    document.querySelectorAll<HTMLElement>('.prose > pre, .prose > .table-scroll').forEach((block) => {
+      // A stacked table is laid out to fit; a chip a few px over is not "scrolls sideways".
+      const overflows = !block.hasAttribute("data-stacked") && block.scrollWidth > block.clientWidth + 1;
+      block.toggleAttribute('data-overflows', overflows);
+      if (block.matches('.table-scroll')) {
+        // Focusable so arrow keys can scroll it; the table inside keeps its own semantics.
+        if (overflows) {
+          block.tabIndex = 0;
+          block.setAttribute('role', 'region');
+          block.setAttribute('aria-label', 'Table, scrolls sideways');
+        } else {
+          block.removeAttribute('tabindex');
+          block.removeAttribute('role');
+          block.removeAttribute('aria-label');
+        }
+      }
     });
   }
+
+  let relabel = 0;
+  addEventListener('resize', () => {
+    cancelAnimationFrame(relabel);
+    relabel = requestAnimationFrame(labelScrollingTables);
+  });
 
   document.addEventListener('astro:page-load', () => {
     closeContentsOnPick();

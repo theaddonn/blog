@@ -1,6 +1,6 @@
 ---
-title: The MCB binary format
-description: Minecraft Bedrock's compiled JSON. A byte-level reconstruction of the schema-typed binary encoding that cameras, particles, trades and voxel shapes now ship in, inside .brarchive containers.
+title: The MCB Binary Format
+description: Minecraft Bedrock’s compiled JSON. A byte-level reconstruction of the schema-typed binary encoding that cameras, particles, trades and voxel shapes now ship in, inside .brarchive containers.
 date: 2026-07-24
 updated: 2026-08-19
 kind: reference
@@ -19,8 +19,8 @@ Bedrock used to ship as plain JSON: cameras, particles, villager trades, voxel
 shapes, and more. Each MCB blob lives as a single entry inside a `.brarchive`
 container, and an archive can freely mix MCB entries with ordinary text JSON
 entries. You can tell them apart by the first four bytes: an entry is MCB when
-it starts with `7F 4D 43 42`, which is `\x7F` followed by `MCB`, in the same
-spirit as the `\x7FELF` magic.
+it starts with `7f 4d 43 42`, which is `\x7f` followed by `MCB`, in the same
+spirit as the `\x7fELF` magic.
 
 This document was reconstructed from the raw bytes of vanilla resource and
 behavior packs, cross checked against the equivalent plain JSON that ships
@@ -77,7 +77,7 @@ content_base = 16 + entry_count * 256
 entry bytes  = content[content_offset .. content_offset + content_len]
 ```
 
-An entry is MCB when its content begins with `7F 4D 43 42`.
+An entry is MCB when its content begins with `7f 4d 43 42`.
 
 ## The MCB header (Verified)
 
@@ -87,7 +87,7 @@ The three numbers after the magic are literally the file's JSON
 `"format_version"` string, split on the dots. This held across every file
 tested:
 
-| Root type          | JSON format_version | bytes 4 to 11                 | reads as |
+| Root type          | JSON format_version | Bytes 4 to 11                 | Reads as |
 |--------------------|---------------------|-------------------------------|----------|
 | camera entity      | 1.26.10             | `01 00`  `1a 00`  `0a 00 00 00` | 1.26.10  |
 | particle effect    | 1.26.10             | `01 00`  `1a 00`  `0a 00 00 00` | 1.26.10  |
@@ -366,36 +366,36 @@ reading the shape of the data from naming every field.
 ## Appendix A: annotated camera hex
 
 ```
- 0  7F 4D 43 42                 magic
+ 0  7f 4d 43 42                 magic
  4  01 00                       major = 1
- 6  1A 00                       minor = 26
- 8  0A 00 00 00                 patch = 10                    -> "1.26.10"
+ 6  1a 00                       minor = 26
+ 8  0a 00 00 00                 patch = 10                    -> "1.26.10"
 12  17 "minecraft:camera_entity"  root type (length 23)
 36  16 "minecraft:death_camera"   description.identifier (length 22)
-59  0D 00 00 00                 components count = 13 (u32)
-63  D2 20 DE 77                 fnv1a("minecraft:allow_inside_block"), empty
-67  25 49 9F F7                 fnv1a("minecraft:camera")
+59  0d 00 00 00                 components count = 13 (u32)
+63  d2 20 de 77                 fnv1a("minecraft:allow_inside_block"), empty
+67  25 49 9f f7                 fnv1a("minecraft:camera")
 71  00 00 84 42                   f32 field_of_view = 66.0
-75  CD CC CC 3C                   f32 = 0.025    (default)
-79  00 40 1C 45                   f32 = 2500.0   (default)
-83  C3 1D A3 63                 fnv1a("minecraft:camera_attach_to_player")
+75  cd cc cc 3c                   f32 = 0.025    (default)
+79  00 40 1c 45                   f32 = 2500.0   (default)
+83  c3 1d a3 63                 fnv1a("minecraft:camera_attach_to_player")
 87  00                            1 default byte
-88  C0 C1 BC C4                 fnv1a("minecraft:camera_avoidance")
+88  c0 c1 bc c4                 fnv1a("minecraft:camera_avoidance")
 92  00 00 00 00                   f32 relax_distance_smoothing_spring = 0
-96  00 00 80 3E                   f32 distance_constraint_min = 0.25
+96  00 00 80 3e                   f32 distance_constraint_min = 0.25
 100 00 00                         2 default bytes
-102 91 88 59 A5                 fnv1a("minecraft:camera_look_at_player"), empty
-106 B9 90 F4 51                 fnv1a("minecraft:camera_offset")
+102 91 88 59 a5                 fnv1a("minecraft:camera_look_at_player"), empty
+106 b9 90 f4 51                 fnv1a("minecraft:camera_offset")
 110 (5 x f32)                     entity offset plus defaults
-130 3E 04 B9 4D                 fnv1a("minecraft:camera_orbit")
+130 3e 04 b9 4d                 fnv1a("minecraft:camera_orbit")
 134 (8 x f32) + 00 00            radius, angles, and a [-180, 180] default
-168 78 71 CF D7                 fnv1a("minecraft:camera_render_player_model"), empty
-172 9D 5D 69 CB                 fnv1a("minecraft:camera_third_person"), empty
-176 1A 12 27 DA                 fnv1a("minecraft:death_camera_component"), empty
-180 0F 52 A5 65                 fnv1a("minecraft:gameplay_affects_fov"), empty
-184 EF F7 BF 97                 fnv1a("minecraft:player_state_affects_rendering"), empty
-188 40 0C 1C 68                 fnv1a("minecraft:update_player_from_camera"), empty
-192 0C "along_camera"           trailing string, still open (not in JSON)
+168 78 71 cf d7                 fnv1a("minecraft:camera_render_player_model"), empty
+172 9d 5d 69 cb                 fnv1a("minecraft:camera_third_person"), empty
+176 1a 12 27 da                 fnv1a("minecraft:death_camera_component"), empty
+180 0f 52 a5 65                 fnv1a("minecraft:gameplay_affects_fov"), empty
+184 ef f7 bf 97                 fnv1a("minecraft:player_state_affects_rendering"), empty
+188 40 0c 1c 68                 fnv1a("minecraft:update_player_from_camera"), empty
+192 0c "along_camera"           trailing string, still open (not in JSON)
                                  file length = 205
 ```
 

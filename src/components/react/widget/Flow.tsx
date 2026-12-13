@@ -1,3 +1,4 @@
+import { Breakable } from '@/components/react/Breakable';
 import { inkOn, SERIES_COLORS } from './colors';
 
 /*
@@ -43,7 +44,7 @@ function Step({ step, number }: { step: FlowStep; number: number }) {
         <div className="mt-0.5 space-y-1 sm:mt-0">
           {step.names?.map((name) => (
             <p key={name} className="font-mono text-2xs text-ink wrap-break-word">
-              {name}
+              <Breakable text={name} />
             </p>
           ))}
           {step.note && <p className="text-sm text-body">{step.note}</p>}
@@ -52,3 +53,4 @@ function Step({ step, number }: { step: FlowStep; number: number }) {
     </li>
   );
 }
+

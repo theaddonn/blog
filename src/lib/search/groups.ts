@@ -13,14 +13,15 @@ export interface Group {
 }
 
 export const GROUP_HEADINGS: Record<GroupId, string> = {
-  recent: 'Recent',
-  page: 'Pages',
-  post: 'Writing',
-  section: 'Sections',
-  project: 'Projects',
-  area: 'Areas',
-  action: 'Actions',
-  link: 'Elsewhere',
+  recent: 'recent',
+  page: 'pages',
+  post: 'writing',
+  // Named as part of writing: its filter counts them too.
+  section: 'sections in writing',
+  project: 'projects',
+  area: 'areas',
+  action: 'actions',
+  link: 'elsewhere',
 };
 
 const KINDS_IN_SCOPE: Record<Scope, Kind[]> = {
@@ -102,6 +103,15 @@ export const rowId = (group: GroupId, result: Result) => `${group}:${result.key}
 export const toRows = (groups: Group[]) =>
   groups.flatMap((group) => group.results.map((result) => ({ id: rowId(group.id, result), result })));
 
-/** The filter after (or with a step of -1, before) this one, wrapping around. */
-export const nextScope = (scope: Scope, step: 1 | -1): Scope =>
-  SCOPES[(SCOPES.indexOf(scope) + step + SCOPES.length) % SCOPES.length];
+/**
+ * The filter after (or with a step of -1, before) this one, wrapping around. With `counts` (while
+ * searching), filters with nothing in them are skipped.
+ */
+export function nextScope(scope: Scope, step: 1 | -1, counts?: Record<Scope, number>): Scope {
+  let next = scope;
+  for (let tries = 0; tries < SCOPES.length; tries++) {
+    next = SCOPES[(SCOPES.indexOf(next) + step + SCOPES.length) % SCOPES.length]!;
+    if (!counts || counts[next] > 0) return next;
+  }
+  return scope;
+}

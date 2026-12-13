@@ -106,17 +106,17 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
   }
 
   const menu = ([
-    comment.own && !gone && { label: 'Edit', run: () => setMode('editing') },
-    comment.own && !gone && { label: 'Delete', confirm: 'Delete your comment?', run: () => act(() => api(`comments/${comment.id}`, { method: 'DELETE' }), true) },
+    comment.own && !gone && { label: 'edit', run: () => setMode('editing') },
+    comment.own && !gone && { label: 'delete', confirm: 'Delete your comment?', run: () => act(() => api(`comments/${comment.id}`, { method: 'DELETE' }), true) },
     me && !me.admin && !comment.own && !gone && {
-      label: 'Report',
+      label: 'report',
       confirm: 'Report this comment?',
       run: () => act(() => api(`comments/${comment.id}/report`, { body: {} }).then(() => setNote('Reported. Thanks for the heads-up.'))),
     },
-    me?.admin && held && { label: 'Approve', run: () => act(() => api(`comments/${comment.id}/approve`, { body: {} }), true) },
-    me?.admin && !comment.own && !gone && { label: 'Remove', confirm: 'Remove this comment?', run: () => act(() => api(`comments/${comment.id}`, { method: 'DELETE' }), true) },
+    me?.admin && held && { label: 'approve', run: () => act(() => api(`comments/${comment.id}/approve`, { body: {} }), true) },
+    me?.admin && !comment.own && !gone && { label: 'remove', confirm: 'Remove this comment?', run: () => act(() => api(`comments/${comment.id}`, { method: 'DELETE' }), true) },
     me?.admin && !comment.own && !gone && author && {
-      label: 'Ban author',
+      label: 'ban author',
       confirm: `Ban ${author.name} and remove everything they wrote?`,
       run: () => act(() => api(`comments/${comment.id}/ban`, { body: {} }), true),
     },
@@ -144,7 +144,7 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
         <div className="flex min-h-7 flex-wrap items-center gap-x-2 text-sm">
           {author ? (
             author.github ? (
-              <a href={`https://github.com/${author.github}`} target="_blank" rel="noopener" className="font-semibold text-ink hover:underline">
+              <a href={`https://github.com/${author.github}`} target="_blank" rel="noopener" className="tap font-semibold text-ink hover:underline">
                 {author.name}
               </a>
             ) : (
@@ -153,11 +153,11 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
           ) : (
             <span className="text-mute">{comment.status === 'deleted' ? 'deleted' : 'removed'}</span>
           )}
-          {author?.owner && <span className="text-xs font-semibold text-accent">author</span>}
+          {author?.owner && <span className="text-xs font-semibold text-mute">author</span>}
           <span className="text-mute" aria-hidden>
             ·
           </span>
-          <a href={`#comment-${comment.id}`} className="text-xs text-mute hover:text-ink" title={new Date(comment.createdAt).toLocaleString()}>
+          <a href={`#comment-${comment.id}`} className="hit text-xs text-mute hover:text-ink" title={new Date(comment.createdAt).toLocaleString()}>
             {ago(comment.createdAt)}
             {comment.editedAt && ', edited'}
           </a>
@@ -181,7 +181,7 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
 
             {mode === 'editing' ? (
               <div className="mt-2">
-                <Composer initial={comment.body} placeholder="Edit your comment" submitLabel="Save" onSubmit={edit} onCancel={() => setMode('reading')} autoFocus />
+                <Composer initial={comment.body} placeholder="Edit your comment" submitLabel="save" onSubmit={edit} onCancel={() => setMode('reading')} autoFocus />
               </div>
             ) : gone ? (
               <p className="mt-0.5 text-mute italic">{comment.status === 'deleted' ? 'Deleted by its author.' : 'Removed.'}</p>
@@ -204,10 +204,10 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
                         void asking.run();
                       }}
                     >
-                      Yes
+                      yes
                     </button>
                     <button type="button" className="text-mute hover:text-ink" onClick={() => setAsking(null)}>
-                      No
+                      no
                     </button>
                   </div>
                 ) : (
@@ -216,7 +216,7 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
                     {canWrite && !held && (
                       <button type="button" className="bar-btn px-2" onClick={() => setMode('replying')}>
                         <MessageSquare size={15} strokeWidth={1.75} aria-hidden />
-                        <span className="text-sm">Reply</span>
+                        <span className="text-sm">reply</span>
                       </button>
                     )}
                     {menu.length > 0 && <Menu actions={menu} onChoose={choose} />}
@@ -232,7 +232,7 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
 
             {mode === 'replying' && (
               <div className="mt-2">
-                <Composer placeholder={`Reply to ${author?.name ?? 'this'}`} submitLabel="Reply" onSubmit={reply} onCancel={() => setMode('reading')} autoFocus />
+                <Composer placeholder={`Reply to ${author?.name ?? 'this'}`} submitLabel="reply" onSubmit={reply} onCancel={() => setMode('reading')} autoFocus />
               </div>
             )}
 
@@ -258,7 +258,7 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
 function Menu({ actions, onChoose }: { actions: Action[]; onChoose: (action: Action) => void }) {
   return (
     <DropdownMenu.Root modal={false}>
-      <DropdownMenu.Trigger className="bar-btn px-1.5" aria-label="More">
+      <DropdownMenu.Trigger className="bar-btn px-1.5 pointer-coarse:w-10 pointer-coarse:justify-center" aria-label="More">
         <MoreHorizontal size={17} strokeWidth={1.75} aria-hidden />
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>

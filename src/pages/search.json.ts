@@ -21,9 +21,9 @@ export const GET: APIRoute = async () => {
 };
 
 const PAGES: PageDoc[] = [
-  { type: 'page', key: 'page:work', title: 'Work', href: href('/'), text: 'Projects, grouped by area. The front page.' },
-  { type: 'page', key: 'page:writing', title: 'Writing', href: href('/writing'), text: 'Posts, notes and references.' },
-  { type: 'page', key: 'page:about', title: 'About', href: href('/about'), text: 'Who I am and how to reach me.' },
+  { type: 'page', key: 'page:work', title: 'work', href: href('/'), text: 'Projects, grouped by area. The front page.' },
+  { type: 'page', key: 'page:writing', title: 'writing', href: href('/writing'), text: 'Posts, notes and references.' },
+  { type: 'page', key: 'page:about', title: 'about', href: href('/about'), text: 'Who I am and how to reach me.' },
 ];
 
 async function postDoc(entry: Entry): Promise<PostDoc> {
@@ -62,7 +62,8 @@ function areaDoc(id: DomainId, projects: Project[]): AreaDoc {
   return {
     type: 'area',
     key: `area:${id}`,
-    title: area.name,
+    // Named like everywhere else an area is a label; the full name still matches a search.
+    title: area.short.toLowerCase(),
     href: `${href('/')}#area-${id}`,
     text: `${area.short} ${area.name}`,
     domain: id,

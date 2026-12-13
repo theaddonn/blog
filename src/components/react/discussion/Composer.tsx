@@ -106,20 +106,20 @@ export function Composer({ initial = '', placeholder, submitLabel, onSubmit, onC
       {open && (
         <div className="flex flex-wrap items-center gap-2.5 px-3 pb-3">
           <div className="mr-auto flex items-center gap-3 pl-1 text-xs text-mute">
-            <button type="button" className={`tap ${preview ? 'hover:text-ink' : 'text-ink'}`} onClick={() => setPreview(false)} aria-pressed={!preview}>
-              Write
+            <button type="button" className="sort-btn" onClick={() => setPreview(false)} aria-pressed={!preview}>
+              write
             </button>
-            <button type="button" className={`tap ${preview ? 'text-ink' : 'hover:text-ink'}`} onClick={() => setPreview(true)} aria-pressed={preview}>
-              Preview
+            <button type="button" className="sort-btn" onClick={() => setPreview(true)} aria-pressed={preview}>
+              preview
             </button>
             <span className="hidden sm:inline" title="**bold**, _italic_, `code`, ```code blocks```, > quotes, - lists, [links](https://…), tables">
-              Markdown works
+              markdown works
             </span>
             {body.length > MAX_LENGTH * 0.8 && <span className="mono">{MAX_LENGTH - body.length} left</span>}
           </div>
           {(onCancel || compact) && (
             <button type="button" className="btn btn-quiet" onClick={cancel}>
-              Cancel
+              cancel
             </button>
           )}
           <button type="submit" className="btn" disabled={empty || busy || tooLong}>

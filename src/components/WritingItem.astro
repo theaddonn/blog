@@ -43,15 +43,17 @@ const { data } = entry;
       {
         data.hero ? (
           <Image
-            src={data.hero.image}
+            src={data.hero.thumb ?? data.hero.image}
             alt=""
             widths={[240, 480]}
-            sizes="(min-width: 48rem) 11rem, 6rem"
+            sizes="(min-width: 64rem) 12.5rem, (min-width: 48rem) 11rem, 6rem"
             class="h-full w-full object-cover"
-            style={`object-position: ${data.hero.position}`}
+            style={`object-position: ${data.hero.thumb ? '50% 50%' : data.hero.position}`}
           />
         ) : (
-          <Stipple seed={entry.id} class="h-full w-full" />
+          // The same field as the banner on the post, cropped to the middle, so the two match. The phone's
+          // box is the narrowest (4:3), so only dots inside that stay.
+          <Stipple seed={entry.id} width={300} height={100} keep={4 / 3} class="h-full w-full" />
         )
       }
     </div>

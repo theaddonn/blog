@@ -26,6 +26,7 @@ import {
   type PostDoc,
   type Result,
 } from '@/lib/search';
+import { brandPaths } from '@/lib/brands';
 import { Highlight } from './Highlight';
 import { Swatch } from './Swatch';
 import { countOf } from './plural';
@@ -45,7 +46,7 @@ export function ResultRow({ group, result, terms, onOpen }: Props) {
         <RowIcon group={group} result={result} />
       </span>
       <span className="min-w-0 grow">
-        <span className="block truncate text-ink">
+        <span className="cmd-title block truncate text-ink">
           <Highlight text={titleOf(result)} terms={terms} />
         </span>
         <Subtitle result={result} terms={terms} />
@@ -78,6 +79,14 @@ const ACTION_ICONS: Record<ActionId, LucideIcon> = {
 function RowIcon({ group, result }: { group: GroupId; result: Result }) {
   if (group === 'recent') return <Clock size={ICON_SIZE} />;
   if (result.kind === 'area') return <Swatch domain={result.doc.domain} />;
+  // GitHub, X and Discord get their marks, as on the home page.
+  const brand = result.kind === 'link' && !result.feed && brandPaths[result.title.toLowerCase() as keyof typeof brandPaths];
+  if (brand)
+    return (
+      <svg width={ICON_SIZE - 1} height={ICON_SIZE - 1} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d={brand} />
+      </svg>
+    );
   const Icon = iconOf(result);
   return <Icon size={ICON_SIZE} />;
 }
@@ -138,7 +147,6 @@ function Meta({ result }: { result: Result }) {
       return (
         <span className="cmd-meta">
           {result.doc.language && <span className="font-mono text-2xs">{result.doc.language}</span>}
-          <Swatch domain={result.doc.domain} />
         </span>
       );
     case 'area':

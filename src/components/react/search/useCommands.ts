@@ -16,18 +16,18 @@ export function useCommands({ email, rssUrl, links }: Options) {
 
   const commands = useMemo<CommandResult[]>(
     () => [
-      { kind: 'action', action: 'theme', key: 'action:theme', title: 'Switch light or dark theme', score: 0 },
+      { kind: 'action', action: 'theme', key: 'action:theme', title: 'switch light or dark theme', score: 0 },
       {
         kind: 'action',
         action: 'email',
         key: 'action:email',
-        title: 'Copy email address',
+        title: 'copy email address',
         detail: email,
-        confirmation: copied ? 'Copied' : undefined,
+        confirmation: copied ? 'copied' : undefined,
         score: 0,
       },
-      ...links.map((link): CommandResult => ({ kind: 'link', key: `link:${link.label}`, title: link.label, href: link.href, feed: false, score: 0 })),
-      { kind: 'link', key: 'link:rss', title: 'RSS feed', href: rssUrl, feed: true, score: 0 },
+      ...links.map((link): CommandResult => ({ kind: 'link', key: `link:${link.label}`, title: link.label.toLowerCase(), href: link.href, feed: false, score: 0 })),
+      { kind: 'link', key: 'link:rss', title: 'rss feed', href: rssUrl, feed: true, score: 0 },
     ],
     [email, links, rssUrl, copied],
   );

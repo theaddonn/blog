@@ -57,11 +57,13 @@ function PostPreview({ post, section, terms, onOpen }: PostPreviewProps) {
     <>
       <AreaEyebrow domain={post.domain} />
       <Title>{post.title}</Title>
-      <DataLine>{[kind, post.date, `${post.minutes} min`].join(' · ')}</DataLine>
+      <DataLine>
+        <span className="font-sans text-xs">{kind}</span> · {post.date} · {post.minutes} min
+      </DataLine>
       {section ? <MatchedSection section={section} terms={terms} /> : <Body>{post.text}</Body>}
       {contents.length > 0 && (
         <>
-          <p className="mt-5 text-xs text-mute">In this {kind}</p>
+          <p className="mt-5 text-xs text-mute">in this {kind}</p>
           <ul className="mt-1.5 space-y-0.5">
             {contents.map((heading) => (
               <li key={heading.id}>
@@ -125,7 +127,7 @@ function AreaPreview({ area }: { area: AreaDoc }) {
           <li key={name}>{name}</li>
         ))}
       </ul>
-      <p className="mt-5 text-xs text-mute">Opens that part of the work list.</p>
+      <p className="mt-5 text-xs text-mute">opens that part of the work list</p>
     </>
   );
 }

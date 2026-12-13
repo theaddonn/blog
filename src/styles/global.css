@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 @import '@fontsource-variable/hanken-grotesk/wght.css';
+/* The real italic, so emphasis in posts isn't the upright face slanted by the browser. */
+@import '@fontsource-variable/hanken-grotesk/wght-italic.css';
 @import '@fontsource/ibm-plex-mono/latin-400.css';
 @import '@fontsource/ibm-plex-mono/latin-500.css';
 @import './search.css';
@@ -69,22 +71,23 @@
 [data-domain='compilers'] { --fill: #a03e95; }
 [data-domain='os'] { --fill: #6946a9; }
 [data-domain='embedded'] { --fill: #3c3f96; }
-/* Not an area: green for "this got better" in the charts in posts. */
-.good { --fill: oklch(0.5 0.1 152); }
+/* The two darkest would all but vanish on the dark page; there they're lifted to read as dots. */
+[data-theme='dark'] [data-domain='os'], [data-theme='dark'][data-domain='os'] { --fill: #8466c9; }
+[data-theme='dark'] [data-domain='embedded'], [data-theme='dark'][data-domain='embedded'] { --fill: #6c70cf; }
 
 /* Text on top of the area colour: near-black on the light ones, white on the dark ones (OKLCH lightness
    under 0.575). Keep the formula in step with `inkOn` in src/components/react/widget/colors.ts. */
-:root, [data-domain], .good {
+:root, [data-domain] {
   --on-fill: oklch(from var(--fill) clamp(0.18, (0.575 - l) * 1000, 1) 0 0);
 }
 
 /* Text-safe and tinted variants of the area colour, per theme. */
-[data-domain], .good {
+[data-domain] {
   --accent-ink: oklch(from var(--fill) min(l, 0.5) c h);
   --accent-soft: color-mix(in oklab, var(--fill) 12%, var(--paper));
 }
-[data-theme='dark'] :is([data-domain], .good),
-[data-theme='dark']:is([data-domain], .good) {
+[data-theme='dark'] [data-domain],
+[data-theme='dark'][data-domain] {
   --accent-ink: oklch(from var(--fill) max(l, 0.78) calc(c * 0.8) h);
   --accent-soft: color-mix(in oklab, var(--fill) 22%, var(--paper));
 }
@@ -159,9 +162,14 @@
     /* Keep room for the scrollbar on every page, so nothing shifts sideways between a short page and a long one. */
     scrollbar-gutter: stable;
   }
+  /* The search's veil is fixed, so it stops short of that room; the page behind it (html, under the
+     body) takes the veil's colour while it's open, so the strip is dimmed too. */
+  html:has(.cmd-overlay) { background: color-mix(in srgb, var(--paper), rgb(10 10 12) 42%); }
+  html[data-theme='dark']:has(.cmd-overlay) { background: color-mix(in srgb, var(--paper), #000 60%); }
 
   body {
     min-height: 100dvh;
+    background: var(--paper);
     font-size: var(--text-base);
     line-height: 1.6;
   }
@@ -181,6 +189,9 @@
     outline: 2px solid var(--ink);
     outline-offset: 3px;
   }
+  /* Header links are tall for thumbs; their ring goes round the word, not the whole bar. */
+  .nav-link:focus-visible { outline: none; }
+  .nav-link:focus-visible > span { outline: 2px solid var(--ink); outline-offset: 3px; border-radius: var(--radius-key); }
 
   /* Keys and inline code are small mono boxes. They live in the base layer so a
      size utility on one (in a widget, say) still wins. */
@@ -196,14 +207,16 @@
     color: var(--mute);
   }
   :not(pre) > code {
-    padding: 0.1em 0.32em;
+    /* Little padding above and below, so boxes on lines that follow each other don't touch. */
+    padding: 0.02em 0.32em;
     background: var(--sunken);
     font-size: var(--text-sm);
     color: var(--ink);
     overflow-wrap: anywhere;
-    /* When it breaks over two lines, each half gets its own closed box. */
-    -webkit-box-decoration-break: clone;
-    box-decoration-break: clone;
+    /* When it breaks over two lines, the box is left open at the break, so the two halves read as
+       one name carried over, not two. */
+    -webkit-box-decoration-break: slice;
+    box-decoration-break: slice;
   }
 }
 
@@ -254,6 +267,11 @@
     transition: color var(--hover-duration);
   }
   .icon-btn:hover { color: var(--ink); }
+  /* Icon buttons and links have no box of their own; this only rounds their focus ring. */
+  .icon-btn, .stack-name, header a, [data-contact] a { border-radius: var(--radius-key); }
+  @media (pointer: coarse) {
+    .icon-btn { width: 40px; height: 40px; }
+  }
 
   /* A filter button on the writing index. */
   .chip {
@@ -270,6 +288,8 @@
     white-space: nowrap;
     transition: border-color var(--hover-duration), background-color var(--hover-duration), color var(--hover-duration);
   }
+  /* A short label like "all" would make a circle; every chip stays a pill. */
+  .chip { min-width: 2.9rem; justify-content: center; }
   .chip:hover { border-color: var(--line-strong); color: var(--ink); }
   .chip[aria-pressed='true'] {
     border-color: var(--ink);
@@ -278,10 +298,10 @@
   }
   /* A finger needs a bigger target than a pointer. */
   @media (pointer: coarse) {
-    .chip { height: 2.4rem; padding-inline: 0.75rem; }
+    .chip { height: 2.5rem; padding-inline: 0.75rem; }
   }
 
-  /* A link to another post. Neutral until hovered, then it takes its area's colour on the edge. */
+  /* A link to another post. Hovering only firms up its edge and paper, like any other hover. */
   .card {
     display: flex;
     flex-direction: column;
@@ -289,12 +309,13 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-box);
     background: color-mix(in oklab, var(--sunken) 55%, var(--paper));
-    transition: border-color var(--hover-duration), background-color var(--hover-duration), transform 200ms var(--ease-out);
+    transition: border-color var(--hover-duration), background-color var(--hover-duration);
   }
-  .card:hover {
-    border-color: var(--fill);
-    background: var(--paper);
-    transform: translateY(-2px);
+  @media (hover: hover) {
+    .card:hover {
+      border-color: var(--line-strong);
+      background: var(--paper);
+    }
   }
 
   /* Buttons in forms (comments, sign-in). Solid ink for the main action, outlined for the rest. */
@@ -318,13 +339,16 @@
   .btn-quiet { border-color: var(--line); background: transparent; color: var(--body); }
   .btn-quiet:hover { border-color: var(--line-strong); background: transparent; color: var(--ink); }
 
-  /* Up, score, down, on posts and comments. Your vote fills its arrow in the accent. */
+  /* Up, score, down, on posts and comments. Your vote fills its arrow (in ink: violet is for links). */
   .vote-control {
     display: inline-flex;
     align-items: center;
     height: 2rem;
     color: var(--mute);
   }
+  /* Under a comment the up arrow itself, not its button, lines up with the text above (the row
+     starts 8px left of the text; the arrow sits half the button's spare width in). */
+  .vote-control:not(.outlined) { margin-left: calc(8px - (1.75rem - 18px) / 2); }
   .vote-control.outlined {
     padding-inline: 0.2rem;
     border: 1px solid var(--line);
@@ -339,7 +363,7 @@
   }
   .vote-control > button:not([aria-disabled='true']):hover { color: var(--ink); }
   .vote-control > button[aria-disabled='true'] { cursor: default; }
-  .vote-control > button[aria-pressed='true'] { color: var(--accent); }
+  .vote-control > button[aria-pressed='true'] { color: var(--ink); }
   .vote-control > button[aria-pressed='true'] svg { fill: currentColor; }
   .vote-control > span {
     min-width: 1.25rem;
@@ -347,7 +371,6 @@
     font-size: var(--text-xs);
     color: var(--ink);
   }
-  .vote-control:not([data-mine='0']) > span { color: var(--accent); }
 
   /* An icon with a word or count, in the post bar and under comments. */
   .bar-btn {
@@ -408,7 +431,6 @@
     border: 1px solid var(--line);
     border-radius: var(--radius-box);
     background: var(--paper);
-    box-shadow: 0 6px 24px -8px rgb(0 0 0 / 0.18);
     font-size: var(--text-sm);
   }
   .menu-item {
@@ -422,30 +444,55 @@
 
   /* Markdown in comments: the post's look, a size down and tighter. */
   .comment-body { overflow-wrap: anywhere; overflow: hidden; }
+  .avatar-dots { fill: var(--dots); }
+  [data-theme='dark'] .avatar-dots { fill: oklch(from var(--dots) max(l, 0.68) c h); }
+  /* Faded out completely by the last line, where "read more" sits, so no half-hidden text pokes out. */
   .comment-body[data-folded] {
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 4rem), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 5.5rem), transparent calc(100% - 2rem));
   }
   .comment-body > * + * { margin-top: 0.6em; }
   .comment-body pre {
     max-height: 22rem;
-    padding: 0.7rem 0.9rem;
+    padding: 0.85rem 1rem;
     border-radius: var(--radius-box);
     background: var(--sunken);
     font-family: var(--font-mono);
-    font-size: var(--text-2xs);
+    /* The same size as code in a post. */
+    font-size: var(--text-xs);
     line-height: 1.6;
     overflow: auto;
     overflow-wrap: normal;
   }
   .comment-body pre code { padding: 0; border: 0; background: none; font-size: inherit; }
-  .comment-body pre > code { display: block; width: max-content; min-width: 100%; padding-right: 0.9rem; }
+  .comment-body pre > code { display: block; width: max-content; min-width: 100%; padding-right: 1rem; }
   .comment-body blockquote { padding-left: 0.8rem; border-left: 2px solid var(--line-strong); color: var(--mute); }
   .comment-body ul { padding-left: 1.2rem; list-style: disc; }
   .comment-body ol { padding-left: 1.4rem; list-style: decimal; }
   .comment-body li + li { margin-top: 0.15em; }
   .comment-body li > :is(ul, ol) { margin-top: 0.15em; }
   .comment-body .contains-task-list { padding-left: 0.2rem; list-style: none; }
-  .comment-body .task-list-item input { margin-right: 0.45rem; accent-color: var(--accent); vertical-align: -0.1em; }
+  /* Task boxes are drawn, not the browser's greyed-out disabled checkbox: ink when ticked. */
+  .comment-body .task-list-item input {
+    appearance: none;
+    display: inline-grid;
+    place-content: center;
+    width: 0.85rem;
+    height: 0.85rem;
+    margin: 0 0.45rem 0 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    background: var(--paper);
+    vertical-align: middle;
+  }
+  .comment-body .task-list-item input:checked { border-color: var(--ink); background: var(--ink); }
+  .comment-body .task-list-item input:checked::before {
+    content: '';
+    width: 0.45rem;
+    height: 0.25rem;
+    border-bottom: 1.5px solid var(--paper);
+    border-left: 1.5px solid var(--paper);
+    transform: translateY(-0.04rem) rotate(-45deg);
+  }
   .comment-body hr { border: 0; border-top: 1px solid var(--line); }
   .comment-body del { color: var(--mute); }
   .comment-table { overflow-x: auto; }
@@ -500,6 +547,7 @@
 
   .listing-title {
     font-size: var(--text-base);
+    text-wrap: pretty;
     font-weight: 600;
     letter-spacing: var(--tracking-tight);
     line-height: 1.4;
@@ -512,6 +560,8 @@
 
   .listing-text {
     grid-column: 1 / -1;
+    /* A one-line blurb that just misses doesn't leave a word alone on the next line. */
+    text-wrap: balance;
     font-size: var(--text-sm);
     line-height: var(--text-sm--line-height);
     color: var(--body);
@@ -548,22 +598,35 @@
   }
 
   /* On a phone the date moves into the data line under a post, and the data runs under the text,
-     so titles get the full width. A project without stars doesn't keep the stars' gap. */
-  .listing-date { display: none; }
+     so titles get the full width. */
   @media (width < 48rem) {
     .post-group > .listing-area { display: none; }
+    .listing-eyebrow {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 0.4rem;
+      margin-bottom: 0.2rem;
+      font-size: var(--text-xs);
+      color: var(--mute);
+    }
+    .listing-row.stacked .listing-title { grid-column: 1 / -1; }
     .listing-row.stacked .listing-meta {
       grid-column: 1 / -1;
-      grid-row: 3;
+      grid-row: 4;
       gap: 1.1rem;
       margin-top: 0.35rem;
     }
-    .listing-row.stacked .listing-date { display: inline; }
-    .listing-stars.no-stars { display: none; }
+    /* Projects keep the stars' slot even without stars, so the languages line up down the list. */
+    .listing-row:not(.stacked) .listing-stars { min-width: 3.4rem; }
   }
 
   @media (width >= 48rem) {
     .listing-group { grid-template-columns: 10.5rem minmax(0, 1fr); column-gap: 1.5rem; }
+    /* A post's kind sits under its area in the label column, so the data on the right is only data. */
+    .post-label { flex-direction: column; align-items: flex-start; gap: 0.2rem; }
+    .post-kind { padding-left: 1.1rem; font-size: var(--text-xs); }
+    .listing-eyebrow { display: none; }
     .listing-row {
       grid-template-columns: 9.5rem minmax(0, 1fr) auto;
       align-items: baseline;
@@ -579,7 +642,7 @@
     .listing-row.stacked .listing-text {
       grid-column: 1;
       grid-row: 2;
-      max-width: 40rem;
+      max-width: 48rem;
       margin-top: 0.15rem;
     }
     .listing-row.stacked .listing-meta {
@@ -593,19 +656,23 @@
   .writing-link {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 6rem;
-    /* meta, title, summary, spare room, data line: when the picture is taller than the title and
-       summary, the spare row takes the difference, not the gap under the title. */
-    grid-template-rows: auto auto auto 1fr auto;
+    /* meta, title, summary, data line, spare room: when the picture is taller than the text beside
+       it, the spare row takes the difference, not the gaps between the lines. */
+    /* On a phone the picture spans the meta line and the title; its spare height goes under the
+       title, so a one-line title still hangs from the meta line. */
+    grid-template-rows: auto 1fr auto auto;
     align-items: start;
     column-gap: 1.25rem;
     padding-block: 1.35rem;
   }
-  /* On a phone the meta line runs the full width, over the picture; next to it there's no room. */
-  .writing-meta { grid-column: 1 / -1; }
-  .writing-title, .writing-text { grid-column: 1; }
-  .writing-thumb { grid-column: 2; grid-row: 2 / span 3; margin-top: 0.4rem; }
-  /* The data line runs under the picture too, and breaks between items, never inside one. */
-  .writing-stats { grid-column: 1 / -1; grid-row: 5; flex-wrap: wrap; row-gap: 0.25rem; }
+  /* On a phone the picture sits beside the meta line and title only; the summary and data line run
+     the full width under them, so the summary isn't squeezed to a few words a line. The data line
+     breaks between items, never inside one. */
+  .writing-meta { grid-column: 1; grid-row: 1; }
+  .writing-title { grid-column: 1; grid-row: 2; }
+  .writing-text { grid-column: 1 / -1; grid-row: 3; }
+  .writing-thumb { grid-column: 2; grid-row: 1 / span 2; margin-top: 0.15rem; }
+  .writing-stats { grid-column: 1 / -1; grid-row: 4; flex-wrap: wrap; }
   .writing-stats > * { white-space: nowrap; }
   .writing-meta {
     display: flex;
@@ -616,8 +683,9 @@
     color: var(--mute);
   }
   .writing-swatch {
-    width: 0.5rem;
-    height: 0.5rem;
+    width: 0.6rem;
+    height: 0.6rem;
+    margin-right: 0.1rem;
     border-radius: var(--radius-pill);
     background: var(--fill);
   }
@@ -648,7 +716,7 @@
   .writing-stats {
     display: flex;
     align-items: center;
-    gap: 1.1rem;
+    gap: 0.3rem 0.85rem;
     margin-top: 0.65rem;
     font-family: var(--font-mono);
     font-size: var(--text-2xs);
@@ -661,13 +729,19 @@
     font-variant-numeric: tabular-nums;
   }
   .writing-count[hidden] { display: none; }
-  .writing-thumb { aspect-ratio: 1; }
+  .writing-thumb { aspect-ratio: 4 / 3; }
   @media (width >= 48rem) {
-    .writing-link { grid-template-columns: minmax(0, 1fr) 11rem; column-gap: 2.5rem; padding-block: 1.6rem; }
-    .writing-meta { grid-column: 1; }
-    .writing-stats { grid-column: 1; grid-row: 4; }
+    .writing-link { grid-template-columns: minmax(0, 1fr) 11rem; grid-template-rows: auto auto auto auto 1fr; column-gap: 2.5rem; padding-block: 1.6rem; }
+    .writing-text, .writing-stats { grid-column: 1; }
+    .writing-stats { column-gap: 1.1rem; }
     .writing-thumb { grid-row: 1 / -1; aspect-ratio: 16 / 10; margin-top: 0.2rem; }
     .writing-title { font-size: var(--text-lg); }
+  }
+  /* The list runs the width of the page, like the lists on the home page; the text keeps a
+     comfortable measure and the picture sits at the far edge. */
+  @media (width >= 64rem) {
+    .writing-link { grid-template-columns: minmax(0, 1fr) 12.5rem; }
+    .writing-title, .writing-text { max-width: 50rem; }
   }
 
   /* A post's picture box, and the dotted placeholder for posts without a picture. */
@@ -678,6 +752,9 @@
     background: var(--accent-soft);
   }
   .stipple { fill: var(--fill); }
+  /* On the dark page a full-strength field of dots is louder than any screenshot; take it down. */
+  [data-theme='dark'] :is(.placeholder, .writing-thumb:has(.stipple)) { background: var(--sunken); }
+  [data-theme='dark'] .stipple { fill-opacity: 0.7; }
 
   /* Text toggles, like new / top on the writing index. Ink when on, otherwise quiet. */
   .sort-btn {
@@ -688,7 +765,7 @@
   .sort-btn:hover { color: var(--ink); }
   .sort-btn[aria-pressed='true'] {
     color: var(--ink);
-    text-decoration: underline var(--underline-thickness) var(--accent);
+    text-decoration: underline var(--underline-thickness) currentColor;
     text-underline-offset: var(--underline-offset);
   }
 
@@ -699,9 +776,23 @@
       padding: 0.65rem 0.35rem;
       margin: -0.65rem -0.35rem;
     }
+    /* A short word like "x" is still narrow after that: an invisible box at least 40px each way,
+       centred on it, takes the tap without moving anything. */
+    .tap, .hit, .sort-btn, .stack-link, .prose .heading-anchor { position: relative; }
+    :is(.tap, .hit, .sort-btn, .stack-link, .prose .heading-anchor)::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 40px);
+      height: max(100%, 40px);
+      translate: -50% -50%;
+    }
     .vote-control { height: 2.5rem; }
-    .vote-control > button { width: 2.25rem; height: 2.25rem; }
+    .vote-control > button { width: 2.5rem; height: 2.5rem; }
+    .vote-control:not(.outlined) { margin-left: calc(8px - (2.5rem - 18px) / 2); }
     .bar-btn { height: 2.5rem; }
+    .btn { height: 2.5rem; }
   }
 
   /* Marks an area for a moment after it is picked on the drawing. */
@@ -756,7 +847,9 @@
     grid-template-rows: 1fr;
     opacity: 1;
   }
-  .stack-detail > div { overflow: hidden; }
+  /* Clipped while it unfolds; the padding (taken back by the margin) leaves room for a focus ring. */
+  .stack-detail > div { overflow: hidden; padding: 5px; margin: -5px; }
+  .stack-link:focus-visible { outline-offset: 2px; border-radius: var(--radius-key); }
   /* Room for three lines of links, so the list is the same height whichever area is open. */
   .stack-detail p { min-height: 3.95rem; align-content: start; }
 
@@ -776,10 +869,53 @@
   }
   /* Slightly taller rows for fingers, and links whose targets grow without spreading the list out. */
   @media (pointer: coarse) {
-    .stack-name { height: 2.2rem; }
+    .stack-name { height: 2.5rem; }
     .stack-detail p { row-gap: 0.4rem; min-height: 4.4rem; }
-    .stack-link { padding-block: 0.35rem; margin-block: -0.35rem; }
+    .stack-link { padding-block: 0.6rem; margin-block: -0.6rem; }
   }
+  /* On a phone the drawing is smaller and the areas under it are two columns of names, so the work
+     list isn't a screen and a half down. Tapping a name lights its layer; the projects are in the
+     work list right below, so the links don't unfold here. */
+  @media (width < 40rem) {
+    .stack-figure canvas { max-width: 17rem; margin-inline: auto; }
+    /* Two columns as wide as their names, filled downwards, so a long name doesn't wrap while the
+       other column has room to spare. */
+    .stack-list {
+      display: grid;
+      grid-auto-flow: column;
+      grid-template-rows: repeat(var(--rows), auto);
+      grid-template-columns: auto auto;
+      justify-content: space-between;
+      column-gap: 1rem;
+    }
+    .stack-name { height: auto; min-height: 2.5rem; white-space: normal; line-height: 1.25; }
+    .stack-detail { display: none; }
+  }
+}
+
+/* The line under a post's title: area, kind, dates, length. */
+/* The line under the name on the home page: parts separated by "·", which never starts or ends a line. */
+.tagline { overflow: hidden; }
+.tagline > span { display: flex; flex-wrap: wrap; margin-left: -1.1em; }
+.tagline > span > span { white-space: nowrap; }
+.tagline > span > span::before { content: '·'; display: inline-block; width: 1.1em; text-align: center; }
+
+/* Groups (what it is, when, what it was tested on): side by side on wide screens, one line each on
+   a phone, so a line never starts or ends with a stray "·". Laid out as flex rows, so every "·" has
+   exactly the same room either side whatever typeface its neighbours are in. */
+.post-meta, .post-meta .meta-group { display: flex; flex-wrap: wrap; align-items: baseline; }
+.post-meta .meta-item { white-space: nowrap; }
+.post-meta .meta-item + .meta-item::before,
+.post-meta .meta-group + .meta-group::before {
+  content: '·';
+  margin-inline: 0.45rem;
+  font-family: var(--font-sans);
+  font-size: var(--text-xs);
+}
+@media (width < 40rem) {
+  .post-meta { display: block; }
+  .post-meta .meta-group + .meta-group { margin-top: 0.15rem; }
+  .post-meta .meta-group + .meta-group::before { content: none; }
 }
 
 /* ------------------------------------------------------------------- prose */
@@ -814,9 +950,11 @@
 }
 .prose h4 { margin-top: 1.8em; }
 .prose :is(h2, h3, h4) + * { margin-top: 0.7em; }
+/* No last word left on a line of its own: headings are short, so their lines are evened out. */
+.prose :is(h2, h3, h4) { text-wrap: balance; }
 
 /* The "#" link the post page adds to each heading, shown on hover. */
-.toc-link, [data-contents-fold] a { text-wrap: pretty; }
+.toc-link, [data-contents-fold] a { text-wrap: balance; }
 
 .prose .heading-anchor {
   margin-left: 0.4em;
@@ -838,6 +976,8 @@
     padding: 0.85em 0.6em;
     margin: 0 -0.6em 0 -0.2em;
   }
+  /* Grey on the dark page fades more at the same opacity. */
+  [data-theme='dark'] .prose .heading-anchor { opacity: 0.6; }
 }
 
 /* Text */
@@ -868,7 +1008,10 @@
 /* Lists */
 .prose :is(ul, ol) { padding-left: 1.3em; }
 .prose ul { list-style: disc; }
-.prose ol { list-style: decimal; }
+/* Each level of a nested list has its own bullet, so the levels read apart. */
+.prose ul ul { list-style: circle; }
+.prose ul ul ul { list-style: square; }
+.prose ol { list-style: decimal; padding-left: 1.8em; }
 .prose li::marker { color: var(--mute); }
 .prose ol > li::marker { font-family: var(--font-mono); font-size: var(--text-sm); }
 .prose li + li,
@@ -880,6 +1023,8 @@
 /* Figures: code blocks, widgets and images on their own line all get the same room around them.
    Not `.prose > …`: a widget sits inside its astro-island wrapper. */
 .prose :is(pre, .widget, p:has(> img:only-child)) { margin-block: 2rem; }
+/* A little more than a paragraph gets: a boxed figure needs air, but still belongs to its heading. */
+.prose :is(h2, h3, h4) + :is(pre, .widget, p:has(> img:only-child)) { margin-top: 1.35rem; }
 
 .prose pre {
   padding: 1rem 1.1rem;
@@ -908,6 +1053,9 @@
   border-radius: var(--radius-box);
   background: var(--sunken);
 }
+
+/* A picture narrower than the column sits in the middle of it, like the figures. */
+.prose p > img:only-child { display: block; margin-inline: auto; }
 
 /* While an image is still loading, its box is already the right size and a
    soft highlight sweeps across it. The `js` class is set before first paint,
@@ -959,7 +1107,8 @@
   box-shadow: inset -1px 0 0 var(--line-strong);
 }
 .prose :is(th, td) {
-  padding: 0.55em 0.9em;
+  /* Sideways in rem: headings are set smaller, and in em their text would start a pixel off the column's. */
+  padding: 0.55em 0.8rem;
   border-bottom: 1px solid var(--line);
 }
 .prose :is(th, td):first-child { padding-left: 0; }
@@ -972,8 +1121,9 @@
   color: var(--ink);
 }
 .prose td { vertical-align: top; }
-/* The label column stays on one line; other cells wrap between words, never inside a code value. */
-.prose td:first-child { white-space: nowrap; }
+/* Cells wrap between words, never inside a code value; the first column, the row's name, stays on
+   one line (a table that then doesn't fit a phone is stacked instead). */
+.table-scroll:not([data-stacked]) td:first-child { white-space: nowrap; }
 /* Tables are mostly identifiers, so code in them is the size of other data. */
 .prose table code {
   font-size: var(--text-2xs);
@@ -982,8 +1132,37 @@
   white-space: nowrap;
 }
 @media (width < 40rem) {
-  .prose :is(th, td) { padding: 0.5em 0.6em; }
+  .prose :is(th, td) { padding: 0.5em 0.5rem; }
 }
+/* A table too wide for a phone, a row at a time: the first cell as the row's name, then each other
+   value after its column's name (set by the script on post pages). */
+.table-scroll[data-stacked] { overflow-x: visible; }
+.table-scroll[data-stacked] :is(table, tbody, tr, td) { display: block; }
+.table-scroll[data-stacked] thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.table-scroll[data-stacked] tr { padding-block: 0.8rem; border-bottom: 1px solid var(--line); }
+.table-scroll[data-stacked] tr:first-child { border-top: 1px solid var(--ink); }
+.table-scroll[data-stacked] td { padding: 0; border: 0; white-space: normal; }
+.table-scroll[data-stacked] td:first-child { color: var(--ink); font-weight: 600; }
+.table-scroll[data-stacked] td + td { margin-top: 0.3rem; }
+.table-scroll[data-stacked] td + td::before {
+  content: attr(data-label);
+  margin-right: 0.6em;
+  font-size: var(--text-xs);
+  color: var(--mute);
+}
+.table-scroll[data-stacked] td:empty { display: none; }
+/* Here a long name may break, at the points InlineCode.astro leaves (after "_", "." and so on). */
+/* Only long names wrap; a short value (a few bytes of hex) stays whole. */
+.table-scroll[data-stacked] code:not(.whitespace-nowrap) { white-space: normal; overflow-wrap: anywhere; }
+/* A row with no name of its own continues the row above (same component, another property). */
+.table-scroll[data-stacked] tr:has(+ tr > td:first-child:empty) { padding-bottom: 0.3rem; border-bottom: 0; }
+.table-scroll[data-stacked] tr:has(> td:first-child:empty) { padding-top: 0.3rem; }
 
 /* ------------------------------------------------------------------ motion */
 
