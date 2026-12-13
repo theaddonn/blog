@@ -33,7 +33,9 @@ jobs:
       - run: pnpm install --frozen-lockfile
 
       - name: Type-check the site and the Worker
+        # astro sync and wrangler types generate the types tsc needs (both are gitignored).
         run: |
+          pnpm exec astro sync
           pnpm exec tsc --noEmit -p .
           pnpm types
           pnpm exec tsc --noEmit -p worker
