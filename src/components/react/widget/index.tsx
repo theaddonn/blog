@@ -132,7 +132,7 @@ export function Toggle({ checked, onChange, children }: { checked: boolean; onCh
       <Switch.Root
         checked={checked}
         onCheckedChange={onChange}
-        className="relative h-6 w-10 flex-none cursor-pointer rounded-full bg-line-strong transition-colors data-[state=checked]:bg-ink"
+        className="relative h-6 w-10 flex-none cursor-pointer rounded-full bg-line-strong transition-colors after:absolute after:-inset-2 after:content-[''] data-[state=checked]:bg-ink"
       >
         <Switch.Thumb className="block size-4.5 translate-x-0.75 rounded-full bg-paper transition-transform data-[state=checked]:translate-x-4.75" />
       </Switch.Root>

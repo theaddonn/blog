@@ -3,7 +3,7 @@
  * The picture at the top of a post: its `hero` from the frontmatter, linked to where it was first
  * posted, or else the dotted placeholder in its area's colour, as a low banner. As wide as the text,
  * like any other figure: screenshots are rarely big enough to go wider without going soft. Heroes are
- * cropped to 16:9; `position` says which part to keep.
+ * cropped to 2:1, low enough that the first lines of the post still show on a laptop; `position` says which part to keep.
  */
 import { Image } from 'astro:assets';
 import Stipple from '@/components/Stipple.astro';
@@ -15,7 +15,7 @@ const { hero } = entry.data;
 const Frame = hero?.href ? 'a' : 'div';
 ---
 
-<figure class="container-page mt-9">
+<figure class="container-page mt-7 sm:mt-9">
   {
     hero ? (
       <Frame href={hero.href} class="block max-w-[var(--reading-width)] overflow-hidden rounded-[var(--radius-box)] border border-line">
@@ -25,7 +25,7 @@ const Frame = hero?.href ? 'a' : 'div';
           widths={[640, 960, 1344, 1792]}
           sizes="(min-width: 60rem) 56rem, 100vw"
           loading="eager"
-          class="aspect-video w-full object-cover"
+          class="aspect-[2/1] w-full object-cover"
           style={`object-position: ${hero.position}`}
         />
       </Frame>

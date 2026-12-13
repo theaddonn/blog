@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { inkOn, SERIES_COLORS } from './colors';
 
 /*
@@ -30,7 +31,7 @@ export function ByteLayout({ fields, label }: { fields: readonly ByteField[]; la
 
 function Field({ field, color }: { field: ByteField; color: string }) {
   const filled = { background: color, color: inkOn(color) };
-  const outline = { boxShadow: `inset 0 0 0 2px ${color}` };
+  const outline = { '--series': color } as CSSProperties;
 
   return (
     <li className="min-w-0">
@@ -42,7 +43,7 @@ function Field({ field, color }: { field: ByteField; color: string }) {
           </span>
         ))}
         {Array.from({ length: field.unknown ?? 0 }, (_, index) => (
-          <span key={index} className={SQUARE} style={outline} />
+          <span key={index} className={`${SQUARE} byte-outline`} style={outline} />
         ))}
         {field.span && (
           <span className={`${SQUARE_HEIGHT} flex min-w-0 items-center px-2.5 font-mono text-2xs font-medium wrap-anywhere`} style={filled}>
