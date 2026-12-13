@@ -11,7 +11,11 @@ export default defineConfig({
   base: process.env.BASE_PATH ?? '/',
   devToolbar: { enabled: false },
   integrations: [react(), mdx(), sitemap()],
-  vite: { plugins: [tailwindcss()] },
+  vite: {
+    plugins: [tailwindcss()],
+    // Comments and sign-in are served by the Worker (`pnpm dev:api`); in dev, Astro passes /api on to it.
+    server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
+  },
   // Images in posts are served at several widths, so a phone does not download a 5000px screenshot.
   image: { layout: 'constrained' },
   markdown: {

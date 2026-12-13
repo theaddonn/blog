@@ -291,6 +291,76 @@
     transform: translateY(-2px);
   }
 
+  /* Buttons in forms (comments, sign-in). Solid ink for the main action, outlined for the rest. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 2rem;
+    padding-inline: 0.85rem;
+    border: 1px solid var(--ink);
+    border-radius: var(--radius-pill);
+    background: var(--ink);
+    font-size: var(--text-sm);
+    color: var(--paper);
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color var(--hover-duration), border-color var(--hover-duration), color var(--hover-duration);
+  }
+  .btn:hover { background: color-mix(in oklab, var(--ink) 85%, var(--paper)); }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .btn-quiet { border-color: var(--line); background: transparent; color: var(--body); }
+  .btn-quiet:hover { border-color: var(--line-strong); background: transparent; color: var(--ink); }
+
+  .field {
+    padding: 0.55rem 0.75rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-box);
+    background: var(--paper);
+    font-size: var(--text-base);
+    color: var(--ink);
+    transition: border-color var(--hover-duration);
+  }
+  .field::placeholder { color: var(--mute); }
+  .field:hover { border-color: var(--line-strong); }
+  .field:focus { border-color: var(--ink); outline: none; }
+
+  /* Up and down arrows on a comment; filled in when it's your vote. */
+  .vote {
+    display: inline-grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    color: var(--mute);
+    transition: color var(--hover-duration);
+  }
+  .vote:not(:disabled):hover { color: var(--ink); }
+  .vote:disabled { cursor: default; opacity: 0.5; }
+  .vote[aria-pressed='true'] { color: var(--accent); }
+  .vote[aria-pressed='true'] svg { fill: currentColor; }
+
+  /* Replies hang off a hairline under the comment they answer. */
+  .thread {
+    margin-left: -19px;
+    padding-left: 18px;
+    border-left: 1px solid var(--line);
+  }
+
+  .comment-body { overflow-wrap: anywhere; }
+  .comment-body > * + * { margin-top: 0.6em; }
+  .comment-body pre {
+    padding: 0.7rem 0.9rem;
+    border-radius: var(--radius-box);
+    background: var(--sunken);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    line-height: 1.6;
+    overflow-x: auto;
+    overflow-wrap: normal;
+  }
+  .comment-body blockquote { padding-left: 0.8rem; border-left: 2px solid var(--line-strong); color: var(--mute); }
+  .comment-body ul { padding-left: 1.2rem; list-style: disc; }
+
   /* An interactive figure inside a post. It is interface rather than reading text, so it starts from the smaller size. */
   .widget {
     border: 1px solid var(--line);

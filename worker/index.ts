@@ -1,0 +1,73 @@
+/**
+ * The site's Worker. Pages come straight from the static build (dist/); only /api/* runs here:
+ * sign-in, comments and votes, stored in D1. See worker/README.md.
+ */
+
+import { currentUser, oauthCallback, oauthStart, providers, publicUser, signOut, type User } from './auth';
+import { addComment, approveComment, banAuthor, deleteComment, editComment, getPost, heldComments, reportComment, voteComment, votePost } from './comments';
+import { HttpError, clientIp, json } from './http';
+
+type Handler = (context: { request: Request; env: Env; url: URL; me: () => Promise<User | null>; params: string[] }) => Promise<Response>;
+
+const routes: [method: string, path: RegExp, handler: Handler][] = [
+  ['GET', /^\/api\/me$/, async ({ env, me }) => {
+    const user = await me();
+    return json({
+      me: user && publicUser(user),
+      github: providers.github.ready(env),
+      discord: providers.discord.ready(env),
+    });
+  }],
+  ['POST', /^\/api\/auth\/signout$/, ({ request, env }) => signOut(request, env)],
+  ['GET', /^\/api\/auth\/(github|discord)$/, ({ url, env, params: [name] }) => oauthStart(providers[name as 'github'], url, env)],
+  ['GET', /^\/api\/auth\/(github|discord)\/callback$/, ({ request, url, env, params: [name] }) => oauthCallback(providers[name as 'github'], request, url, env)],
+
+  ['GET', /^\/api\/posts\/([^/]+)$/, async ({ request, env, me, params: [post] }) => getPost(request, env, post, await me())],
+  ['POST', /^\/api\/posts\/([^/]+)\/vote$/, async ({ request, env, me, params: [post] }) => votePost(request, env, post, await me())],
+  ['POST', /^\/api\/posts\/([^/]+)\/comments$/, async ({ request, env, me, params: [post] }) => addComment(request, env, post, await me())],
+
+  ['PATCH', /^\/api\/comments\/([^/]+)$/, async ({ request, env, me, params: [id] }) => editComment(request, env, id, await me())],
+  ['DELETE', /^\/api\/comments\/([^/]+)$/, async ({ env, me, params: [id] }) => deleteComment(env, id, await me())],
+  ['POST', /^\/api\/comments\/([^/]+)\/vote$/, async ({ request, env, me, params: [id] }) => voteComment(request, env, id, await me())],
+  ['POST', /^\/api\/comments\/([^/]+)\/report$/, async ({ env, me, params: [id] }) => reportComment(env, id, await me())],
+  ['POST', /^\/api\/comments\/([^/]+)\/approve$/, async ({ env, me, params: [id] }) => approveComment(env, id, await me())],
+  ['POST', /^\/api\/comments\/([^/]+)\/ban$/, async ({ env, me, params: [id] }) => banAuthor(env, id, await me())],
+  ['GET', /^\/api\/held$/, async ({ env, me }) => heldComments(env, await me())],
+];
+
+async function handle(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
+  const match = routes
+    .map(([method, path, handler]) => ({ method, handler, params: url.pathname.match(path) }))
+    .filter((route) => route.params);
+  if (match.length === 0) throw new HttpError(404, 'Not found.');
+  const route = match.find((candidate) => candidate.method === request.method);
+  if (!route) throw new HttpError(405, 'Method not allowed.');
+
+  if (request.method !== 'GET') {
+    // Writes only from the site's own pages (cookies are SameSite=Lax, this covers the rest of CSRF).
+    if (request.headers.get('origin') !== env.SITE_ORIGIN) throw new HttpError(403, 'Wrong origin.');
+    const { success } = await env.WRITE_LIMIT.limit({ key: clientIp(request) });
+    if (!success) throw new HttpError(429, 'Slow down a little. Try again in a minute.');
+  }
+
+  let user: Promise<User | null> | undefined;
+  const me = () => (user ??= currentUser(request, env));
+  const response = await route.handler({ request, env, url, me, params: route.params!.slice(1).map(decodeURIComponent) });
+  response.headers.set('cache-control', 'no-store');
+  return response;
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    try {
+      return await handle(request, env);
+    } catch (error) {
+      if (error instanceof HttpError) return json({ error: error.message }, { status: error.status, headers: { 'cache-control': 'no-store' } });
+      console.error(error);
+      return json({ error: 'Something broke on our side. Try again?' }, { status: 500 });
+    }
+  },
+} satisfies ExportedHandler<Env>;

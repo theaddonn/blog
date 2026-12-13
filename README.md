@@ -23,6 +23,7 @@ pnpm preview   # serve the build
 | `src/data/site.ts` | Name, handle, email and links. |
 | `src/lib/strata.ts`, `src/components/react/Stack.tsx` | The drawing on the home page. |
 | `src/styles/global.css` | Colours, type and shared styles. `DESIGN.md` explains the choices. |
+| `worker/` | The Cloudflare Worker behind comments, votes and sign-in. See `worker/README.md`. |
 
 ## Writing a post
 
@@ -61,9 +62,17 @@ Every page gets a 1200×630 image for link previews (Discord, X, iMessage and so
 
 ## Deploying
 
-`pnpm build` produces a plain static site. Two environment variables control where it expects to live:
+The site runs on Cloudflare at https://theaddonn.dev: the static build, plus a Worker for comments and sign-in (`wrangler.jsonc`, `worker/`).
 
-- `SITE_URL`: the full origin, for example `https://example.com`. Used for the RSS feed, the sitemap and canonical links.
+```sh
+GITHUB_TOKEN=$(gh auth token) pnpm run deploy
+```
+
+That builds the site, applies any new database migrations and deploys. `worker/README.md` has the secrets it needs and how to run comments locally.
+
+To host the static part somewhere else, two environment variables control where it expects to live:
+
+- `SITE_URL`: the full origin. Defaults to `https://theaddonn.dev`. Used for the RSS feed, the sitemap, canonical links and share cards.
 - `BASE_PATH`: the path the site is served under. Leave it unset for a domain root; set it to `/blog` for a GitHub Pages project site.
 
 Star counts and download numbers are fetched at build time (`src/lib/live.ts`). In dev, or when a fetch fails, the numbers in `src/data/` are used instead. Set `GITHUB_TOKEN` in CI, as GitHub only allows 60 requests an hour without one.
