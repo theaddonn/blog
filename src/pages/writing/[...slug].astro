@@ -61,7 +61,7 @@ const meta = [
       <a
         slot="above"
         href={href('/writing')}
-        class="group mb-6 inline-flex items-center gap-1.5 text-sm text-mute transition-colors hover:text-ink"
+        class="group -mt-2 mb-4 inline-flex items-center gap-1.5 py-2 text-sm text-mute transition-colors hover:text-ink"
       >
         <ArrowLeft size={14} className="transition-transform duration-200 group-hover:-translate-x-0.5" />
         writing
@@ -97,6 +97,23 @@ const meta = [
               />
             )
           }
+          {
+            // Below the width where the contents sit on the side, they fold up above the text instead.
+            toc.length > 2 && (
+              <details class="contents-fold mb-9 border-y border-line xl:hidden" data-contents-fold>
+                <summary>
+                  contents <span class="text-mute">· {toc.length} sections</span>
+                </summary>
+                <ol>
+                  {toc.map((heading) => (
+                    <li>
+                      <a href={`#${heading.slug}`}>{heading.text}</a>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            )
+          }
           <div class="prose">
             <Content />
           </div>
@@ -117,7 +134,7 @@ const meta = [
                 </a>
               )
             }
-            <a href={`${site.links.github}/blog/edit/main/${sourcePath}`} target="_blank" rel="noopener" class="link">
+            <a href={`${site.links.github}/blog/edit/main/${sourcePath}`} target="_blank" rel="noopener" class="link tap">
               fix a mistake on GitHub
             </a>
           </p>
@@ -172,6 +189,47 @@ const meta = [
     color: var(--ink);
     border-left-color: var(--ink);
   }
+
+  .contents-fold summary {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-height: 2.75rem;
+    font-size: var(--text-sm);
+    color: var(--ink);
+    cursor: pointer;
+    list-style: none;
+  }
+  .contents-fold summary::-webkit-details-marker { display: none; }
+  .contents-fold summary::after {
+    content: '';
+    width: 0.4rem;
+    height: 0.4rem;
+    margin-left: auto;
+    border-right: 1.5px solid var(--mute);
+    border-bottom: 1.5px solid var(--mute);
+    transform: translateY(-0.1rem) rotate(45deg);
+  }
+  .contents-fold[open] summary::after { transform: translateY(0.1rem) rotate(-135deg); }
+  .contents-fold ol { padding-bottom: 0.6rem; counter-reset: section; }
+  .contents-fold a {
+    display: flex;
+    gap: 0.75rem;
+    padding-block: 0.45rem;
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    color: var(--body);
+    transition: color var(--hover-duration);
+  }
+  .contents-fold a::before {
+    counter-increment: section;
+    content: counter(section, decimal-leading-zero);
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    line-height: 1.85;
+    color: var(--mute);
+  }
+  .contents-fold a:hover { color: var(--ink); }
 </style>
 
 <script>
@@ -227,7 +285,30 @@ const meta = [
 
   let stopFollowing: AbortController | undefined;
 
+  // The folded contents list closes once a section is picked, so it's out of the way when you come back up.
+  function closeContentsOnPick() {
+    const fold = document.querySelector<HTMLDetailsElement>('[data-contents-fold]');
+    fold?.addEventListener('click', (event) => {
+      if ((event.target as Element).closest('a')) fold.open = false;
+    });
+  }
+
+  // Code and tables wider than the column scroll sideways: mark them (a line on the cut edge says
+  // there's more), and make tables reachable and named for keyboards and screen readers.
+  function labelScrollingTables() {
+    document.querySelectorAll<HTMLElement>('.prose > pre, .prose > table').forEach((block) => {
+      block.toggleAttribute('data-overflows', block.scrollWidth > block.clientWidth + 1);
+    });
+    document.querySelectorAll<HTMLTableElement>('.prose > table[data-overflows]').forEach((table) => {
+      // Focusable so arrow keys can scroll it; no role change, so it's still read as a table.
+      table.tabIndex = 0;
+      table.setAttribute('aria-label', 'Table, scrolls sideways');
+    });
+  }
+
   document.addEventListener('astro:page-load', () => {
+    closeContentsOnPick();
+    labelScrollingTables();
     stopFollowing?.abort();
     stopFollowing = new AbortController();
     markImagesWhenLoaded();

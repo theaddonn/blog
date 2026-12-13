@@ -39,17 +39,17 @@ function subscribeToPageVisibility(onChange: () => void) {
 }
 
 /** Whether the element is in the viewport and its tab is the one in front. */
-export function useOnScreen(ref: RefObject<Element | null>): boolean {
+export function useOnScreen(ref: RefObject<Element | null>, { rootMargin = '0px', threshold = 0 } = {}): boolean {
   const [inViewport, setInViewport] = useState(true);
   const pageVisible = useSyncExternalStore(subscribeToPageVisibility, () => !document.hidden, () => true);
 
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
-    const observer = new IntersectionObserver(([entry]) => setInViewport(entry?.isIntersecting ?? true));
+    const observer = new IntersectionObserver(([entry]) => setInViewport(entry?.isIntersecting ?? true), { rootMargin, threshold });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [ref, rootMargin, threshold]);
 
   return inViewport && pageVisible;
 }

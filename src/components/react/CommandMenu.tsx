@@ -63,6 +63,16 @@ export default function CommandMenu({ indexUrl, homeUrl, rssUrl, email, links }:
   const rows = useMemo(() => toRows(groups), [groups]);
   const selected = rows.find((row) => row.id === selectedId) ?? rows[0];
 
+  // Phone keyboards cover the page without shrinking it, so the list is sized to what's left above one.
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!open || !viewport) return;
+    const update = () => document.documentElement.style.setProperty('--vvh', `${viewport.height}px`);
+    update();
+    viewport.addEventListener('resize', update);
+    return () => viewport.removeEventListener('resize', update);
+  }, [open]);
+
   // A new query or filter starts at the top.
   useEffect(() => {
     setSelectedId(rows[0]?.id ?? '');

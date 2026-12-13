@@ -11,14 +11,14 @@ const iconSize = { github: 21, x: 19, discord: 22 };
   {
     profiles.map((profile) => (
       <li>
-        <a href={profile.url} target="_blank" rel="me noopener" aria-label={profile.label} class="block transition-colors hover:text-ink">
+        <a href={profile.url} target="_blank" rel="me noopener" aria-label={profile.label} class="tap block transition-colors hover:text-ink">
           <BrandIcon name={profile.id} size={iconSize[profile.id]} />
         </a>
       </li>
     ))
   }
   <li>
-    <a href={`mailto:${site.email}`} aria-label="Email" class="block transition-colors hover:text-ink">
+    <a href={`mailto:${site.email}`} aria-label="Email" class="tap block transition-colors hover:text-ink">
       <AtSign size={21} strokeWidth={1.9} />
     </a>
   </li>

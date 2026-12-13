@@ -7,7 +7,7 @@ import { domains } from '@/data/domains';
 import { pages, site } from '@/data/site';
 import { getStats } from '@/lib/reach';
 import { getWriting, kindLabel, type Entry } from '@/lib/site';
-import type { Card } from './CardLayout';
+import { COLORS, type Card } from './CardLayout';
 
 export async function getCards(): Promise<Record<string, Card>> {
   const writing = await getWriting();
@@ -15,9 +15,9 @@ export async function getCards(): Promise<Record<string, Card>> {
 
   return {
     index: await homeCard(),
-    writing: { eyebrow: 'writing', title: pages.writing.title, subtitle: countByKind(writing).join(' · '), cover: 'site' },
-    about: { eyebrow: 'about', title: pages.about.title, subtitle: site.tagline, cover: 'site' },
-    404: { eyebrow: '404', title: pages.notFound.title, cover: 'site' },
+    writing: { eyebrow: 'writing', title: pages.writing.title, subtitle: countByKind(writing).join(' · '), stipple: { seed: 'writing', color: COLORS.accent } },
+    about: { eyebrow: 'about', title: pages.about.title, subtitle: site.tagline, stipple: { seed: 'about', color: COLORS.accent } },
+    404: { eyebrow: '404', title: pages.notFound.title, stipple: { seed: '404', color: COLORS.accent } },
     ...posts,
   };
 }
@@ -26,9 +26,9 @@ export async function getCards(): Promise<Record<string, Card>> {
  * Discord and X keep a card for days under its URL. Bump this when the cards' design changes, so
  * links shared after that get the new ones.
  */
-const CARD_VERSION = 2;
+const CARD_VERSION = 3;
 
-/** The image for a page, from its path without the base: "/writing/mcb-format/" → "/og/writing/mcb-format.png?v=2". */
+/** The image for a page, from its path without the base: "/writing/mcb-format/" → "/og/writing/mcb-format.png?v=3". */
 export function ogImagePath(pagePath: string): string {
   const key = pagePath.replace(/^\/+|\/+$/g, '') || 'index';
   return `/og/${key}.png?v=${CARD_VERSION}`;
@@ -40,7 +40,7 @@ async function homeCard(): Promise<Card> {
     eyebrow: site.tagline.split(' · ')[0]!,
     title: site.name,
     subtitle: stats.map(({ value, label, short }) => `${value} ${short ?? label}`).join(' · '),
-    cover: 'site',
+    stipple: { seed: 'index', color: COLORS.accent },
   };
 }
 
@@ -51,7 +51,7 @@ function postCard(entry: Entry): Card {
     title,
     area: domain,
     photo: hero && { path: filePath(hero.image), position: hero.position },
-    cover: { post: entry.id, area: domain },
+    stipple: { seed: entry.id, color: domains[domain].color },
   };
 }
 

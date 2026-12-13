@@ -4,14 +4,15 @@ import { countOf } from './plural';
 export function Footer({ resultCount }: { resultCount?: number }) {
   return (
     <div className="cmd-footer">
-      <span>
+      {/* Keys are no use on a touch screen. */}
+      <span className="cmd-keys">
         <kbd>↑</kbd>
         <kbd>↓</kbd> move
       </span>
-      <span>
+      <span className="cmd-keys">
         <kbd>↵</kbd> open
       </span>
-      <span className="max-sm:hidden">
+      <span className="cmd-keys max-sm:hidden">
         <kbd>tab</kbd> filter
       </span>
       <span className="ml-auto">{resultCount !== undefined && countOf(resultCount, 'result')}</span>

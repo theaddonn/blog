@@ -1,0 +1,21 @@
+---
+/**
+ * The dotted placeholder (src/lib/stipple.ts) in the area's colour (`--fill`), for a post without a
+ * picture. `width` and `height` set the frame in SVG units: a wider frame for a wider picture keeps
+ * the dots small.
+ */
+import { stippleDots } from '@/lib/stipple';
+
+interface Props {
+  seed: string;
+  width?: number;
+  height?: number;
+  class?: string;
+}
+const { seed, width = 160, height = 100, class: className } = Astro.props;
+const dots = stippleDots(seed, width, height);
+---
+
+<svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true" class:list={['stipple', className]}>
+  {dots.map((dot) => <circle cx={dot.x} cy={dot.y} r={dot.r} />)}
+</svg>

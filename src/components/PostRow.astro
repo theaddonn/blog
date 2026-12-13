@@ -8,7 +8,7 @@ const { entry } = Astro.props;
 const { data } = entry;
 ---
 
-<div data-domain={data.domain} class="listing-group">
+<div data-domain={data.domain} class="listing-group post-group">
   <p class="listing-area">
     <time datetime={isoDate(data.date)} class="mono">{isoDate(data.date)}</time>
   </p>
@@ -16,6 +16,7 @@ const { data } = entry;
     <span class="listing-title">{data.title}</span>
     <span class="listing-text">{data.description}</span>
     <span class="listing-meta">
+      <time datetime={isoDate(data.date)} class="listing-date">{isoDate(data.date)}</time>
       <span>{kindLabel[data.kind].toLowerCase()}</span>
       <span class="listing-stars">{readingMinutes(entry.body)} min</span>
     </span>

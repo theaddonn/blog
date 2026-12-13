@@ -102,23 +102,23 @@ const RADIUS_RANGE = 0.0044;
 const LOOSE_DOTS_PER_SLAB = 16;
 
 /**
- * All dots of a pile of `slabCount` slabs, top slab first. The same count and
- * seed always give the same dots; the home page uses the default seed.
+ * All dots of a pile of `slabCount` slabs, top slab first. The same count
+ * always gives the same dots.
  *
  * Don't reorder the rand() calls in here: every dot after the change would
  * move, which redraws the whole picture.
  */
-export function generateStack(slabCount: number, seed = SEED): Dot[] {
-  const rand = seededRandom(seed);
+export function generateStack(slabCount: number): Dot[] {
+  const rand = seededRandom(SEED);
   const dots: Dot[] = [];
   for (let layer = 0; layer < slabCount; layer++) {
-    dots.push(...faceDots(layer, rand, seed), ...looseDots(layer, rand));
+    dots.push(...faceDots(layer, rand), ...looseDots(layer, rand));
   }
   return dots;
 }
 
 /** Dots scattered over the visible faces of one slab, thinned out where the light is low. */
-function faceDots(layer: number, rand: () => number, seed: number): Dot[] {
+function faceDots(layer: number, rand: () => number): Dot[] {
   const centerY = slabCenterY(layer);
   const boxHeight = 2 * GEO.halfHeight + GEO.thickness;
   const candidates = DENSITY * (2 * GEO.halfWidth * boxHeight);
@@ -132,7 +132,7 @@ function faceDots(layer: number, rand: () => number, seed: number): Dot[] {
     if (!face || (face === 'top' && layer > 0)) continue;
 
     // Grainier patches keep a few more dots, so the surface looks mottled.
-    const grain = grainAt(x, y, layer, seed);
+    const grain = grainAt(x, y, layer);
     if (rand() > LIGHT[face] * (0.8 + grain * 0.36)) continue;
 
     const tone = toneFor(face, grain, rand);
@@ -153,8 +153,8 @@ function faceDots(layer: number, rand: () => number, seed: number): Dot[] {
  * Soft patches plus a finer speckle, in [0, 1). Each slab is shifted along
  * the noise so no two slabs share a pattern.
  */
-function grainAt(x: number, y: number, layer: number, seed: number): number {
-  return valueNoise(x * 13 + layer * 7, y * 13, seed) * 0.65 + valueNoise(x * 41, y * 41, seed + 3) * 0.35;
+function grainAt(x: number, y: number, layer: number): number {
+  return valueNoise(x * 13 + layer * 7, y * 13, SEED) * 0.65 + valueNoise(x * 41, y * 41, SEED + 3) * 0.35;
 }
 
 function toneFor(face: Face, grain: number, rand: () => number): Tone {
