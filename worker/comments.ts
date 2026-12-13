@@ -71,6 +71,19 @@ async function postVotes(env: Env, post: string, voter: string, admin: boolean) 
   return { score: up - down, mine: mine?.value ?? 0, ...(admin ? { up, down } : {}) };
 }
 
+/** Every post's score and comment count, for the writing index. The same for everyone, so no voter needed. */
+export async function postStats(env: Env) {
+  const [scores, counts] = await env.DB.batch<{ post: string; n: number }>([
+    env.DB.prepare('SELECT post, SUM(value) AS n FROM post_votes GROUP BY post'),
+    env.DB.prepare("SELECT post, COUNT(*) AS n FROM comments WHERE status = 'visible' GROUP BY post"),
+  ]);
+  const posts: Record<string, { score: number; comments: number }> = {};
+  const entry = (post: string) => (posts[post] ??= { score: 0, comments: 0 });
+  for (const row of scores.results) entry(row.post).score = row.n;
+  for (const row of counts.results) entry(row.post).comments = row.n;
+  return json({ posts });
+}
+
 /** Everything a post's page shows: its thumbs and its comments, as the person asking may see them. */
 export async function getPost(request: Request, env: Env, post: string, me: User | null) {
   await checkPost(env, post);

@@ -560,6 +560,102 @@
     }
   }
 
+  /* The writing index: one post per row, its picture on the right, like a feed. */
+  .writing-item { border-top: 1px solid var(--line); }
+  .writing-link {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6rem;
+    grid-template-rows: auto auto auto 1fr;
+    align-items: start;
+    column-gap: 1.25rem;
+    padding-block: 1.35rem;
+  }
+  /* On a phone the meta line runs the full width, over the picture; next to it there's no room. */
+  .writing-meta { grid-column: 1 / -1; }
+  .writing-title, .writing-text, .writing-stats { grid-column: 1; }
+  .writing-thumb { grid-column: 2; grid-row: 2 / span 3; margin-top: 0.4rem; }
+  .writing-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: var(--text-xs);
+    color: var(--mute);
+  }
+  .writing-swatch {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: var(--radius-pill);
+    background: var(--fill);
+  }
+  .writing-title {
+    margin-top: 0.4rem;
+    font-size: var(--text-base);
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.3;
+    color: var(--ink);
+    text-wrap: pretty;
+    text-decoration: underline var(--underline-thickness) transparent;
+    text-underline-offset: var(--underline-offset);
+    transition: text-decoration-color var(--hover-duration);
+  }
+  .writing-link:hover .writing-title { text-decoration-color: var(--accent); }
+  .writing-text {
+    margin-top: 0.35rem;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: var(--body);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .writing-stats {
+    display: flex;
+    align-items: center;
+    gap: 1.1rem;
+    margin-top: 0.65rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    color: var(--mute);
+  }
+  .writing-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-variant-numeric: tabular-nums;
+  }
+  .writing-count[hidden] { display: none; }
+  .writing-thumb {
+    aspect-ratio: 1;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-box);
+    background: var(--accent-soft);
+  }
+  .stipple { fill: var(--fill); }
+  @media (width >= 48rem) {
+    .writing-link { grid-template-columns: minmax(0, 1fr) 11rem; column-gap: 2.5rem; padding-block: 1.6rem; }
+    .writing-meta { grid-column: 1; }
+    .writing-thumb { grid-row: 1 / span 4; aspect-ratio: 16 / 10; margin-top: 0.2rem; }
+    .writing-title { font-size: var(--text-lg); }
+  }
+
+  /* Text toggles, like new / top on the writing index. Ink when on, otherwise quiet. */
+  .sort-btn {
+    color: var(--mute);
+    cursor: pointer;
+    transition: color var(--hover-duration);
+  }
+  .sort-btn:hover { color: var(--ink); }
+  .sort-btn[aria-pressed='true'] {
+    color: var(--ink);
+    text-decoration: underline var(--underline-thickness) var(--accent);
+    text-underline-offset: var(--underline-offset);
+  }
+
   /* Marks an area for a moment after it is picked on the drawing. */
   .listing-group[data-flash] { animation: flash 1.6s var(--ease-out); }
   @keyframes flash {
