@@ -111,7 +111,13 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
   ] as (Action | false | null | undefined)[]).filter((action): action is Action => !!action);
 
   const choose = (action: Action) => (action.confirm ? setAsking(action) : void action.run());
-  const voteBlocked = !me ? 'Sign in to vote' : me.banned ? "You can't vote" : comment.own ? "That's yours" : comment.status !== 'visible' ? 'Not open for votes yet' : undefined;
+  const voteBlocked = !me
+    ? 'Sign in to vote'
+    : me.banned
+      ? "You can't vote"
+      : comment.own || comment.status === 'visible'
+        ? undefined
+        : 'Not open for votes yet';
 
   return (
     <li id={`comment-${comment.id}`} className="comment">
