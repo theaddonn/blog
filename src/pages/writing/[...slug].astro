@@ -77,7 +77,7 @@ const meta = [
           </>
         ))}
       </p>
-      <div slot="below" class="mt-6 max-w-[41rem] border-y border-line">
+      <div slot="below" class="mt-6 max-w-[var(--reading-width)] border-y border-line">
         <PostBar post={entry.id} client:load />
       </div>
     </PageHeader>
@@ -85,7 +85,7 @@ const meta = [
     {data.hero && <PostHero hero={data.hero} />}
 
     <div class="container-page mt-10">
-      <div class="grid gap-x-14 lg:grid-cols-[minmax(0,41rem)_1fr]">
+      <div class="grid gap-x-12 xl:grid-cols-[minmax(0,var(--reading-width))_1fr]">
         <div class="min-w-0">
           {
             extended && (
@@ -125,7 +125,7 @@ const meta = [
           <Comments post={entry.id} client:visible />
         </div>
 
-        <aside class="hidden lg:block">
+        <aside class="hidden xl:block">
           {
             toc.length > 1 && (
               <nav class="sticky top-20 max-h-[calc(100dvh-7rem)] overflow-y-auto pb-4" aria-label="On this page">
@@ -146,7 +146,7 @@ const meta = [
     </div>
 
     <footer class="container-page mt-14">
-      <div class="max-w-[41rem]">
+      <div class="max-w-[var(--reading-width)]">
         <nav class="grid gap-4 border-t border-line pt-8 sm:grid-cols-2" aria-label="More writing">
           {older && <PostCard label="older" entry={older} />}
           {newer && <PostCard label="newer" entry={newer} class="sm:col-start-2" />}

@@ -27,6 +27,9 @@
   --accent-ink: var(--accent);
   --accent-soft: var(--sunken);
 
+  /* How wide reading text runs: about a GitHub README's width. Posts, their figures and comments. */
+  --reading-width: 56rem;
+
   /* Corners, so the same kind of thing gets the same one everywhere. */
   --radius-box: 10px; /* cards, figures, code blocks, images */
   --radius-key: 4px; /* keys and inline code */
@@ -206,7 +209,7 @@
 @layer components {
   .container-page {
     width: 100%;
-    max-width: 66rem;
+    max-width: 78rem;
     margin-inline: auto;
     padding-inline: clamp(1.1rem, 4vw, 2rem);
   }
@@ -635,9 +638,10 @@
    elements from Markdown and have to beat Tailwind's preflight. */
 
 .prose {
-  max-width: 41rem;
-  font-size: var(--text-lg);
-  line-height: var(--text-lg--line-height);
+  max-width: var(--reading-width);
+  /* GitHub's size: wide lines read better a touch smaller. */
+  font-size: var(--text-base);
+  line-height: 1.7;
   color: var(--body);
   overflow-wrap: break-word;
 }

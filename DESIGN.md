@@ -15,7 +15,8 @@ The drawing is a pile of slabs made of dots, one slab per area of work, pale gol
 - **The drawing has no name on the page.** Do not caption it or call it "the stack".
 - **Copy is casual and short**, the way the posts are written. No slogans, no three-part lists for rhythm, no punchlines after a colon. If a sentence sounds like an advert, cut it.
 - **The header is opaque.** No translucency or blur: coloured dots scrolling underneath showed through as soft blobs, most visibly for a few frames during a page change.
-- **Nothing edge to edge.** Content sits in a centred column (`.container-page`, 66rem). No full-bleed colour bands.
+- **Nothing edge to edge.** Content sits in a centred column (`.container-page`, 78rem). No full-bleed colour bands.
+- **Posts read at README width.** Post text, figures, the hero and comments run to `--reading-width` (56rem, about a GitHub README) at 16px. The contents list sits beside them from 80rem screens up.
 - **No giant type.** The largest text on the site is the name on the home page at about 2.9rem.
 - **One typeface for text**, Hanken Grotesk, and IBM Plex Mono for data only (dates, languages, star counts, repository names, code). No serif.
 - **Colour means an area.** The nine area colours appear as small dots next to an area's name and in the drawing. They are not used for decoration. Links and the current nav item use the single accent (violet).
@@ -62,8 +63,8 @@ One scale, defined in the `@theme` block of `src/styles/global.css`. It override
 | `2xs` | 0.75rem | Data in mono: dates, languages, star counts, keys |
 | `xs` | 0.8125rem | Labels and meta: captions, counts, group headings |
 | `sm` | 0.875rem | Secondary text: navigation, footer, chips, small links, listing text |
-| `base` | 1rem | Interface text: row titles, menus |
-| `lg` | 1.0625rem | Reading text: posts, the home intro, page descriptions |
+| `base` | 1rem | Interface text and post text: row titles, menus, posts and comments |
+| `lg` | 1.0625rem | Ledes: the home intro, page descriptions |
 | `xl` | 1.25rem | Small headings: h3 in posts |
 | `2xl` | 1.5rem | Section headings: Work, Writing, h2 in posts, stat numbers |
 | `3xl` | 2.25rem | Page titles |

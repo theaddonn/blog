@@ -11,10 +11,10 @@ const { title } = Astro.props;
 
 <header class="container-page pt-10 sm:pt-14">
   <slot name="above" />
-  <h1 class="max-w-[46rem] text-3xl tracking-tighter">{title}</h1>
+  <h1 class="max-w-[var(--reading-width)] text-3xl tracking-tighter">{title}</h1>
   {
     Astro.slots.has('default') && (
-      <p class="mt-4 max-w-[41rem] text-lg text-body">
+      <p class="mt-4 max-w-[var(--reading-width)] text-lg text-body">
         <slot />
       </p>
     )
