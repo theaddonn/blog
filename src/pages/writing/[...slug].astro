@@ -5,6 +5,7 @@ import Base from '@/layouts/Base.astro';
 import PostCard from '@/components/PostCard.astro';
 import PageHeader from '@/components/PageHeader.astro';
 import PostHero from '@/components/PostHero.astro';
+import ScrollingTable from '@/components/ScrollingTable.astro';
 import PostBar from '@/components/react/discussion/PostBar';
 import Comments from '@/components/react/discussion/Comments';
 import { site } from '@/data/site';
@@ -46,7 +47,7 @@ const { Content, headings } = await render(entry);
 const toc = headings.filter((heading) => heading.depth === 2);
 const sourcePath = entry.filePath ?? `src/content/writing/${entry.id}`;
 const meta = [
-  domains[data.domain].name.toLowerCase(),
+  domains[data.domain].short.toLowerCase(),
   kindLabel[data.kind].toLowerCase(),
   isoDate(data.date),
   data.updated ? `updated ${isoDate(data.updated)}` : undefined,
@@ -84,7 +85,7 @@ const meta = [
 
     <PostHero entry={entry} />
 
-    <div class="container-page mt-10">
+    <div class="container-page mt-8 sm:mt-10">
       <div class="grid gap-x-12 xl:grid-cols-[minmax(0,var(--reading-width))_1fr]">
         <div class="min-w-0">
           {
@@ -115,7 +116,7 @@ const meta = [
             )
           }
           <div class="prose">
-            <Content />
+            <Content components={{ table: ScrollingTable }} />
           </div>
           {
             extensions.map((extension) => (
@@ -129,13 +130,13 @@ const meta = [
           <p class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
             {
               data.source && (
-                <a href={data.source.url} target="_blank" rel="noopener" class="link">
-                  first posted as a {data.source.label}
+                <a href={data.source.url} target="_blank" rel="noopener" class="link tap">
+                  first posted as a {data.source.label.toLowerCase()}
                 </a>
               )
             }
             <a href={`${site.links.github}/blog/edit/main/${sourcePath}`} target="_blank" rel="noopener" class="link tap">
-              fix a mistake on GitHub
+              fix a mistake on github
             </a>
           </p>
 
@@ -296,13 +297,14 @@ const meta = [
   // Code and tables wider than the column scroll sideways: mark them (a line on the cut edge says
   // there's more), and make tables reachable and named for keyboards and screen readers.
   function labelScrollingTables() {
-    document.querySelectorAll<HTMLElement>('.prose > pre, .prose > table').forEach((block) => {
+    document.querySelectorAll<HTMLElement>('.prose > pre, .prose > .table-scroll').forEach((block) => {
       block.toggleAttribute('data-overflows', block.scrollWidth > block.clientWidth + 1);
     });
-    document.querySelectorAll<HTMLTableElement>('.prose > table[data-overflows]').forEach((table) => {
-      // Focusable so arrow keys can scroll it; no role change, so it's still read as a table.
-      table.tabIndex = 0;
-      table.setAttribute('aria-label', 'Table, scrolls sideways');
+    document.querySelectorAll<HTMLElement>('.prose > .table-scroll[data-overflows]').forEach((wrapper) => {
+      // Focusable so arrow keys can scroll it; the table inside keeps its own semantics.
+      wrapper.tabIndex = 0;
+      wrapper.setAttribute('role', 'region');
+      wrapper.setAttribute('aria-label', 'Table, scrolls sideways');
     });
   }
 

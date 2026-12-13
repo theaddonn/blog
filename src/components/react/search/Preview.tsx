@@ -157,7 +157,7 @@ function AreaEyebrow({ domain }: { domain: DomainId }) {
   return (
     <Eyebrow domain={domain}>
       <span className="swatch" />
-      {domains[domain].short}
+      {domains[domain].short.toLowerCase()}
     </Eyebrow>
   );
 }

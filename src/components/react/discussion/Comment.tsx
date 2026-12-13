@@ -4,7 +4,7 @@
  * touch screens, where a thumb resting there while scrolling would fold it by accident).
  */
 
-import { useState } from 'react';
+import { useState, useSyncExternalStore } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { MessageSquare, MoreHorizontal } from 'lucide-react';
 import { api, ApiError, load, update, type CommentData, type Me } from './api';
@@ -23,6 +23,16 @@ export interface Thread {
 
 /** Past this many levels, replies open on their own instead of squeezing to the right. */
 const MAX_DEPTH = 5;
+/** On a phone each level costs a bigger share of the width, so threads open on their own sooner. */
+const MAX_DEPTH_NARROW = 3;
+const narrowQuery = '(width < 40rem)';
+const subscribeNarrow = (onChange: () => void) => {
+  const query = matchMedia(narrowQuery);
+  query.addEventListener('change', onChange);
+  return () => query.removeEventListener('change', onChange);
+};
+const useMaxDepth = () =>
+  useSyncExternalStore(subscribeNarrow, () => (matchMedia(narrowQuery).matches ? MAX_DEPTH_NARROW : MAX_DEPTH), () => MAX_DEPTH);
 
 function ago(time: number) {
   const minutes = (Date.now() - time) / 60000;
@@ -47,6 +57,7 @@ interface Action {
 }
 
 export function Comment({ comment, thread, depth }: { comment: CommentData; thread: Thread; depth: number }) {
+  const maxDepth = useMaxDepth();
   const [collapsed, setCollapsed] = useState(false);
   const [mode, setMode] = useState<'reading' | 'replying' | 'editing'>('reading');
   const [asking, setAsking] = useState<Action | null>(null);
@@ -226,9 +237,9 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
             )}
 
             {children.length > 0 &&
-              (depth + 1 >= MAX_DEPTH ? (
-                <button type="button" className="mt-2 text-sm text-accent hover:underline" onClick={() => thread.focus(comment.id)}>
-                  Continue this thread ({replies(countReplies(thread, comment.id))}) →
+              (depth + 1 >= maxDepth ? (
+                <button type="button" className="tap mt-2 text-sm text-accent hover:underline" onClick={() => thread.focus(comment.id)}>
+                  continue this thread ({replies(countReplies(thread, comment.id))}) →
                 </button>
               ) : (
                 <ul className="mt-4 grid gap-5">

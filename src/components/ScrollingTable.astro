@@ -1,0 +1,11 @@
+---
+/**
+ * Tables in posts (passed to the post's MDX as `table`). The wrapper scrolls sideways when the table
+ * is wider than the column, so the table itself keeps its full width and its table semantics.
+ */
+import type { HTMLAttributes } from 'astro/types';
+
+type Props = HTMLAttributes<'table'>;
+---
+
+<div class="table-scroll"><table {...Astro.props}><slot /></table></div>

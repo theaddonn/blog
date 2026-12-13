@@ -124,7 +124,7 @@ field type tag. The schema alone decides what each slot is.
 
 | JSON type      | Encoding                              | Evidence |
 |----------------|---------------------------------------|----------|
-| number / float | `f32` little endian (IEEE-754)        | `field_of_view: 66` becomes `00 00 84 42`; `distance_constraint_min: 0.25` becomes `00 00 80 3e` |
+| number / float | `f32` little endian (IEEE‑754)        | `field_of_view: 66` becomes `00 00 84 42`; `distance_constraint_min: 0.25` becomes `00 00 80 3e` |
 | integer        | `i32` little endian, signed           | `num_to_select: -1` becomes `ff ff ff ff`; `quantity.min: 14` becomes `0e 00 00 00` |
 | bool           | one byte, `00` or `01`                | `stretch_to_lifetime: true` becomes `01` (Inferred, strongly indicated) |
 | string / enum  | length prefixed string, see above     | `facing_camera_mode: "lookat_xyz"`, `item: "minecraft:porkchop"` |

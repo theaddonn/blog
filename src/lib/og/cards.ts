@@ -26,7 +26,7 @@ export async function getCards(): Promise<Record<string, Card>> {
  * Discord and X keep a card for days under its URL. Bump this when the cards' design changes, so
  * links shared after that get the new ones.
  */
-const CARD_VERSION = 3;
+const CARD_VERSION = 4;
 
 /** The image for a page, from its path without the base: "/writing/mcb-format/" → "/og/writing/mcb-format.png?v=3". */
 export function ogImagePath(pagePath: string): string {

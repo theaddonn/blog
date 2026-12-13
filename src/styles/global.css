@@ -563,7 +563,7 @@
   }
 
   @media (width >= 48rem) {
-    .listing-group { grid-template-columns: 10.5rem minmax(0, 1fr); }
+    .listing-group { grid-template-columns: 10.5rem minmax(0, 1fr); column-gap: 1.5rem; }
     .listing-row {
       grid-template-columns: 9.5rem minmax(0, 1fr) auto;
       align-items: baseline;
@@ -593,7 +593,9 @@
   .writing-link {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 6rem;
-    grid-template-rows: auto auto auto 1fr;
+    /* meta, title, summary, spare room, data line: when the picture is taller than the title and
+       summary, the spare row takes the difference, not the gap under the title. */
+    grid-template-rows: auto auto auto 1fr auto;
     align-items: start;
     column-gap: 1.25rem;
     padding-block: 1.35rem;
@@ -601,9 +603,9 @@
   /* On a phone the meta line runs the full width, over the picture; next to it there's no room. */
   .writing-meta { grid-column: 1 / -1; }
   .writing-title, .writing-text { grid-column: 1; }
-  .writing-thumb { grid-column: 2; grid-row: 2 / span 2; margin-top: 0.4rem; }
+  .writing-thumb { grid-column: 2; grid-row: 2 / span 3; margin-top: 0.4rem; }
   /* The data line runs under the picture too, and breaks between items, never inside one. */
-  .writing-stats { grid-column: 1 / -1; flex-wrap: wrap; row-gap: 0.25rem; }
+  .writing-stats { grid-column: 1 / -1; grid-row: 5; flex-wrap: wrap; row-gap: 0.25rem; }
   .writing-stats > * { white-space: nowrap; }
   .writing-meta {
     display: flex;
@@ -663,8 +665,8 @@
   @media (width >= 48rem) {
     .writing-link { grid-template-columns: minmax(0, 1fr) 11rem; column-gap: 2.5rem; padding-block: 1.6rem; }
     .writing-meta { grid-column: 1; }
-    .writing-stats { grid-column: 1; }
-    .writing-thumb { grid-row: 1 / span 4; aspect-ratio: 16 / 10; margin-top: 0.2rem; }
+    .writing-stats { grid-column: 1; grid-row: 4; }
+    .writing-thumb { grid-row: 1 / -1; aspect-ratio: 16 / 10; margin-top: 0.2rem; }
     .writing-title { font-size: var(--text-lg); }
   }
 
@@ -814,6 +816,8 @@
 .prose :is(h2, h3, h4) + * { margin-top: 0.7em; }
 
 /* The "#" link the post page adds to each heading, shown on hover. */
+.toc-link, [data-contents-fold] a { text-wrap: pretty; }
+
 .prose .heading-anchor {
   margin-left: 0.4em;
   font-family: var(--font-mono);
@@ -830,18 +834,21 @@
 @media (hover: none) {
   .prose .heading-anchor {
     opacity: 0.45;
-    padding: 0.5em 0.5em;
-    margin: -0.5em -0.5em -0.5em -0.1em;
+    /* Inline, so the vertical padding grows the target without moving any lines. */
+    padding: 0.85em 0.6em;
+    margin: 0 -0.6em 0 -0.2em;
   }
 }
 
 /* Text */
-.prose a:not(.heading-anchor) {
+/* Links inside sentences, in posts and elsewhere (`.text-link`). Links that are part of the page's
+   furniture (footer, post footer) use the quieter `.link`. */
+:is(.prose a:not(.heading-anchor), .text-link) {
   color: var(--ink);
   text-decoration: underline var(--underline-thickness) var(--accent);
   text-underline-offset: var(--underline-offset);
 }
-.prose a:not(.heading-anchor):hover { color: var(--accent); }
+:is(.prose a:not(.heading-anchor), .text-link):hover { color: var(--accent); }
 
 .prose strong { color: var(--ink); font-weight: 650; }
 
@@ -933,6 +940,11 @@
   color: var(--mute);
 }
 
+/* Bytes with no fixed value in a byte layout figure. On the dark page the darker series colours are
+   lifted, or a 2px outline in indigo barely shows against the background. */
+.byte-outline { box-shadow: inset 0 0 0 2px var(--series); }
+[data-theme='dark'] .byte-outline { box-shadow: inset 0 0 0 2px oklch(from var(--series) max(l, 0.68) c h); }
+
 /* Tables */
 .prose table {
   width: 100%;
@@ -940,10 +952,12 @@
   font-size: var(--text-sm);
   line-height: var(--text-sm--line-height);
 }
-.prose > table { display: block; overflow-x: auto; }
-.prose > table:focus-visible { outline-offset: 2px; }
+.prose > .table-scroll { overflow-x: auto; }
+.prose > .table-scroll:focus-visible { outline-offset: 2px; }
 /* A wide block cut off by the column gets a line on its right edge, so it reads as "scrolls", not as broken. */
-.prose > :is(pre, table)[data-overflows] { box-shadow: inset -1px 0 0 var(--line-strong); }
+:is(.prose > pre, .prose > .table-scroll, .comment-body pre, .comment-table)[data-overflows] {
+  box-shadow: inset -1px 0 0 var(--line-strong);
+}
 .prose :is(th, td) {
   padding: 0.55em 0.9em;
   border-bottom: 1px solid var(--line);
@@ -958,6 +972,8 @@
   color: var(--ink);
 }
 .prose td { vertical-align: top; }
+/* The label column stays on one line; other cells wrap between words, never inside a code value. */
+.prose td:first-child { white-space: nowrap; }
 /* Tables are mostly identifiers, so code in them is the size of other data. */
 .prose table code {
   font-size: var(--text-2xs);

@@ -4,9 +4,9 @@ export const site = {
   /** The name the work goes out under; also the name of this site. */
   handle: 'theaddonn',
   /** The line under the name on the home page and its share card. */
-  tagline: 'software engineer · compilers, networking, security',
+  tagline: 'software engineer · mostly rust and typescript',
   /** The short intro on the home page; the share card uses its first two sentences. */
-  intro: 'Mostly Rust and TypeScript. Compilers, networking, security research, OS, embedded and game mods. I maintain community docs and write things up so I don’t forget them.',
+  intro: 'Compilers, networking, security research, OS, embedded and game mods. I maintain community docs and write things up so I don’t forget them.',
   description: 'Lucy (theaddonn) is a software engineer. Projects & write-ups: networking, compilers, security & reverse engineering, graphics and more.',
   email: 'contact@theaddonn.dev',
   links: {

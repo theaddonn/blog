@@ -50,8 +50,14 @@ export function Markdown({ source, fold = true }: { source: string; fold?: boole
 
   useLayoutEffect(() => {
     const element = body.current;
-    if (!fold || !element) return;
-    const measure = () => setTall(element.scrollHeight > FOLD_AT + 80);
+    if (!element) return;
+    const measure = () => {
+      if (fold) setTall(element.scrollHeight > FOLD_AT + 80);
+      // Code and tables cut off by the column get a line on their right edge, like in posts.
+      element.querySelectorAll<HTMLElement>('pre, .comment-table').forEach((block) => {
+        block.toggleAttribute('data-overflows', block.scrollWidth > block.clientWidth + 1);
+      });
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(element);
@@ -67,8 +73,8 @@ export function Markdown({ source, fold = true }: { source: string; fold?: boole
         </ReactMarkdown>
       </div>
       {tall && (
-        <button type="button" className="tap mt-1 text-sm font-semibold text-ink hover:underline" onClick={() => setOpen(!open)} aria-expanded={open}>
-          {open ? 'Show less' : 'Read more'}
+        <button type="button" className="tap mt-1 text-sm text-accent hover:underline" onClick={() => setOpen(!open)} aria-expanded={open}>
+          {open ? 'show less' : 'read more'}
         </button>
       )}
     </>

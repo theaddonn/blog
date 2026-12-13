@@ -9,7 +9,7 @@ interface Props {
 
 export function ScopeTabs({ scope, onChange, counts }: Props) {
   return (
-    <div className="flex items-center gap-1.5 overflow-x-auto border-b border-line px-3.5 pb-2.5" role="tablist" aria-label="Filter">
+    <div className="cmd-scopes flex items-center gap-1.5 overflow-x-auto border-b border-line px-3.5 pb-2.5" role="tablist" aria-label="Filter">
       {SCOPES.map((id) => (
         <button
           key={id}
@@ -17,6 +17,7 @@ export function ScopeTabs({ scope, onChange, counts }: Props) {
           role="tab"
           aria-selected={scope === id}
           className="cmd-scope"
+          data-empty={counts?.[id] === 0 || undefined}
           onClick={() => onChange(id)}
           // Keeps focus in the search box, so typing carries on after a click.
           onMouseDown={(e) => e.preventDefault()}

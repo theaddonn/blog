@@ -14,7 +14,7 @@ const { title } = Astro.props;
   <h1 class="max-w-[var(--reading-width)] text-3xl tracking-tighter">{title}</h1>
   {
     Astro.slots.has('default') && (
-      <p class="mt-4 max-w-[var(--reading-width)] text-lg text-body">
+      <p class="mt-4 max-w-[var(--reading-width)] text-base text-body sm:text-lg">
         <slot />
       </p>
     )
