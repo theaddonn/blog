@@ -1,14 +1,14 @@
 /**
- * Renders a share card to PNG: satori lays out the card as SVG, sharp turns it into pixels and, on
- * cards without a photo, adds the stack drawing. Runs at build time (and on request in dev).
+ * Renders a share card to PNG: sharp crops the hero (or draws the cover), satori lays out the card
+ * as SVG around it, and sharp turns that into pixels. Runs at build time (and on request in dev).
  */
 
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import satori from 'satori';
 import sharp from 'sharp';
-import { CARD, CardLayout, PHOTO, STACK, type Card } from './CardLayout';
-import { stackSvg } from './stack';
+import { coverBackground, coverSvg } from '@/lib/cover';
+import { CARD, CardLayout, PHOTO, type Card } from './CardLayout';
 
 // satori reads woff or ttf, not the variable woff2 the site loads, hence the static font files.
 const FONTS = [
@@ -37,11 +37,16 @@ function loadAssets() {
 
 export async function renderCard(card: Card): Promise<Buffer> {
   const { fonts, avatar } = await loadAssets();
-  const photo = card.photo && (await cropPhoto(card.photo));
+  const photo = card.photo ? await cropPhoto(card.photo) : await drawCover(card.cover);
   const svg = await satori(<CardLayout card={card} avatar={avatar} photo={photo} />, { ...CARD, fonts });
-  const image = sharp(Buffer.from(svg));
-  if (!photo) image.composite([{ input: Buffer.from(stackSvg(STACK.size, card.area)), left: STACK.left, top: STACK.top }]);
-  return image.png().toBuffer();
+  return sharp(Buffer.from(svg)).png().toBuffer();
+}
+
+/** The cover, drawn to the photo frame on its tint. */
+async function drawCover(subject: Card['cover']): Promise<string> {
+  const svg = coverSvg(subject, { ...PHOTO, background: coverBackground(subject) });
+  const png = await sharp(Buffer.from(svg)).png().toBuffer();
+  return `data:image/png;base64,${png.toString('base64')}`;
 }
 
 /** The hero cut to the photo frame, like CSS object-fit: cover with its object-position (percentages only). */

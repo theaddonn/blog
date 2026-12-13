@@ -1,18 +1,19 @@
 /**
- * The share card's layout, done by satori (flexbox only, inline styles). The stack drawing is added
- * afterwards by `render.tsx`, at the place `stackPlace` gives.
+ * The share card's layout, done by satori (flexbox only, inline styles).
  *
  * Built for how cards are actually seen: about 400px wide in Discord, and on X with nothing but the
  * image (X shows no title, only the domain over the bottom left corner). So the title is on the
  * card, and little else; the description already shows as text wherever there's room for it.
  *
- * A post with a hero gets the title on the left and the picture on the right. Everything else gets
- * the title next to the stack drawing. Light, like the site by default: it keeps its edge against Discord's
- * and X's dark backgrounds, where a dark card melts into the page.
+ * Every card is the same: the title on the left and a picture on the right, framed like a figure.
+ * The picture is a post's hero, or else its generated cover (src/lib/cover.ts); pages that aren't
+ * posts get the site's cover, the whole pile from the home page. Light, like the site by default:
+ * it keeps its edge against Discord's and X's dark backgrounds, where a dark card melts into the page.
  */
 
 import { domains, type DomainId } from '@/data/domains';
 import { site } from '@/data/site';
+import type { CoverSubject } from '@/lib/cover';
 import { tones } from '@/lib/strata';
 
 export interface Card {
@@ -25,21 +26,17 @@ export interface Card {
   area?: DomainId;
   /** The post's hero picture on disk, and which part to keep when cropping (CSS object-position). */
   photo?: { path: string; position: string };
+  /** What to draw instead when there's no photo. */
+  cover: CoverSubject;
 }
 
 export const CARD = { width: 1200, height: 630 } as const;
 
 /**
- * Where the photo goes on a photo card; render.tsx crops the picture to exactly this. Nearly square,
- * so screenshots of any shape keep their subject.
+ * Where the picture goes; render.tsx crops or draws it to exactly this. Nearly square, so
+ * screenshots of any shape keep their subject.
  */
 export const PHOTO = { left: 520, top: 44, width: 636, height: 542 } as const;
-
-/**
- * Where render.tsx puts the stack drawing (a square), on cards without a photo. A photo card has
- * none: the picture is the image, and X would cover a small stack in the corner with its domain label.
- */
-export const STACK = { size: 430, left: 720, top: 96 } as const;
 
 // The light theme's tokens from global.css.
 const COLORS = { paper: '#fcfcfb', ink: '#131315', body: '#3c3c41', line: '#e4e4e2', lineStrong: '#c4c4c2', accent: '#6a45a8' };
@@ -50,25 +47,18 @@ const PAGE = { width: CARD.width, height: CARD.height, display: 'flex', position
 interface LayoutProps {
   card: Card;
   avatar: string;
-  /** The cropped hero as a data URI, for photo cards. */
-  photo?: string;
+  /** The cropped hero or the drawn cover, as a data URI. */
+  photo: string;
 }
 
+/** The title in a narrow column, the picture to its right. */
 export function CardLayout({ card, avatar, photo }: LayoutProps) {
   return (
     <div style={PAGE}>
       <Handle avatar={avatar} />
-      {photo ? <PhotoSide card={card} photo={photo} /> : <TextSide card={card} />}
-    </div>
-  );
-}
-
-/** The title in a narrow column, the picture to its right. */
-function PhotoSide({ card, photo }: { card: Card; photo: string }) {
-  return (
-    <>
       <div style={{ position: 'absolute', left: MARGIN, top: 176, width: 410, display: 'flex', flexDirection: 'column' }}>
-        <Heading card={card} titleStyle={{ fontSize: 44, letterSpacing: -1.3, lineHeight: 1.1 }} />
+        <Heading card={card} titleStyle={titleSize(card.title)} />
+        {card.subtitle && <span style={{ marginTop: 20, fontSize: 26, lineHeight: 1.35, color: COLORS.body }}>{card.subtitle}</span>}
       </div>
       <img
         src={photo}
@@ -76,16 +66,6 @@ function PhotoSide({ card, photo }: { card: Card; photo: string }) {
         height={PHOTO.height}
         style={{ position: 'absolute', left: PHOTO.left, top: PHOTO.top, borderRadius: 16, border: `1px solid ${COLORS.line}` }}
       />
-    </>
-  );
-}
-
-/** The title, big, centred down the left half; the stack takes the right. */
-function TextSide({ card }: { card: Card }) {
-  return (
-    <div style={{ position: 'absolute', left: MARGIN, top: 120, bottom: 40, width: 620, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
-      <Heading card={card} titleStyle={{ ...titleSize(card.title), lineHeight: 1.05 }} />
-      {card.subtitle && <span style={{ marginTop: 22, fontSize: 30, color: COLORS.body }}>{card.subtitle}</span>}
     </div>
   );
 }
@@ -111,8 +91,8 @@ function Heading({ card, titleStyle }: { card: Card; titleStyle: Record<string, 
   );
 }
 
-/** Short titles get big type; long ones still fit in three lines. */
+/** Short titles (page names) get bigger type; post titles fit the column in a few lines. */
 function titleSize(title: string) {
-  const size = title.length <= 12 ? 104 : title.length <= 36 ? 64 : 54;
-  return { fontSize: size, letterSpacing: -size * 0.03 };
+  const size = title.length <= 12 ? 64 : 44;
+  return { fontSize: size, letterSpacing: -size * 0.03, lineHeight: 1.1 };
 }

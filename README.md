@@ -56,9 +56,11 @@ hero:
   position: 50% 40%         # optional: which part to keep when it's cropped (CSS object-position)
 ```
 
+A post without a hero gets a generated cover instead: a small dotted pile of slabs in its area's colour, picked from its id (`src/lib/cover.ts`, built to `/covers/` by `src/pages/covers/[...cover].webp.ts`). The writing index shows every post by its cover.
+
 ## Share cards
 
-Every page gets a 1200×630 image for link previews (Discord, X, iMessage and so on), rendered at build time by `src/pages/og/[...card].png.ts`: the page's title with the dotted stack, or for a post with a hero, the title next to the picture. The layout is in `src/lib/og/CardLayout.tsx`, what each page's card says in `src/lib/og/cards.ts`.
+Every page gets a 1200×630 image for link previews (Discord, X, iMessage and so on), rendered at build time by `src/pages/og/[...card].png.ts`: the page's title next to a framed picture, which is a post's hero, else its cover, else (pages that aren't posts) the whole pile from the home page. After changing how cards look, bump `CARD_VERSION` in `src/lib/og/cards.ts` so Discord and X fetch them again. The layout is in `src/lib/og/CardLayout.tsx`, what each page's card says in `src/lib/og/cards.ts`.
 
 ## Deploying
 

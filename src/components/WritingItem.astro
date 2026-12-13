@@ -1,12 +1,11 @@
 ---
 /**
  * A post on the writing index: area and kind over the title and summary, date, read time, score
- * and comments under it, and its hero (or a stipple in its area's colour) on the right.
+ * and comments under it, and its generated cover on the right.
  * The score and comments are filled in from /api/posts once the page loads.
  */
-import { Image } from 'astro:assets';
 import { ArrowBigUp, MessageCircle } from 'lucide-react';
-import Stipple from '@/components/Stipple.astro';
+import Cover from '@/components/Cover.astro';
 import { domains } from '@/data/domains';
 import { href, isoDate, kindLabel, readingMinutes, type Entry } from '@/lib/site';
 
@@ -39,21 +38,6 @@ const { data } = entry;
         <span class="sr-only">comments</span>
       </span>
     </p>
-    <div class="writing-thumb">
-      {
-        data.hero ? (
-          <Image
-            src={data.hero.image}
-            alt=""
-            widths={[240, 480]}
-            sizes="(min-width: 48rem) 11rem, 6rem"
-            class="h-full w-full object-cover"
-            style={`object-position: ${data.hero.position}`}
-          />
-        ) : (
-          <Stipple seed={entry.id} class="h-full w-full" />
-        )
-      }
-    </div>
+    <Cover entry={entry} shape="thumb" sizes="(min-width: 48rem) 11rem, 6rem" class="writing-thumb" />
   </a>
 </article>
