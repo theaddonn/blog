@@ -1,0 +1,239 @@
+---
+title: Atomic Client Entities in Minecraft Bedrock 1.26.70
+description: A lightweight, client-only entity type with no actor, no runtime ID and no packets. The definition format, schema, animation support and how to spawn one.
+date: 2026-10-21
+kind: reference
+domain: security
+tags: [reverse-engineering, entities, rendering]
+testedOn: Preview 1.26.70.21
+hero:
+  image: ./hero.jpg
+  alt: An allay companion floating next to a player, spawned as an atomic client entity.
+  href: https://x.com/theaddonn/status/2112931770161394028
+  position: 50% 50%
+source:
+  label: GitHub Gist
+  url: https://gist.github.com/theaddonn/79745d88f86710003b18efc5919c0b66
+---
+
+import { Architecture, Multiplayer } from '@/components/react/posts/atomic-client-entities/flows';
+
+This document describes atomic client entities, a lightweight client-only entity type in Minecraft Bedrock preview
+**1.26.70.21**. The findings come from reverse engineering that build and were checked in-game.
+
+The system is marked `"format_version": "beta"` by Mojang. Its schema and behaviour may change in future releases.
+
+## Overview
+
+An atomic client entity (ACE) is an entity that exists only on the client. It has no actor, no runtime ID, no server
+counterpart and no network packets. It is a bare ECS entity in the client level's registry. It renders through the
+same entity renderer as normal mobs, so it uses ordinary geometry, textures, render controllers, animations, particles
+and sounds.
+
+The game code refers to ACEs as companions in several places, and the persona system knows a companion piece type
+(`persona_coco`). In this build, nothing in the game keeps a companion alive; see [Spawning](#spawning).
+
+## Architecture
+
+ACE definitions are loaded from resource packs and registered as their own resource definition type, next to regular
+client entities. At spawn time a factory creates the entity from a definition, and a small set of client systems takes
+over:
+
+<Architecture />
+
+The initialization system only picks up entities that carry the base ACE components. It resolves the renderer from the
+definition and then adds the animation, Molang, sound and render state.
+
+## Definition format
+
+Definitions live in `<resource pack>/atomic_client_entities/`. The file name doesn't matter; each file defines one
+entity.
+
+```json
+{
+  "format_version": "beta",
+  "minecraft:atomic_client_entity": {
+    "description": {
+      "identifier": "example:allay",
+      "materials": { "default": "allay" },
+      "textures": { "default": "textures/entity/allay/allay" },
+      "geometry": { "default": "geometry.allay" },
+      "animations": {
+        "idle": "animation.allay.idle",
+        "hover": "animation.example.allay.hover",
+        "fx": "animation.example.allay.fx",
+        "main": "controller.animation.example.allay"
+      },
+      "particle_effects": { "sparkle": "minecraft:villager_happy" },
+      "sound_effects": { "chirp": "mob.allay.idle" },
+      "scripts": { "animate": ["main"] },
+      "render_controllers": ["controller.render.example.allay"]
+    },
+    "components": {
+      "minecraft:aabb_dimensions": { "width": 0.35, "height": 0.6 }
+    }
+  }
+}
+```
+
+The `description` block works like the one in `minecraft:client_entity`. Geometry, textures, animations, animation
+controllers and render controllers are referenced by their usual identifiers, so vanilla assets can be reused. No
+separate `minecraft:client_entity` is needed.
+
+`components` is a flat list. There are no component groups and no events.
+
+## Schema reference
+
+The table below lists every description key and component the parser accepts.
+
+| Section | Key | Type | Description |
+|---|---|---|---|
+| `description` | `identifier` | string | `namespace:name` of the entity |
+| | `materials` | object | Short name to material |
+| | `textures` | object | Short name to texture path |
+| | `geometry` | object | Short name to geometry identifier |
+| | `animations` | object | Short name to animation or animation controller |
+| | `render_controllers` | array | Render controller identifiers |
+| | `particle_effects` | object | Short name to particle identifier, used by animation keyframes |
+| | `sound_effects` | object | Short name to sound event, used by animation keyframes |
+| | `scripts` | object | `initialize`, `pre_animation` and `animate` |
+| `components` | `minecraft:aabb_dimensions` | `{ width, height }` | Entity bounds |
+| | `minecraft:companion_block_clipping` | object | Parsed, but has no effect in this build |
+| | `minecraft:companion_block_avoidance` | object | Parsed, but has no effect in this build |
+
+The two companion components are still accepted by the parser, with these properties:
+
+| Component | Property | Type |
+|---|---|---|
+| `minecraft:companion_block_clipping` | `reveal_boundary`, `hide_boundary` | `{ margin, lookahead_per_speed, lookahead_max }` |
+| | `min_hidden_seconds`, `min_visible_seconds`, `hide_delay_seconds`, `hide_transition_seconds` | number |
+| `minecraft:companion_block_avoidance` | `backup_anchor_offsets` | array of `[x, y, z]` |
+| | `require_hidden_before_fallback` | boolean |
+| | `anchor_switch_cooldown` | integer; `0.75` is rejected as an invalid numeric value |
+
+None of the systems that would read them exist in this build, so they don't change anything at runtime.
+
+## Animations
+
+Play animations through an animation controller referenced from `scripts.animate`:
+
+```json
+{
+  "format_version": "1.10.0",
+  "animation_controllers": {
+    "controller.animation.example.allay": {
+      "initial_state": "default",
+      "states": { "default": { "animations": ["idle", "hover", "fx"] } }
+    }
+  }
+}
+```
+
+Inside controller states, animations are referenced by their short name from `description.animations`. Looping
+keyframe animations, Molang-driven bone animation, and particle and sound keyframes all work.
+
+## Spawning
+
+No vanilla content ships an ACE, and nothing in the add-on toolchain can spawn one: there is no command, Script API,
+behavior pack hook or packet.
+
+The only caller of the factory in this build is the persona path. When a skin is applied, the game looks for a
+companion piece, creates the companion and then immediately destroys it.
+
+The factory itself only creates the entity and applies its data components, such as `minecraft:aabb_dimensions`. The
+base components the initialization system needs are not added: the ACE marker component, the transform, the init data
+holding the identifier, particle tracking, the locator and the needs-initialization marker. An entity created through
+the factory alone is never initialized or rendered.
+
+### Distribution
+
+Companions use the persona piece system, the same one used for Dressing Room items. They don't use the custom skin
+path.
+
+A player's skin carries a list of persona piece handles (`SerializedPersonaPieceHandle`), one for each equipped piece.
+Each handle contains:
+
+| Field | Description |
+|---|---|
+| piece ID | Identifier of the piece |
+| piece type | `persona_coco` for a companion |
+| pack ID | UUID of the persona piece pack that contains the piece |
+| default flag | Whether the piece is a default piece |
+| product ID | Store product the piece belongs to |
+
+The skin contains no definition, geometry, animation or texture data for the companion. Those live in the persona
+piece pack on the viewer's device. A companion piece pack contains an `atomic_client_entities/` definition together
+with models, animations, animation controllers, render controllers and textures. The pack UUID doubles as the piece
+ID.
+
+Piece packs reach the client through the persona download and import pipeline, the same one that handles other
+Dressing Room pieces, and are kept in a local cache. The persona repository rejects packs that aren't persona piece
+packs, and piece packs can't reference worlds. If a client doesn't have the definition for a piece, no companion is
+spawned.
+
+Unlike custom skins, where the sender supplies the geometry and textures that everyone else renders, a player can only
+reference a piece pack by its UUID. Each viewer's client then resolves that UUID through its own persona pipeline. A
+player can't send their own companion definition or animations to other clients this way.
+
+### Multiplayer
+
+A companion is intended to be part of a player's skin, not a networked entity. The persona path runs whenever the
+client applies a skin to a player, including skins received for other players over the network. Each client is meant
+to read the companion piece from that skin and spawn the ACE locally, next to its owner. The server never sees the
+companion; it only relays the skin.
+
+As a result:
+
+- other players see a companion only if their own client spawns it from the skin they received,
+- a companion can't be hit, targeted or collided with, because no server-side entity exists,
+- a server that rewrites or strips skins also removes companions.
+
+<Multiplayer />
+
+### Native mod
+
+The screenshots in this document come from a native mod. It doesn't enable hidden code or bypass a check restricting
+ACEs to persona items; no such check exists in this build. It replaces the companion glue this build lacks:
+
+- it calls the game's own factory for the local player, bypassing the persona path,
+- it adds the missing base components, so the game's initialization system picks the entity up,
+- it moves the entity next to the player each tick, because no follow system exists.
+
+Everything else is done by the game's ACE systems: definition loading, renderer resolution, animation, particles,
+sounds and drawing. Because the mod only spawns a companion for the local player, other players don't see it.
+
+## Capabilities and limitations
+
+| Area | Support |
+|---|---|
+| Geometry, textures, materials | Supported; vanilla assets can be referenced |
+| Animations | Supported, through animation controllers |
+| Molang scripts | Supported: `initialize`, `pre_animation`, `animate` |
+| Particles and sounds | Supported, through animation keyframes |
+| Vibrant Visuals | Supported; add the `pbr` capability to the pack manifest |
+| Render controllers | Partial. Conditional enable, dynamic resources, multiple materials and part visibility make the game skip the entity. `filter_lighting` and `light_color_multiplier` expressions are not supported. |
+| Components | Only `aabb_dimensions` has an effect |
+| Component groups and events | Not supported |
+| Server side, behaviour, collision | Not supported; ACEs are client-only visuals |
+| Following, positioning | Not supported; nothing moves an ACE in this build |
+| Spawning from add-ons | Not supported |
+
+## Requirements and known issues
+
+- Definitions with `"format_version": "beta"` load from third-party resource packs without the Beta APIs experiment.
+- Render controllers must stay simple, as listed above. Unsupported features are reported in the content log as
+  `Skipping an Atomic Entity - Unsupported render controller features (...)`, and the entity is not drawn.
+- `anchor_switch_cooldown` must be an integer.
+- Particles that expect emitter variables need them set in the keyframe. `minecraft:note_particle` reads
+  `variable.note_color`, for example:
+
+  ```json
+  "4.6": {
+    "effect": "note",
+    "pre_effect_script": "variable.note_color.r = 0.35; variable.note_color.g = 0.85; variable.note_color.b = 1.0;"
+  }
+  ```
+
+- Leaving and re-entering a world destroys all ACEs. The client registry is reused across worlds, so old entity IDs can
+  still look valid; anything that tracks an ACE must check it again after a rejoin.
+

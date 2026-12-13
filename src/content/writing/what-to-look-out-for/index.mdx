@@ -1,10 +1,22 @@
-# What to look out for
+---
+title: What to Look Out For When Rendering Blocks as Entities
+description: The checklist that goes with “How Many Blocks Can You Render as Entities in Bedrock?”. What costs a draw call in RenderDragon, why part_visibility does not save you, and the 8-bone batching limit.
+date: 2026-04-04
+kind: note
+domain: games
+tags: [rendering, renderdragon]
+testedOn: 1.26.0, D3D12, Windows 11
+extends: block-as-entities
+hero:
+  image: ../block-as-entities/hero.jpg
+  alt: A vanilla villager with all four of its draw calls drawn.
+  position: 45% 50%
+---
 
-_(All of this has only been tested on 1.26.0 with D3D12 on Windows11)_
 
 Minecraft Bedrock's rendering is pretty nasty and confusing at times, not only do we barely have any direct control, but we can still try our best.
 
-# Bedrock
+## Bedrock
 
 One essential aspect to look at is the amount of draw calls, as rendering is more often than not cpu bound with several render controllers, batching of models becomes important.
 Thanks to some experimenting these factors could be determined:
@@ -36,7 +48,7 @@ Thanks to some experimenting these factors could be determined:
 
 Below is a visualization of all 4 draw calls on a villager, alongside his mighty nose:
 
-![Villager](villager.png)
+![Villager](../block-as-entities/villager.png)
 
 ---
 

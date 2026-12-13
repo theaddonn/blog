@@ -1,0 +1,112 @@
+---
+import '@/styles/global.css';
+import { ClientRouter } from 'astro:transitions';
+import Header from '@/components/Header.astro';
+import Footer from '@/components/Footer.astro';
+import CommandMenu from '@/components/react/CommandMenu';
+import { profiles, site } from '@/data/site';
+import { href } from '@/lib/site';
+import { CARD } from '@/lib/og/CardLayout';
+import { ogImagePath } from '@/lib/og/cards';
+
+interface Props {
+  title?: string;
+  description?: string;
+  /** Publication date turns the page into an `article` for Open Graph. */
+  published?: Date;
+}
+
+const { title, description = site.description, published } = Astro.props;
+const homeTitle = `${site.name}, software engineer`;
+const pageTitle = title ? `${title} · ${site.handle}` : `${site.handle} · ${homeTitle}`;
+const canonical = new URL(Astro.url.pathname, Astro.site);
+// The share card for this page, rendered at build time by src/pages/og/[...card].png.ts.
+const pagePath = Astro.url.pathname.slice(href('/').replace(/\/$/, '').length);
+const shareImage = new URL(href(ogImagePath(pagePath)), Astro.site);
+
+// The search index itself is /search.json, fetched by the menu when the page is idle.
+const commands = {
+  indexUrl: href('/search.json'),
+  homeUrl: href('/'),
+  rssUrl: href('/rss.xml'),
+  email: site.email,
+  links: profiles.map(({ label, url }) => ({ label, href: url })),
+};
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
+    <link rel="alternate" type="application/rss+xml" title={`${site.handle}: writing`} href={href('/rss.xml')} />
+    <meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101012" media="(prefers-color-scheme: dark)" />
+
+    <meta property="og:site_name" content={site.handle} />
+    <meta property="og:title" content={title ?? homeTitle} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:type" content={published ? 'article' : 'website'} />
+    {published && <meta property="article:published_time" content={published.toISOString()} />}
+    <meta property="og:image" content={shareImage} />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content={String(CARD.width)} />
+    <meta property="og:image:height" content={String(CARD.height)} />
+    <meta property="og:image:alt" content={title ?? homeTitle} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content={`@${site.handle}`} />
+    <meta name="twitter:creator" content={`@${site.handle}`} />
+
+    <!-- Inline so the theme is set before the first paint; otherwise dark mode flashes white. -->
+    <script is:inline>
+      (() => {
+        const root = document.documentElement;
+        const systemDark = matchMedia('(prefers-color-scheme: dark)');
+        const chosenTheme = () => {
+          try {
+            return localStorage.getItem('theme');
+          } catch {
+            return null; // storage can be blocked; then we just follow the system
+          }
+        };
+        const applyTheme = () => {
+          root.classList.add('js');
+          root.dataset.theme = chosenTheme() ?? (systemDark.matches ? 'dark' : 'light');
+        };
+        applyTheme();
+        // A page change replaces the attributes on <html>, the theme with them, so set it again.
+        document.addEventListener('astro:after-swap', applyTheme);
+        // Follow the system as it changes, unless someone picked a theme here.
+        systemDark.addEventListener('change', () => chosenTheme() || applyTheme());
+        // Used by the toggle in the header and by the search menu.
+        window.__toggleTheme = () => {
+          const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          try {
+            localStorage.setItem('theme', next);
+          } catch {}
+          root.dataset.theme = next;
+        };
+      })();
+    </script>
+    <ClientRouter />
+  </head>
+  <body class="flex min-h-dvh flex-col">
+    <a
+      href="#main"
+      class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-3 focus:py-2 focus:text-paper"
+    >
+      Skip to content
+    </a>
+    <Header />
+    <main id="main" class="grow">
+      <slot />
+    </main>
+    <Footer />
+    <CommandMenu client:idle {...commands} transition:persist="command-menu" />
+  </body>
+</html>

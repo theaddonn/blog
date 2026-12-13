@@ -1,0 +1,44 @@
+---
+import { Star } from 'lucide-react';
+import { repoUrl, type Project } from '@/data/projects';
+import { compact } from '@/lib/format';
+
+interface Props {
+  area: { id: string; short: string };
+  projects: Project[];
+}
+const { area, projects } = Astro.props;
+
+// A handful of stars is noise next to the bigger numbers, so small counts are left out.
+const SHOW_STARS_FROM = 10;
+---
+
+<div id={`area-${area.id}`} data-domain={area.id} class="listing-group scroll-mt-24">
+  <h3 class="listing-area">
+    <span class="swatch"></span>
+    {area.short}
+  </h3>
+  <ul>
+    {
+      projects.map((project) => (
+        <li>
+          <a href={repoUrl(project.repo)} target="_blank" rel="noopener" class="listing-row">
+            <span class="listing-title">{project.name}</span>
+            <span class="listing-text">{project.blurb}</span>
+            <span class="listing-meta">
+              <span>{project.language}</span>
+              <span class="listing-stars">
+                {project.stars >= SHOW_STARS_FROM && (
+                  <>
+                    <Star size={11} strokeWidth={2.2} aria-hidden="true" />
+                    <span aria-label={`${project.stars} stars on GitHub`}>{compact(project.stars)}</span>
+                  </>
+                )}
+              </span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</div>

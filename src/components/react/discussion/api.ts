@@ -1,0 +1,141 @@
+/**
+ * Talking to the site's Worker (worker/ in the repo root), and the state the post's thumbs and its
+ * comments share. They're two islands on one page, so the state lives here, at module level.
+ */
+
+import { useEffect, useSyncExternalStore } from 'react';
+
+export interface Me {
+  id: string;
+  name: string;
+  avatar: string | null;
+  github: string | null;
+  admin: boolean;
+  banned: boolean;
+}
+
+export interface Author {
+  id: string;
+  name: string;
+  avatar: string | null;
+  github: string | null;
+  /** The person who writes this site. */
+  owner: boolean;
+}
+
+export interface CommentData {
+  id: string;
+  parent: string | null;
+  status: 'visible' | 'held' | 'deleted' | 'removed';
+  body: string;
+  author: Author | null;
+  score: number;
+  mine: number;
+  own: boolean;
+  reports?: number;
+  createdAt: number;
+  editedAt: number | null;
+}
+
+export interface Votes {
+  score: number;
+  mine: number;
+  /** The split, only for the author of the site. */
+  up?: number;
+  down?: number;
+}
+
+/** Comments that count: shown, not deleted or waiting. */
+export const shownCount = (comments: CommentData[]) => comments.filter((comment) => comment.status === 'visible').length;
+
+interface PostData {
+  me: Me | null;
+  votes: Votes;
+  comments: CommentData[];
+}
+
+export class ApiError extends Error {}
+
+export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(`/api/${path}`, {
+      method: init.method ?? (init.body === undefined ? 'GET' : 'POST'),
+      headers: init.body === undefined ? undefined : { 'content-type': 'application/json' },
+      body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      credentials: 'same-origin',
+    });
+  } catch {
+    throw new ApiError("Couldn't reach the server. Are you offline?");
+  }
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new ApiError((data as { error?: string }).error ?? 'Something went wrong.');
+  return data as T;
+}
+
+// ---------------------------------------------------------------- the store
+
+interface State {
+  status: 'loading' | 'ready' | 'error';
+  post?: string;
+  data?: PostData;
+  /** Which sign-ins are set up. */
+  config?: { github: boolean; discord: boolean };
+}
+
+const INITIAL: State = { status: 'loading' };
+let state: State = INITIAL;
+const listeners = new Set<() => void>();
+let loading: Promise<void> | undefined;
+
+function set(next: Partial<State>) {
+  state = { ...state, ...next };
+  listeners.forEach((listener) => listener());
+}
+
+export function useDiscussion(post: string) {
+  const snapshot = useSyncExternalStore(
+    (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    () => state,
+    // Hydration has to start from what the server rendered (loading), even if another island
+    // on the page has already fetched the data.
+    () => INITIAL,
+  );
+  useEffect(() => {
+    if (state.post !== post) void load(post);
+  }, [post]);
+  return snapshot.post === post ? snapshot : ({ status: 'loading' } as State);
+}
+
+/** Fetches (again) everything for the post. Both islands ask; only one request goes out. */
+export function load(post: string) {
+  loading ??= (async () => {
+    try {
+      const [data, config] = await Promise.all([
+        api<PostData>(`posts/${post}`),
+        state.config ? Promise.resolve(state.config) : api<State['config']>('me'),
+      ]);
+      set({ status: 'ready', post, data, config });
+    } catch {
+      set({ status: 'error', post });
+    } finally {
+      loading = undefined;
+    }
+  })();
+  return loading;
+}
+
+/** Changes the loaded data in place, for answers that come back from a write. */
+export function update(change: (data: PostData) => PostData) {
+  if (state.data) set({ data: change(state.data) });
+}
+
+// Signing in happens in a popup, which says so over this channel; then reload what we show.
+if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+  new BroadcastChannel('auth').addEventListener('message', () => {
+    if (state.post) void load(state.post);
+  });
+}

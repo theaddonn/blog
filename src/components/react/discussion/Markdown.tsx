@@ -1,0 +1,76 @@
+/**
+ * Comments in GitHub-flavoured Markdown: emphasis, ~~strike~~, `code`, fenced code blocks, quotes,
+ * lists and task lists, tables, links and bare URLs. Rendered as React elements with raw HTML
+ * switched off, so nothing anyone writes can run on the page; `javascript:` and other unsafe links
+ * are dropped by react-markdown. Headings come out as bold lines (a comment has no sections) and
+ * images as links (no tracking pixels or giant pictures in a thread).
+ *
+ * Long comments are folded to a few paragraphs' height with "Read more", like YouTube's, so one
+ * essay doesn't push the rest of the thread off the screen.
+ */
+
+import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react';
+import ReactMarkdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+
+/** Taller than this (in px) and a comment is folded. */
+const FOLD_AT = 320;
+
+const Heading = ({ children }: ComponentProps<'h1'>) => <p className="font-semibold text-ink">{children}</p>;
+
+const components: Components = {
+  a: ({ href, children }) => (
+    <a href={href} target="_blank" rel="nofollow ugc noopener" className="link">
+      {children}
+    </a>
+  ),
+  img: ({ src, alt }) =>
+    typeof src === 'string' ? (
+      <a href={src} target="_blank" rel="nofollow ugc noopener" className="link">
+        {alt || 'image'}
+      </a>
+    ) : null,
+  h1: Heading,
+  h2: Heading,
+  h3: Heading,
+  h4: Heading,
+  h5: Heading,
+  h6: Heading,
+  table: ({ children }) => (
+    <div className="comment-table">
+      <table>{children}</table>
+    </div>
+  ),
+};
+
+export function Markdown({ source, fold = true }: { source: string; fold?: boolean }) {
+  const body = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = body.current;
+    if (!fold || !element) return;
+    const measure = () => setTall(element.scrollHeight > FOLD_AT + 80);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [fold, source]);
+
+  const folded = tall && !open;
+  return (
+    <>
+      <div ref={body} className="comment-body" data-folded={folded || undefined} style={folded ? { maxHeight: FOLD_AT } : undefined}>
+        <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={components}>
+          {source}
+        </ReactMarkdown>
+      </div>
+      {tall && (
+        <button type="button" className="mt-1 text-sm font-semibold text-ink hover:underline" onClick={() => setOpen(!open)} aria-expanded={open}>
+          {open ? 'Show less' : 'Read more'}
+        </button>
+      )}
+    </>
+  );
+}
