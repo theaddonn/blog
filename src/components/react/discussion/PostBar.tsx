@@ -5,7 +5,7 @@
  */
 
 import { useState } from 'react';
-import { Check, MessageCircle, Share } from 'lucide-react';
+import { Check, Forward, MessageCircle } from 'lucide-react';
 import { api, shownCount, update, useDiscussion, type Votes } from './api';
 import { VoteControl } from './VoteControl';
 
@@ -38,8 +38,10 @@ export default function PostBar({ post }: { post: string }) {
       />
       <a href="#comments" className="bar-btn" aria-label={comments === null ? 'Comments' : `${comments} comments`}>
         <MessageCircle size={17} strokeWidth={1.75} aria-hidden />
-        {/* Just the count, like the votes next to it: "share" is the only word in the bar. */}
-        <span className="mono">{comments ?? '·'}</span>
+        {/* In words; an invitation when there are none yet. Share, at the other end, is just its icon. */}
+        <span className="text-sm">
+          {comments === null ? '·' : comments === 0 ? 'comment' : `${comments} comment${comments === 1 ? '' : 's'}`}
+        </span>
       </a>
       <ShareButton />
     </div>
@@ -62,11 +64,12 @@ function ShareButton() {
   }
 
   return (
-    <button type="button" className="bar-btn ml-auto" onClick={share} aria-label="Share this post">
-      {copied ? <Check size={17} strokeWidth={1.75} aria-hidden /> : <Share size={17} strokeWidth={1.75} aria-hidden />}
+    // Only an icon (the arrow from the same family as the votes); words appear once the link is copied.
+    <button type="button" className="bar-btn hit ml-auto" onClick={share} aria-label="Share this post" title="share">
       <span className="text-sm" aria-live="polite">
-        {copied ? 'link copied' : 'share'}
+        {copied && 'link copied'}
       </span>
+      {copied ? <Check size={18} strokeWidth={1.75} aria-hidden /> : <Forward size={20} strokeWidth={1.75} aria-hidden />}
     </button>
   );
 }
