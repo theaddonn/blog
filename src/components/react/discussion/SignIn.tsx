@@ -1,6 +1,6 @@
 /**
- * Signing in, shown where the comment box would be. GitHub and Discord open in a popup, which
- * tells this page when it's done (see `closePage` in worker/auth.ts).
+ * Where the comment box goes when you're signed out: the same card, asking you to sign in. GitHub
+ * and Discord open in a popup, which tells this page when it's done (`closePage` in worker/auth.ts).
  */
 
 import { brandPaths } from '@/lib/brands';
@@ -17,12 +17,12 @@ export function SignIn({ github, discord }: Props) {
     if (!window.open(url, 'sign-in', 'popup,width=520,height=760')) location.href = url;
   }
 
-  if (!github && !discord) return <p className="text-sm text-mute">Signing in is switched off for now.</p>;
+  if (!github && !discord) return <p className="text-sm text-mute">Commenting is switched off for now.</p>;
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-[var(--radius-box)] border border-line px-5 py-4">
-      <p className="text-ink">Sign in to comment and vote.</p>
-      <div className="flex flex-wrap gap-2.5">
+    <div className="composer flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-3">
+      <p className="text-mute">What are your thoughts? Sign in to comment.</p>
+      <div className="flex flex-wrap gap-2">
         {github && (
           <button type="button" className="btn" onClick={() => withAccount('github')}>
             <Brand name="github" />

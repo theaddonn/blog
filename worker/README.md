@@ -16,9 +16,11 @@ The comment UI is in `src/components/react/discussion/`. Type-check the Worker w
 - Commenting and voting on comments need a GitHub or Discord account.
 - Comments from accounts younger than 30 days wait for approval. Once one of someone's comments has been approved, their later ones show straight away.
 - Comments with more than 3 links wait for approval too.
-- 3 reports hide a comment until it's looked at.
+- Reports from 3 established accounts hide a comment until it's looked at.
 - Each account can post 5 comments per 10 minutes and 40 per day. Each IP can make 20 writes a minute.
-- Thumbs on posts work without signing in: once per account, or once per IP for people who aren't signed in. IPs are stored only as a salted hash. Only thumbs up are shown publicly.
+- New accounts can vote on comments once one of their comments has been approved.
+- Votes on posts work without signing in: once per account, or once per IP (per /64 on IPv6) for people who aren't signed in. IPs are stored only as a salted hash. Posts and comments both show a score (ups minus downs). The author also sees the split, on hover.
+- Comments are capped at 4000 characters and 80 lines. Long ones are folded with "Read more".
 
 The GitHub account in `ADMIN_GITHUB_ID` is the site author. Signed in as that account, every post shows the comments waiting for approval, with approve, remove and ban buttons on each comment.
 

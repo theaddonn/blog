@@ -5,7 +5,7 @@
 
 import { currentUser, oauthCallback, oauthStart, providers, publicUser, signOut, type User } from './auth';
 import { addComment, approveComment, banAuthor, deleteComment, editComment, getPost, heldComments, reportComment, voteComment, votePost } from './comments';
-import { HttpError, clientIp, json } from './http';
+import { HttpError, clientIp, json, safeDecode } from './http';
 
 type Handler = (context: { request: Request; env: Env; url: URL; me: () => Promise<User | null>; params: string[] }) => Promise<Response>;
 
@@ -44,16 +44,18 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const route = match.find((candidate) => candidate.method === request.method);
   if (!route) throw new HttpError(405, 'Method not allowed.');
 
-  if (request.method !== 'GET') {
-    // Writes only from the site's own pages (cookies are SameSite=Lax, this covers the rest of CSRF).
-    if (request.headers.get('origin') !== env.SITE_ORIGIN) throw new HttpError(403, 'Wrong origin.');
+  const writes = request.method !== 'GET';
+  // Writes only from the site's own pages (cookies are SameSite=Lax, this covers the rest of CSRF).
+  if (writes && request.headers.get('origin') !== env.SITE_ORIGIN) throw new HttpError(403, 'Wrong origin.');
+  // Anything that writes to the database counts, including starting and finishing a sign-in.
+  if (writes || url.pathname.startsWith('/api/auth/')) {
     const { success } = await env.WRITE_LIMIT.limit({ key: clientIp(request) });
     if (!success) throw new HttpError(429, 'Slow down a little. Try again in a minute.');
   }
 
   let user: Promise<User | null> | undefined;
   const me = () => (user ??= currentUser(request, env));
-  const response = await route.handler({ request, env, url, me, params: route.params!.slice(1).map(decodeURIComponent) });
+  const response = await route.handler({ request, env, url, me, params: route.params!.slice(1).map((param) => safeDecode(param) ?? '') });
   response.headers.set('cache-control', 'no-store');
   return response;
 }

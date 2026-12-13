@@ -155,7 +155,7 @@ export async function oauthCallback(provider: Provider, request: Request, url: U
   const state = url.searchParams.get('state');
   const code = url.searchParams.get('code');
   // Cancelled on GitHub's or Discord's side: just go back.
-  if (url.searchParams.get('error')) return new Response(closePage('/'), { headers: { 'content-type': 'text/html; charset=utf-8' } });
+  if (url.searchParams.get('error')) return closePage('/');
   if (!state || !code || state !== getCookie(request, 'oauth')) throw new HttpError(400, 'Sign-in got mixed up. Try again.');
   const { back } = await recall<{ back: string }>(env, state);
   const profile = await provider.profile(env, code).catch((error) => {
@@ -181,22 +181,33 @@ export async function oauthCallback(provider: Provider, request: Request, url: U
       .run();
   }
 
-  const headers = new Headers({ 'content-type': 'text/html; charset=utf-8' });
-  headers.append('set-cookie', await startSession(env, userId));
-  headers.append('set-cookie', cookie('oauth', '', 0));
-  return new Response(closePage(back), { headers });
+  const page = closePage(back);
+  page.headers.append('set-cookie', await startSession(env, userId));
+  page.headers.append('set-cookie', cookie('oauth', '', 0));
+  return page;
 }
 
 /**
  * The last page of the popup: tells the page that opened it (over a BroadcastChannel, which still
- * works after GitHub's or Discord's pages cut `window.opener`) and closes. Opened without a popup, it goes back.
+ * works after GitHub's or Discord's pages cut `window.opener`) and closes. Opened without a popup,
+ * it goes back to `back`, which safeReturn has already limited to a plain path on this site. It's
+ * escaped anyway, and a CSP lets only this one script run.
  */
 function closePage(back: string) {
-  return `<!doctype html><meta charset="utf-8"><title>Signed in</title><meta name="color-scheme" content="light dark">
+  const nonce = randomToken(16);
+  const target = JSON.stringify(back).replace(/[<>&\u2028\u2029]/g, (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`);
+  const html = `<!doctype html><meta charset="utf-8"><title>Signed in</title><meta name="color-scheme" content="light dark">
 <p style="font:16px system-ui;margin:2rem">Signed in. You can close this window.</p>
-<script>
+<script nonce="${nonce}">
   new BroadcastChannel('auth').postMessage('signed-in');
   window.close();
-  setTimeout(() => location.replace(${JSON.stringify(back)}), 300);
+  setTimeout(() => location.replace(${target}), 300);
 </script>`;
+  return new Response(html, {
+    headers: {
+      'content-type': 'text/html; charset=utf-8',
+      'content-security-policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'`,
+      'x-content-type-options': 'nosniff',
+    },
+  });
 }

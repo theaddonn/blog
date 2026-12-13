@@ -312,54 +312,130 @@
   .btn-quiet { border-color: var(--line); background: transparent; color: var(--body); }
   .btn-quiet:hover { border-color: var(--line-strong); background: transparent; color: var(--ink); }
 
-  .field {
-    padding: 0.55rem 0.75rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-box);
-    background: var(--paper);
-    font-size: var(--text-base);
-    color: var(--ink);
-    transition: border-color var(--hover-duration);
+  /* Up, score, down, on posts and comments. Your vote fills its arrow in the accent. */
+  .vote-control {
+    display: inline-flex;
+    align-items: center;
+    height: 2rem;
+    color: var(--mute);
   }
-  .field::placeholder { color: var(--mute); }
-  .field:hover { border-color: var(--line-strong); }
-  .field:focus { border-color: var(--ink); outline: none; }
-
-  /* Up and down arrows on a comment; filled in when it's your vote. */
-  .vote {
+  .vote-control.outlined {
+    padding-inline: 0.2rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-pill);
+  }
+  .vote-control > button {
     display: inline-grid;
     place-items: center;
     width: 1.75rem;
     height: 1.75rem;
+    transition: color var(--hover-duration);
+  }
+  .vote-control > button:not(:disabled):hover { color: var(--ink); }
+  .vote-control > button:disabled { cursor: default; }
+  .vote-control > button[aria-pressed='true'] { color: var(--accent); }
+  .vote-control > button[aria-pressed='true'] svg { fill: currentColor; }
+  .vote-control > span {
+    min-width: 1.25rem;
+    text-align: center;
+    font-size: var(--text-xs);
+    color: var(--ink);
+  }
+  .vote-control:not([data-mine='0']) > span { color: var(--accent); }
+
+  /* An icon with a word or count, in the post bar and under comments. */
+  .bar-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    height: 2rem;
     color: var(--mute);
     transition: color var(--hover-duration);
   }
-  .vote:not(:disabled):hover { color: var(--ink); }
-  .vote:disabled { cursor: default; opacity: 0.5; }
-  .vote[aria-pressed='true'] { color: var(--accent); }
-  .vote[aria-pressed='true'] svg { fill: currentColor; }
+  .bar-btn:hover, .bar-btn[data-state='open'] { color: var(--ink); }
+  .bar-btn .mono { font-size: var(--text-xs); }
 
-  /* Replies hang off a hairline under the comment they answer. */
-  .thread {
-    margin-left: -19px;
-    padding-left: 18px;
-    border-left: 1px solid var(--line);
+  /* The card you write in (and, signed out, the one asking you to sign in). */
+  .composer {
+    border: 1px solid var(--line);
+    border-radius: var(--radius-box);
+    background: var(--paper);
+    transition: border-color var(--hover-duration);
   }
+  .composer:hover, .composer:focus-within { border-color: var(--line-strong); }
 
-  .comment-body { overflow-wrap: anywhere; }
+  /* A comment: the avatar heads a rail, and the rail's line runs down beside the replies. */
+  .comment {
+    display: grid;
+    grid-template-columns: 1.75rem minmax(0, 1fr);
+    column-gap: 0.65rem;
+  }
+  .comment-rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .thread-line {
+    flex: 1;
+    width: 1rem;
+    margin-top: 0.4rem;
+    cursor: pointer;
+    background: linear-gradient(var(--line), var(--line)) center / 1px 100% no-repeat;
+    transition: background-image var(--hover-duration);
+  }
+  .thread-line:hover { background-image: linear-gradient(var(--ink), var(--ink)); }
+
+  /* The "…" menu on a comment. */
+  .menu {
+    z-index: 50;
+    min-width: 9rem;
+    padding: 0.25rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-box);
+    background: var(--paper);
+    box-shadow: 0 6px 24px -8px rgb(0 0 0 / 0.18);
+    font-size: var(--text-sm);
+  }
+  .menu-item {
+    padding: 0.4rem 0.65rem;
+    border-radius: var(--radius-key);
+    color: var(--body);
+    cursor: pointer;
+    outline: none;
+  }
+  .menu-item[data-highlighted] { background: var(--sunken); color: var(--ink); }
+
+  /* Markdown in comments: the post's look, a size down and tighter. */
+  .comment-body { overflow-wrap: anywhere; overflow: hidden; }
+  .comment-body[data-folded] {
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 4rem), transparent);
+  }
   .comment-body > * + * { margin-top: 0.6em; }
   .comment-body pre {
+    max-height: 22rem;
     padding: 0.7rem 0.9rem;
     border-radius: var(--radius-box);
     background: var(--sunken);
     font-family: var(--font-mono);
     font-size: var(--text-2xs);
     line-height: 1.6;
-    overflow-x: auto;
+    overflow: auto;
     overflow-wrap: normal;
   }
+  .comment-body pre code { padding: 0; border: 0; background: none; font-size: inherit; }
   .comment-body blockquote { padding-left: 0.8rem; border-left: 2px solid var(--line-strong); color: var(--mute); }
   .comment-body ul { padding-left: 1.2rem; list-style: disc; }
+  .comment-body ol { padding-left: 1.4rem; list-style: decimal; }
+  .comment-body li + li { margin-top: 0.15em; }
+  .comment-body li > :is(ul, ol) { margin-top: 0.15em; }
+  .comment-body .contains-task-list { padding-left: 0.2rem; list-style: none; }
+  .comment-body .task-list-item input { margin-right: 0.45rem; accent-color: var(--accent); vertical-align: -0.1em; }
+  .comment-body hr { border: 0; border-top: 1px solid var(--line); }
+  .comment-body del { color: var(--mute); }
+  .comment-table { overflow-x: auto; }
+  .comment-table table { border-collapse: collapse; font-size: var(--text-sm); }
+  .comment-table :is(th, td) { padding: 0.3rem 0.7rem; border: 1px solid var(--line); text-align: left; }
+  .comment-table th { background: var(--sunken); color: var(--ink); font-weight: 600; }
 
   /* An interactive figure inside a post. It is interface rather than reading text, so it starts from the smaller size. */
   .widget {

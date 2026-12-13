@@ -4,7 +4,7 @@
  */
 
 import { useMemo, useState } from 'react';
-import { api, load, update, useDiscussion, type CommentData, type Me } from './api';
+import { api, load, shownCount, update, useDiscussion, type CommentData, type Me } from './api';
 import { Comment, type Thread } from './Comment';
 import { Composer } from './Composer';
 import { SignIn } from './SignIn';
@@ -28,12 +28,12 @@ export default function Comments({ post }: { post: string }) {
     return { children: (id) => children.get(id) ?? [], me: data.me, post, focus: setFocus };
   }, [data, sort, post]);
 
-  const count = data?.comments.filter((comment) => comment.status === 'visible').length ?? 0;
+  const count = data ? shownCount(data.comments) : 0;
   const top = focus ? (data?.comments.filter((comment) => comment.id === focus) ?? []) : (thread?.children(null) ?? []);
 
   return (
-    <section id="comments" aria-labelledby="comments-heading" className="mt-14 scroll-mt-20">
-      <div className="flex flex-wrap items-baseline justify-between gap-3 border-t border-line pt-6">
+    <section id="comments" aria-labelledby="comments-heading" className="mt-12 scroll-mt-20">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="comments-heading" className="text-2xl">
           Comments {count > 0 && <span className="mono ml-1 align-middle font-normal tracking-normal text-mute">{count}</span>}
         </h2>
@@ -68,7 +68,7 @@ export default function Comments({ post }: { post: string }) {
               </button>
             )}
             {top.length > 0 ? (
-              <ul className="mt-8 grid gap-6">
+              <ul className="mt-8 grid gap-7">
                 {top.map((comment) => (
                   <Comment key={comment.id} comment={comment} thread={thread!} depth={0} />
                 ))}
@@ -99,17 +99,15 @@ function NewComment({ post, me }: { post: string; me: Me }) {
 
   return (
     <Composer
-      placeholder="Say something nice, or point out a mistake"
+      compact
+      placeholder="What are your thoughts?"
       submitLabel="Comment"
       onSubmit={send}
-      footer={
+      header={
         <>
-          <Avatar id={me.id} src={me.avatar} size={18} />
-          <span className="truncate">
-            as <span className="text-ink">{me.name}</span>
-          </span>
-          <span aria-hidden>·</span>
-          <button type="button" className="hover:text-ink" onClick={signOut}>
+          <Avatar id={me.id} src={me.avatar} size={24} />
+          <span className="min-w-0 truncate font-semibold text-ink">{me.name}</span>
+          <button type="button" className="ml-auto text-xs text-mute hover:text-ink" onClick={signOut}>
             sign out
           </button>
         </>

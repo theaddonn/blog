@@ -2,15 +2,18 @@
  * Comments, replies and votes on posts.
  *
  * Spam rules, in order: you need a GitHub or Discord account to comment or vote on a comment;
- * comments from accounts younger than 30 days wait for approval until one has been approved;
- * link-heavy comments wait too; three reports hide a comment until it's looked at; and there are
- * per-account limits on top of the per-IP limit in index.ts.
+ * comments from accounts younger than 30 days wait for approval, and can't vote on comments, until
+ * one of theirs has been approved; link-heavy comments wait too; reports from three established
+ * accounts hide a comment until it's looked at; and there are per-account limits on top of the
+ * per-IP limit in index.ts.
  */
 
 import { HttpError, clientIp, hmac, json, readJson } from './http';
 import { publicUser, type User } from './auth';
 
-const MAX_LENGTH = 5000;
+/** Keep in step with src/components/react/discussion/Composer.tsx. */
+const MAX_LENGTH = 4000;
+const MAX_LINES = 80;
 const MINUTE = 60 * 1000;
 const LIMITS = [
   { count: 5, within: 10 * MINUTE, message: 'Slow down a little. Try again in a few minutes.' },
@@ -41,39 +44,38 @@ interface CommentRow {
 
 // ---------------------------------------------------------------------- posts
 
-const knownPosts = new Map<string, boolean>();
+/** Posts known to exist. Only those: caching misses too would let random slugs fill memory. */
+const knownPosts = new Set<string>();
 
 /** A post exists if the site has a page for it. */
 async function checkPost(env: Env, post: string) {
   if (!/^[a-z0-9-]{1,100}$/.test(post)) throw new HttpError(404, 'No such post.');
-  if (env.SKIP_POST_CHECK) return;
-  if (!knownPosts.has(post)) {
-    const page = await env.ASSETS.fetch(new Request(`${env.SITE_ORIGIN}/writing/${post}/`));
-    knownPosts.set(post, page.ok);
-  }
-  if (!knownPosts.get(post)) throw new HttpError(404, 'No such post.');
+  if (env.SKIP_POST_CHECK || knownPosts.has(post)) return;
+  const page = await env.ASSETS.fetch(new Request(`${env.SITE_ORIGIN}/writing/${post}/`));
+  if (!page.ok) throw new HttpError(404, 'No such post.');
+  knownPosts.add(post);
 }
 
 const anonVoter = async (env: Env, request: Request) => `a:${await hmac(env.IP_SALT, clientIp(request))}`;
 
-async function postVotes(env: Env, post: string, voters: string[], admin: boolean) {
+async function postVotes(env: Env, post: string, voter: string, admin: boolean) {
   const counts = await env.DB.prepare(
     'SELECT COALESCE(SUM(value = 1), 0) AS up, COALESCE(SUM(value = -1), 0) AS down FROM post_votes WHERE post = ?',
   )
     .bind(post)
     .first<{ up: number; down: number }>();
-  const mine = await env.DB.prepare(`SELECT value FROM post_votes WHERE post = ? AND voter IN (${voters.map(() => '?').join(',')}) ORDER BY voter DESC LIMIT 1`)
-    .bind(post, ...voters)
-    .first<{ value: number }>();
-  // Thumbs down are counted but only shown to the author: a public "12 👎" helps nobody.
-  return { up: counts?.up ?? 0, down: admin ? (counts?.down ?? 0) : undefined, mine: mine?.value ?? 0 };
+  const mine = await env.DB.prepare('SELECT value FROM post_votes WHERE post = ? AND voter = ?').bind(post, voter).first<{ value: number }>();
+  const up = counts?.up ?? 0;
+  const down = counts?.down ?? 0;
+  // A score, like a comment's. The split into ups and downs is only for the author.
+  return { score: up - down, mine: mine?.value ?? 0, ...(admin ? { up, down } : {}) };
 }
 
 /** Everything a post's page shows: its thumbs and its comments, as the person asking may see them. */
 export async function getPost(request: Request, env: Env, post: string, me: User | null) {
   await checkPost(env, post);
   const admin = me?.role === 'admin';
-  const voters = [await anonVoter(env, request), ...(me ? [`u:${me.id}`] : [])];
+  const voter = me ? `u:${me.id}` : await anonVoter(env, request);
 
   const { results: rows } = await env.DB.prepare(
     `SELECT c.*, u.name, u.avatar, u.github_login, u.role FROM comments c JOIN users u ON u.id = c.user_id
@@ -98,7 +100,7 @@ export async function getPost(request: Request, env: Env, post: string, me: User
 
   return json({
     me: me && publicUser(me),
-    votes: await postVotes(env, post, voters, admin),
+    votes: await postVotes(env, post, voter, admin),
     comments: rows.filter(keep).map((row) => present(row, me, voteOf.get(row.id) ?? 0)),
   });
 }
@@ -127,16 +129,14 @@ export async function votePost(request: Request, env: Env, post: string, me: Use
   const { value } = await readJson<{ value: number }>(request);
   if (![-1, 0, 1].includes(value)) throw new HttpError(400, 'A vote is -1, 0 or 1.');
   if (me?.role === 'banned') throw new HttpError(403, "You can't vote.");
-  const anon = await anonVoter(env, request);
-  const voter = me ? `u:${me.id}` : anon;
-  await env.DB.batch([
-    // Signed in, your vote replaces the one you may have cast from this network before signing in.
-    env.DB.prepare('DELETE FROM post_votes WHERE post = ? AND voter IN (?, ?)').bind(post, voter, anon),
-    ...(value
-      ? [env.DB.prepare('INSERT INTO post_votes (post, voter, value, created_at) VALUES (?, ?, ?, ?)').bind(post, voter, value, Date.now())]
-      : []),
-  ]);
-  return json(await postVotes(env, post, me ? [anon, voter] : [anon], me?.role === 'admin'));
+  const voter = me ? `u:${me.id}` : await anonVoter(env, request);
+  await (value
+    ? env.DB.prepare(
+        'INSERT INTO post_votes (post, voter, value, created_at) VALUES (?, ?, ?, ?) ON CONFLICT (post, voter) DO UPDATE SET value = excluded.value',
+      ).bind(post, voter, value, Date.now())
+    : env.DB.prepare('DELETE FROM post_votes WHERE post = ? AND voter = ?').bind(post, voter)
+  ).run();
+  return json(await postVotes(env, post, voter, me?.role === 'admin'));
 }
 
 // ------------------------------------------------------------------- comments
@@ -151,6 +151,7 @@ function cleanBody(raw: unknown) {
   const body = typeof raw === 'string' ? raw.replace(/\r\n?/g, '\n').replace(/\n{4,}/g, '\n\n\n').trim() : '';
   if (!body) throw new HttpError(400, 'Write something first.');
   if (body.length > MAX_LENGTH) throw new HttpError(400, `Keep it under ${MAX_LENGTH} characters.`);
+  if (body.split('\n').length > MAX_LINES) throw new HttpError(400, `That's a lot of lines. Keep it under ${MAX_LINES}.`);
   return body;
 }
 
@@ -221,6 +222,8 @@ export async function voteComment(request: Request, env: Env, id: string, rawMe:
   const me = signedIn(rawMe);
   const { value } = await readJson<{ value: number }>(request);
   if (![-1, 0, 1].includes(value)) throw new HttpError(400, 'A vote is -1, 0 or 1.');
+  // New accounts vote once one of their comments has been approved, so fake accounts can't pile on.
+  if (me.role === 'user') throw new HttpError(403, 'You can vote on comments once one of yours has been approved.');
   const row = await getComment(env, id);
   if (row.user_id === me.id) throw new HttpError(400, "You can't vote on your own comment.");
   if (row.status !== 'visible') throw new HttpError(400, "You can't vote on that.");
@@ -245,7 +248,11 @@ export async function reportComment(env: Env, id: string, rawMe: User | null) {
   if (row.user_id === me.id) throw new HttpError(400, "That's your own comment.");
   await env.DB.batch([
     env.DB.prepare('INSERT OR IGNORE INTO comment_reports (comment_id, user_id) VALUES (?, ?)').bind(id, me.id),
-    env.DB.prepare('UPDATE comments SET reports = (SELECT COUNT(*) FROM comment_reports WHERE comment_id = ?1) WHERE id = ?1').bind(id),
+    // Only reports from established accounts count towards hiding, so a few fresh accounts can't hide anyone.
+    env.DB.prepare(
+      `UPDATE comments SET reports = (SELECT COUNT(*) FROM comment_reports r JOIN users u ON u.id = r.user_id
+       WHERE r.comment_id = ?1 AND u.role IN ('trusted', 'admin')) WHERE id = ?1`,
+    ).bind(id),
     // Enough reports hide it until it's been looked at. Not the site author's own comments.
     env.DB.prepare(`UPDATE comments SET status = 'held' WHERE id = ? AND status = 'visible' AND reports >= ? AND ? != 'admin'`).bind(
       id,

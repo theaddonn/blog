@@ -38,11 +38,15 @@ export interface CommentData {
 }
 
 export interface Votes {
-  up: number;
-  /** Only for the author of the site. */
-  down?: number;
+  score: number;
   mine: number;
+  /** The split, only for the author of the site. */
+  up?: number;
+  down?: number;
 }
+
+/** Comments that count: shown, not deleted or waiting. */
+export const shownCount = (comments: CommentData[]) => comments.filter((comment) => comment.status === 'visible').length;
 
 interface PostData {
   me: Me | null;
@@ -79,7 +83,8 @@ interface State {
   config?: { github: boolean; discord: boolean };
 }
 
-let state: State = { status: 'loading' };
+const INITIAL: State = { status: 'loading' };
+let state: State = INITIAL;
 const listeners = new Set<() => void>();
 let loading: Promise<void> | undefined;
 
@@ -95,7 +100,9 @@ export function useDiscussion(post: string) {
       return () => listeners.delete(listener);
     },
     () => state,
-    () => state,
+    // Hydration has to start from what the server rendered (loading), even if another island
+    // on the page has already fetched the data.
+    () => INITIAL,
   );
   useEffect(() => {
     if (state.post !== post) void load(post);

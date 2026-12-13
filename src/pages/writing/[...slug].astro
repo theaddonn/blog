@@ -5,7 +5,7 @@ import Base from '@/layouts/Base.astro';
 import PostCard from '@/components/PostCard.astro';
 import PageHeader from '@/components/PageHeader.astro';
 import PostHero from '@/components/PostHero.astro';
-import PostVotes from '@/components/react/discussion/PostVotes';
+import PostBar from '@/components/react/discussion/PostBar';
 import Comments from '@/components/react/discussion/Comments';
 import { site } from '@/data/site';
 import { domains } from '@/data/domains';
@@ -77,12 +77,15 @@ const meta = [
           </>
         ))}
       </p>
+      <div slot="below" class="mt-6 max-w-[41rem] border-y border-line">
+        <PostBar post={entry.id} client:load />
+      </div>
     </PageHeader>
 
     {data.hero && <PostHero hero={data.hero} />}
 
     <div class="container-page mt-10">
-      <div class="grid gap-x-14 border-t border-line pt-9 lg:grid-cols-[minmax(0,41rem)_1fr]">
+      <div class="grid gap-x-14 lg:grid-cols-[minmax(0,41rem)_1fr]">
         <div class="min-w-0">
           {
             extended && (
@@ -102,6 +105,24 @@ const meta = [
               <PostCard label="the short version" entry={extension} note="The findings as a checklist." class="mt-10" />
             ))
           }
+
+          <div class="mt-12 border-y border-line">
+            <PostBar post={entry.id} client:visible />
+          </div>
+          <p class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            {
+              data.source && (
+                <a href={data.source.url} target="_blank" rel="noopener" class="link">
+                  first posted as a {data.source.label}
+                </a>
+              )
+            }
+            <a href={`${site.links.github}/blog/edit/main/${sourcePath}`} target="_blank" rel="noopener" class="link">
+              fix a mistake on GitHub
+            </a>
+          </p>
+
+          <Comments post={entry.id} client:visible />
         </div>
 
         <aside class="hidden lg:block">
@@ -126,28 +147,10 @@ const meta = [
 
     <footer class="container-page mt-14">
       <div class="max-w-[41rem]">
-        <div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-t border-line pt-5">
-          <PostVotes post={entry.id} client:visible />
-          <p class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-            {
-              data.source && (
-                <a href={data.source.url} target="_blank" rel="noopener" class="link">
-                  first posted as a {data.source.label}
-                </a>
-              )
-            }
-            <a href={`${site.links.github}/blog/edit/main/${sourcePath}`} target="_blank" rel="noopener" class="link">
-              fix a mistake on GitHub
-            </a>
-          </p>
-        </div>
-
-        <nav class="mt-8 grid gap-4 sm:grid-cols-2" aria-label="More writing">
+        <nav class="grid gap-4 border-t border-line pt-8 sm:grid-cols-2" aria-label="More writing">
           {older && <PostCard label="older" entry={older} />}
           {newer && <PostCard label="newer" entry={newer} class="sm:col-start-2" />}
         </nav>
-
-        <Comments post={entry.id} client:visible />
       </div>
     </footer>
   </article>

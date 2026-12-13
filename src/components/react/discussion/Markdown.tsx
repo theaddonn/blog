@@ -1,81 +1,76 @@
 /**
- * The bit of Markdown comments understand: paragraphs, line breaks, `code`, fenced code blocks,
- * **bold**, *italic*, > quotes, - lists, [links](https://…) and bare links. Built as React elements,
- * never as HTML, so nothing anyone writes can run on the page.
+ * Comments in GitHub-flavoured Markdown: emphasis, ~~strike~~, `code`, fenced code blocks, quotes,
+ * lists and task lists, tables, links and bare URLs. Rendered as React elements with raw HTML
+ * switched off, so nothing anyone writes can run on the page; `javascript:` and other unsafe links
+ * are dropped by react-markdown. Headings come out as bold lines (a comment has no sections) and
+ * images as links (no tracking pixels or giant pictures in a thread).
+ *
+ * Long comments are folded to a few paragraphs' height with "Read more", like YouTube's, so one
+ * essay doesn't push the rest of the thread off the screen.
  */
 
-import { Fragment, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type ComponentProps } from 'react';
+import ReactMarkdown, { type Components } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
 
-type Block = { kind: 'code'; text: string } | { kind: 'quote' | 'list' | 'paragraph'; lines: string[] };
+/** Taller than this (in px) and a comment is folded. */
+const FOLD_AT = 320;
 
-function blocks(source: string): Block[] {
-  const result: Block[] = [];
-  const lines = source.split('\n');
-  for (let i = 0; i < lines.length; i++) {
-    const line = lines[i];
-    if (line.trimStart().startsWith('```')) {
-      const code: string[] = [];
-      while (++i < lines.length && !lines[i].trimStart().startsWith('```')) code.push(lines[i]);
-      result.push({ kind: 'code', text: code.join('\n') });
-      continue;
-    }
-    if (!line.trim()) continue;
-    const kind = /^\s*>/.test(line) ? 'quote' : /^\s*[-*]\s+/.test(line) ? 'list' : 'paragraph';
-    const last = result.at(-1);
-    const text = kind === 'quote' ? line.replace(/^\s*>\s?/, '') : kind === 'list' ? line.replace(/^\s*[-*]\s+/, '') : line;
-    // A line continues the block above it if it's the same kind and no blank line came between.
-    if (last && last.kind === kind && i > 0 && lines[i - 1].trim()) last.lines.push(text);
-    else result.push({ kind, lines: [text] });
-  }
-  return result;
-}
+const Heading = ({ children }: ComponentProps<'h1'>) => <p className="font-semibold text-ink">{children}</p>;
 
-const INLINE = /(`[^`\n]+`)|(\*\*[^*\n]+\*\*)|(\*[^*\s][^*\n]*\*|_[^_\s][^_\n]*_)|\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]*[^\s<.,:;"')\]!?])/g;
-
-function inline(text: string): ReactNode[] {
-  const nodes: ReactNode[] = [];
-  let last = 0;
-  for (const match of text.matchAll(INLINE)) {
-    if (match.index > last) nodes.push(text.slice(last, match.index));
-    const [whole, code, bold, italic, label, href, bare] = match;
-    const key = match.index;
-    if (code) nodes.push(<code key={key}>{code.slice(1, -1)}</code>);
-    else if (bold) nodes.push(<strong key={key}>{bold.slice(2, -2)}</strong>);
-    else if (italic) nodes.push(<em key={key}>{italic.slice(1, -1)}</em>);
-    else if (href) nodes.push(<Link key={key} href={href}>{label}</Link>);
-    else if (bare) nodes.push(<Link key={key} href={bare}>{bare.replace(/^https?:\/\//, '')}</Link>);
-    else nodes.push(whole);
-    last = match.index + whole.length;
-  }
-  if (last < text.length) nodes.push(text.slice(last));
-  return nodes;
-}
-
-function Link({ href, children }: { href: string; children: ReactNode }) {
-  return (
+const components: Components = {
+  a: ({ href, children }) => (
     <a href={href} target="_blank" rel="nofollow ugc noopener" className="link">
       {children}
     </a>
-  );
-}
-
-const withBreaks = (lines: string[]) =>
-  lines.map((line, index) => (
-    <Fragment key={index}>
-      {index > 0 && <br />}
-      {inline(line)}
-    </Fragment>
-  ));
-
-export function Markdown({ source }: { source: string }) {
-  return (
-    <div className="comment-body">
-      {blocks(source).map((block, index) => {
-        if (block.kind === 'code') return <pre key={index}><code>{block.text}</code></pre>;
-        if (block.kind === 'quote') return <blockquote key={index}>{withBreaks(block.lines)}</blockquote>;
-        if (block.kind === 'list') return <ul key={index}>{block.lines.map((line, item) => <li key={item}>{inline(line)}</li>)}</ul>;
-        return <p key={index}>{withBreaks(block.lines)}</p>;
-      })}
+  ),
+  img: ({ src, alt }) =>
+    typeof src === 'string' ? (
+      <a href={src} target="_blank" rel="nofollow ugc noopener" className="link">
+        {alt || 'image'}
+      </a>
+    ) : null,
+  h1: Heading,
+  h2: Heading,
+  h3: Heading,
+  h4: Heading,
+  h5: Heading,
+  h6: Heading,
+  table: ({ children }) => (
+    <div className="comment-table">
+      <table>{children}</table>
     </div>
+  ),
+};
+
+export function Markdown({ source, fold = true }: { source: string; fold?: boolean }) {
+  const body = useRef<HTMLDivElement>(null);
+  const [tall, setTall] = useState(false);
+  const [open, setOpen] = useState(false);
+
+  useLayoutEffect(() => {
+    const element = body.current;
+    if (!fold || !element) return;
+    const measure = () => setTall(element.scrollHeight > FOLD_AT + 80);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [fold, source]);
+
+  const folded = tall && !open;
+  return (
+    <>
+      <div ref={body} className="comment-body" data-folded={folded || undefined} style={folded ? { maxHeight: FOLD_AT } : undefined}>
+        <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml components={components}>
+          {source}
+        </ReactMarkdown>
+      </div>
+      {tall && (
+        <button type="button" className="mt-1 text-sm font-semibold text-ink hover:underline" onClick={() => setOpen(!open)} aria-expanded={open}>
+          {open ? 'Show less' : 'Read more'}
+        </button>
+      )}
+    </>
   );
 }
