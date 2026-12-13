@@ -14,34 +14,33 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
 
 <Base title={pages.writing.title} description={pages.writing.description}>
   <PageHeader title="Writing">
-    Things I had to work out myself because they weren’t written down anywhere. Posts are long, notes are short, and
-    references are docs for formats &amp; systems.
+    Things I had to work out myself because they weren’t written down anywhere.
   </PageHeader>
 
   <section class="container-page">
-    <div class="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-      <div class="flex flex-wrap gap-2" role="group" aria-label="Filter by kind" data-filters>
-        <button type="button" class="chip" data-kind="all" aria-pressed="true">all</button>
+    {/* Quiet text toggles: which kinds to show, which order, and the feed. */}
+    <div class="mt-8 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 text-sm">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-3" role="group" aria-label="Filter by kind" data-filters>
+        <button type="button" class="sort-btn" data-kind="all" aria-pressed="true">all</button>
         {
           kinds.map((kind) => (
-            <button type="button" class="chip" data-kind={kind} aria-pressed="false">
+            <button type="button" class="sort-btn" data-kind={kind} aria-pressed="false">
               {kindLabel[kind].toLowerCase()}s
             </button>
           ))
         }
       </div>
-      <div class="flex items-center gap-4 text-sm">
-        <div class="flex items-center gap-3" role="group" aria-label="Sort" data-sorts>
+      <div class="flex items-center gap-4">
+        <div class="flex items-center gap-4" role="group" aria-label="Sort" data-sorts>
           <button type="button" class="sort-btn" data-sort="new" aria-pressed="true">new</button>
           <button type="button" class="sort-btn" data-sort="top" aria-pressed="false">top</button>
         </div>
-        <span class="h-4 w-px bg-line" aria-hidden="true"></span>
         <a href={href('/rss.xml')} class="link tap">rss</a>
       </div>
     </div>
 
-    <div class="mt-5" data-rows>
-      {writing.map((entry) => <WritingItem entry={entry} />)}
+    <div class="writing-list mt-8" data-rows>
+      {writing.map((entry, index) => <WritingItem entry={entry} lead={index === 0} />)}
     </div>
   </section>
 </Base>
@@ -55,6 +54,18 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
     const items = [...list.querySelectorAll<HTMLElement>('[data-post]')];
     let stats: Stats = {};
 
+    // The first post showing is the lead: the wide picture and the summary. Its picture is then
+    // shown wider, so the browser is told to pick a bigger file.
+    const markLead = () => {
+      const lead = [...list.children].find((item) => !(item as HTMLElement).hidden);
+      for (const item of items) {
+        const isLead = item === lead;
+        item.toggleAttribute('data-lead', isLead);
+        const picture = item.querySelector('img');
+        if (picture) picture.sizes = (isLead ? picture.dataset.sizesLead : picture.dataset.sizesCard) ?? picture.sizes;
+      }
+    };
+
     // Kind filter.
     const filters = document.querySelectorAll<HTMLButtonElement>('[data-filters] button');
     filters.forEach((button) =>
@@ -62,6 +73,7 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
         const kind = button.dataset.kind;
         filters.forEach((other) => other.setAttribute('aria-pressed', String(other === button)));
         items.forEach((item) => (item.hidden = kind !== 'all' && item.dataset.kind !== kind));
+        markLead();
       }),
     );
 
@@ -72,6 +84,7 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
       sorts.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.sort === sort)));
       const score = (item: HTMLElement) => (sort === 'top' ? (stats[item.dataset.post!]?.score ?? 0) : 0);
       list.append(...items.toSorted((a, b) => score(b) - score(a) || items.indexOf(a) - items.indexOf(b)));
+      markLead();
     };
     sorts.forEach((button) =>
       button.addEventListener('click', () => {
@@ -85,21 +98,11 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
     );
     order();
 
-    // Scores and comment counts come from the comments API; the list works without them.
+    // Scores come from the comments API and only matter for "top"; the list works without them.
     fetch('/api/posts')
       .then((response) => (response.ok ? (response.json() as Promise<{ posts: Stats }>) : Promise.reject()))
       .then(({ posts }) => {
         stats = posts;
-        for (const item of items) {
-          const { score = 0, comments = 0 } = stats[item.dataset.post!] ?? {};
-          const show = (selector: string, value: number, visible: boolean) => {
-            const element = item.querySelector<HTMLElement>(selector)!;
-            element.querySelector('span')!.textContent = String(value);
-            element.hidden = !visible;
-          };
-          show('[data-score]', score, score !== 0);
-          show('[data-comments]', comments, comments > 0);
-        }
         order();
       })
       .catch(() => {});

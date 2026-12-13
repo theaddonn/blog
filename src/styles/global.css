@@ -117,7 +117,7 @@
 /* The type scale. Every font size on the site is one of these; Tailwind's own names, our values.
    2xs  data in mono: dates, languages, star counts, keys
    xs   labels and meta: area names, captions, counts, eyebrows
-   sm   secondary text: navigation, footer, buttons, chips, small links
+   sm   secondary text: navigation, footer, buttons, small links
    base interface text: rows, lists, menus
    lg   reading text: posts, the intro on the home page
    xl   small headings: h3 in posts, card titles
@@ -271,34 +271,6 @@
   .icon-btn, .stack-name, header a, [data-contact] a { border-radius: var(--radius-key); }
   @media (pointer: coarse) {
     .icon-btn { width: 40px; height: 40px; }
-  }
-
-  /* A filter button on the writing index. */
-  .chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.45rem;
-    height: 1.9rem;
-    padding-inline: 0.65rem;
-    border: 1px solid var(--line);
-    border-radius: var(--radius-pill);
-    font-size: var(--text-sm);
-    color: var(--body);
-    cursor: pointer;
-    white-space: nowrap;
-    transition: border-color var(--hover-duration), background-color var(--hover-duration), color var(--hover-duration);
-  }
-  /* A short label like "all" would make a circle; every chip stays a pill. */
-  .chip { min-width: 2.9rem; justify-content: center; }
-  .chip:hover { border-color: var(--line-strong); color: var(--ink); }
-  .chip[aria-pressed='true'] {
-    border-color: var(--ink);
-    background: var(--ink);
-    color: var(--paper);
-  }
-  /* A finger needs a bigger target than a pointer. */
-  @media (pointer: coarse) {
-    .chip { height: 2.5rem; padding-inline: 0.75rem; }
   }
 
   /* A link to another post. Hovering only firms up its edge and paper, like any other hover. */
@@ -651,97 +623,48 @@
     }
   }
 
-  /* The writing index: one post per row, its picture on the right, like a feed. */
-  .writing-item { border-top: 1px solid var(--line); }
-  .writing-link {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 6rem;
-    /* meta, title, summary, data line, spare room: when the picture is taller than the text beside
-       it, the spare row takes the difference, not the gaps between the lines. */
-    /* On a phone the picture spans the meta line and the title; its spare height goes under the
-       title, so a one-line title still hangs from the meta line. */
-    grid-template-rows: auto 1fr auto auto;
-    align-items: start;
-    column-gap: 1.25rem;
-    padding-block: 1.35rem;
-  }
-  /* On a phone the picture sits beside the meta line and title only; the summary and data line run
-     the full width under them, so the summary isn't squeezed to a few words a line. The data line
-     breaks between items, never inside one. */
-  .writing-meta { grid-column: 1; grid-row: 1; }
-  .writing-title { grid-column: 1; grid-row: 2; }
-  .writing-text { grid-column: 1 / -1; grid-row: 3; }
-  .writing-thumb { grid-column: 2; grid-row: 1 / span 2; margin-top: 0.15rem; }
-  .writing-stats { grid-column: 1 / -1; grid-row: 4; flex-wrap: wrap; }
-  .writing-stats > * { white-space: nowrap; }
-  .writing-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4rem;
-    font-size: var(--text-xs);
-    color: var(--mute);
-  }
-  .writing-swatch {
-    width: 0.6rem;
-    height: 0.6rem;
-    margin-right: 0.1rem;
-    border-radius: var(--radius-pill);
-    background: var(--fill);
-  }
+  /* The writing index: a gallery. Each post is its picture with its title and a line of data under
+     it, two to a row; the first is the lead, with a wide picture and its summary beside the title. */
+  .writing-list { display: grid; gap: 2.75rem 2rem; }
+  .writing-link { display: block; }
+  .writing-thumb { position: relative; aspect-ratio: 16 / 10; }
+  .writing-thumb > :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
   .writing-title {
-    margin-top: 0.4rem;
+    margin-top: 0.85rem;
     font-size: var(--text-base);
     font-weight: 600;
     letter-spacing: var(--tracking-tight);
     line-height: 1.3;
     color: var(--ink);
-    text-wrap: pretty;
+    text-wrap: balance;
     text-decoration: underline var(--underline-thickness) transparent;
     text-underline-offset: var(--underline-offset);
     transition: text-decoration-color var(--hover-duration);
   }
   .writing-link:hover .writing-title { text-decoration-color: var(--accent); }
-  .writing-text {
-    margin-top: 0.35rem;
-    font-size: var(--text-sm);
-    line-height: var(--text-sm--line-height);
-    color: var(--body);
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
-  }
-  .writing-stats {
-    display: flex;
-    align-items: center;
-    gap: 0.3rem 0.85rem;
-    margin-top: 0.65rem;
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    color: var(--mute);
-  }
-  .writing-count {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
-    font-variant-numeric: tabular-nums;
-  }
-  .writing-count[hidden] { display: none; }
-  .writing-thumb { aspect-ratio: 4 / 3; }
+  /* Only the lead shows its summary. */
+  .writing-text { display: none; font-size: var(--text-sm); line-height: var(--text-sm--line-height); color: var(--body); }
+  .writing-meta { display: flex; flex-wrap: wrap; align-items: baseline; margin-top: 0.3rem; font-size: var(--text-xs); color: var(--mute); }
+  .writing-meta > * + *::before { content: '·'; margin-inline: 0.45rem; font-family: var(--font-sans); font-size: var(--text-xs); }
+  .stipple-lead { display: none; }
+
+  .writing-item[data-lead] .writing-title { font-size: var(--text-xl); line-height: 1.25; }
+  .writing-item[data-lead] .writing-text { display: block; margin-top: 0.5rem; }
+  .writing-item[data-lead] .writing-meta { margin-top: 0.6rem; }
+
   @media (width >= 48rem) {
-    .writing-link { grid-template-columns: minmax(0, 1fr) 11rem; grid-template-rows: auto auto auto auto 1fr; column-gap: 2.5rem; padding-block: 1.6rem; }
-    .writing-text, .writing-stats { grid-column: 1; }
-    .writing-stats { column-gap: 1.1rem; }
-    .writing-thumb { grid-row: 1 / -1; aspect-ratio: 16 / 10; margin-top: 0.2rem; }
+    .writing-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 3.25rem; }
     .writing-title { font-size: var(--text-lg); }
-  }
-  /* The list runs the width of the page, like the lists on the home page; the text keeps a
-     comfortable measure and the picture sits at the far edge. */
-  @media (width >= 64rem) {
-    .writing-link { grid-template-columns: minmax(0, 1fr) 12.5rem; }
-    .writing-title, .writing-text { max-width: 50rem; }
+    /* The lead runs the full width. Under its picture the title and the summary sit in the same two
+       columns as the posts below. */
+    .writing-item[data-lead] { grid-column: 1 / -1; }
+    .writing-item[data-lead] .writing-link { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; }
+    .writing-item[data-lead] .writing-thumb { grid-column: 1 / -1; aspect-ratio: 12 / 5; }
+    .writing-item[data-lead] .writing-title { margin-top: 1.1rem; font-size: var(--text-2xl); line-height: 1.2; }
+    .writing-item[data-lead] .writing-about { margin-top: 1.2rem; }
+    .writing-item[data-lead] .writing-text { margin-top: 0; font-size: var(--text-base); line-height: 1.6; }
+    .writing-item[data-lead] .stipple-card { display: none; }
+    .writing-item[data-lead] .stipple-lead { display: block; }
   }
 
   /* A post's picture box, and the dotted placeholder for posts without a picture. */

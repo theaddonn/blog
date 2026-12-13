@@ -1,61 +1,63 @@
 ---
 /**
- * A post on the writing index: area and kind over the title and summary, date, read time, score
- * and comments under it, and its hero (or a stipple in its area's colour) on the right.
- * The score and comments are filled in from /api/posts once the page loads.
+ * A post on the writing index: its picture (its hero, or a stipple in its area's colour), then its
+ * title and a line of data. The first one on the page is the lead: a wide picture, with the summary
+ * beside the title. Which one leads changes with the filter and the sort (the page's script moves
+ * `data-lead`), so every item carries what both forms need.
  */
 import { Image } from 'astro:assets';
-import { ArrowBigUp, MessageCircle } from 'lucide-react';
 import Stipple from '@/components/Stipple.astro';
-import { domains } from '@/data/domains';
 import { href, isoDate, kindLabel, readingMinutes, type Entry } from '@/lib/site';
 
 interface Props {
   entry: Entry;
+  lead?: boolean;
 }
-const { entry } = Astro.props;
+const { entry, lead = false } = Astro.props;
 const { data } = entry;
+const { hero } = data;
+
+// How wide the picture is shown in each form, for the browser to pick a file by. The page's script
+// swaps them (from the data attributes) when another post becomes the lead.
+const SIZES = {
+  lead: '(min-width: 80rem) 74rem, 100vw',
+  card: '(min-width: 80rem) 36rem, (min-width: 48rem) 50vw, 100vw',
+};
 ---
 
-<article class="writing-item" data-domain={data.domain} data-kind={data.kind} data-post={entry.id} data-date={isoDate(data.date)}>
+<article class="writing-item" data-domain={data.domain} data-kind={data.kind} data-post={entry.id} data-lead={lead || undefined}>
   <a href={href(`/writing/${entry.id}`)} class="writing-link">
-    <p class="writing-meta">
-      <span class="writing-swatch" aria-hidden="true"></span>
-      <span>{domains[data.domain].short.toLowerCase()}</span>
-      <span aria-hidden="true">·</span>
-      <span>{kindLabel[data.kind].toLowerCase()}</span>
-    </p>
-    <h2 class="writing-title">{data.title}</h2>
-    <p class="writing-text">{data.description}</p>
-    <p class="writing-stats">
-      <time datetime={isoDate(data.date)}>{isoDate(data.date)}</time>
-      <span>{readingMinutes(entry.body)} min</span>
-      <span class="writing-count" data-score hidden>
-        <ArrowBigUp size={14} strokeWidth={1.75} aria-hidden="true" /><span></span>
-        <span class="sr-only">votes</span>
-      </span>
-      <span class="writing-count" data-comments hidden>
-        <MessageCircle size={13} strokeWidth={1.75} aria-hidden="true" /><span></span>
-        <span class="sr-only">comments</span>
-      </span>
-    </p>
     <div class="writing-thumb">
       {
-        data.hero ? (
+        hero ? (
           <Image
-            src={data.hero.thumb ?? data.hero.image}
+            src={hero.thumb ?? hero.image}
             alt=""
-            widths={[240, 480]}
-            sizes="(min-width: 64rem) 12.5rem, (min-width: 48rem) 11rem, 6rem"
-            class="h-full w-full object-cover"
-            style={`object-position: ${data.hero.thumb ? '50% 50%' : data.hero.position}`}
+            widths={[480, 800, 1200, 1600, 2400]}
+            sizes={lead ? SIZES.lead : SIZES.card}
+            data-sizes-lead={SIZES.lead}
+            data-sizes-card={SIZES.card}
+            loading={lead ? 'eager' : 'lazy'}
+            style={`object-position: ${hero.thumb ? '50% 50%' : hero.position}`}
           />
         ) : (
-          // The same field as the banner on the post, cropped to the middle, so the two match. The phone's
-          // box is the narrowest (4:3), so only dots inside that stay.
-          <Stipple seed={entry.id} width={300} height={100} keep={4 / 3} class="h-full w-full" />
+          // The same dots as the banner on the post, drawn once for each shape the box can take, so
+          // they stay the same size and none is cut by the frame.
+          <>
+            <Stipple seed={entry.id} width={160} height={100} class="stipple-card" />
+            <Stipple seed={entry.id} width={240} height={100} class="stipple-lead" />
+          </>
         )
       }
+    </div>
+    <h2 class="writing-title">{data.title}</h2>
+    <div class="writing-about">
+      <p class="writing-text">{data.description}</p>
+      <p class="writing-meta">
+        <span>{kindLabel[data.kind].toLowerCase()}</span>
+        <time datetime={isoDate(data.date)} class="mono">{isoDate(data.date)}</time>
+        <span class="mono">{readingMinutes(entry.body)} min</span>
+      </p>
     </div>
   </a>
 </article>
