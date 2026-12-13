@@ -22,7 +22,7 @@ const writing = defineCollection({
       draft: z.boolean().default(false),
       /** Where it was first published, if somewhere else. */
       source: z.object({ label: z.string(), url: z.url() }).optional(),
-      /** The software version the findings were checked against. */
+      /** The software version the findings were checked against. A record for the author; not shown on the page. */
       testedOn: z.string().optional(),
       /** The post this one adds to, for short follow-ups. Both link to each other. */
       extends: reference('writing').optional(),

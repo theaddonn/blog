@@ -2,9 +2,7 @@
 import { profiles, site } from '@/data/site';
 import { href } from '@/lib/site';
 
-// "x" on its own reads like a stray letter (and is a tiny target), so it's named by its address.
-const name = (label: string) => (label === 'X' ? 'x.com' : label.toLowerCase());
-const links = [...profiles.map(({ label, url }) => ({ label: name(label), url })), { label: 'rss', url: href('/rss.xml') }];
+const links = [...profiles.map(({ label, url }) => ({ label: label.toLowerCase(), url })), { label: 'rss', url: href('/rss.xml') }];
 // Profiles on other sites open in a new tab and are marked as mine; the feed is just a link.
 const isProfile = (url: string) => url.startsWith('http');
 ---

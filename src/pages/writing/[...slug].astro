@@ -50,16 +50,14 @@ const toc = headings
   .filter((heading) => heading.depth === 2)
   .map((heading) => ({ ...heading, text: heading.text.replace(/\s*\(verified[^)]*\)$/i, '') }));
 const sourcePath = entry.filePath ?? `src/content/writing/${entry.id}`;
-// What the post is, then when and how long, then what it was tested on. Dates and lengths are data, so they're in mono.
-const meta: { text: string; mono?: boolean }[][] = [
-  [{ text: domains[data.domain].short.toLowerCase() }, { text: kindLabel[data.kind].toLowerCase() }],
-  [
-    { text: isoDate(data.date), mono: true },
-    ...(data.updated ? [{ text: `updated ${isoDate(data.updated)}`, mono: true }] : []),
-    { text: `${readingMinutes(entry.body)} min`, mono: true },
-  ],
-  // What it was tried on is a third group, so on a phone it gets a line of its own.
-  ...(data.testedOn ? [[{ text: `tested on ${data.testedOn}` }]] : []),
+// One line: what the post is, then when and how long. Dates and lengths are data, so they're in mono.
+// The "updated" date is left out on a phone, where it would push the line onto a second one.
+const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
+  { text: domains[data.domain].short.toLowerCase() },
+  { text: kindLabel[data.kind].toLowerCase() },
+  { text: isoDate(data.date), mono: true },
+  ...(data.updated ? [{ text: `updated ${isoDate(data.updated)}`, mono: true, wide: true }] : []),
+  { text: `${readingMinutes(entry.body)} min`, mono: true },
 ];
 ---
 
@@ -79,22 +77,14 @@ const meta: { text: string; mono?: boolean }[][] = [
             </a>
             {data.description}
             <p slot="below" class="post-meta mt-5 text-xs text-mute">
-              {
-                meta.map((group, index) => (
-                  <>
-                    {' '}
-                    <span class="meta-group">
-                      {index === 0 && <span class="swatch mr-2 self-center" />}
-                      {group.map((item) => (
-                        <>
-                          {' '}
-                          <span class:list={['meta-item', item.mono && 'font-mono text-2xs']}>{item.text}</span>
-                        </>
-                      ))}
-                    </span>
-                  </>
-                ))
-              }
+              <span class="meta-row">
+                {meta.map((item, index) => (
+                  <span class:list={['meta-item', item.mono && 'font-mono text-2xs', item.wide && 'max-sm:hidden']}>
+                    {index === 0 && <span class="swatch mr-2" />}
+                    {item.text}
+                  </span>
+                ))}
+              </span>
             </p>
             <div slot="below" class="mt-6 border-y border-line">
               <PostBar post={entry.id} client:load />
