@@ -18,7 +18,7 @@ The comment UI is in `src/components/react/discussion/`. Type-check the Worker w
 - Comments with more than 3 links wait for approval too.
 - Reports from 3 established accounts hide a comment until it's looked at.
 - Each account can post 5 comments per 10 minutes and 40 per day. Each IP can make 20 writes a minute.
-- New accounts can vote on comments once one of their comments has been approved.
+- A comment starts with its author's upvote, like Reddit, and the author can take it back or change it. New accounts can vote on other people's comments once one of their own has been approved.
 - Votes on posts work without signing in: once per account, or once per IP (per /64 on IPv6) for people who aren't signed in. IPs are stored only as a salted hash. Posts and comments both show a score (ups minus downs). The author also sees the split, on hover.
 - Comments are capped at 4000 characters and 80 lines. Long ones are folded with "Read more".
 

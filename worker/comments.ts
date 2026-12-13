@@ -191,10 +191,20 @@ export async function addComment(request: Request, env: Env, post: string, rawMe
 
   const held = me.role === 'user' || (me.role === 'trusted' && linkCount(body) > MAX_LINKS);
   const id = crypto.randomUUID();
-  await env.DB.prepare('INSERT INTO comments (id, post, parent_id, user_id, body, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-    .bind(id, post, parent ?? null, me.id, body, held ? 'held' : 'visible', Date.now())
-    .run();
-  return json(present(await getComment(env, id), me, 0), { status: 201 });
+  // Like Reddit, a comment starts with its author's upvote, which they can take back.
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO comments (id, post, parent_id, user_id, body, status, up, created_at) VALUES (?, ?, ?, ?, ?, ?, 1, ?)').bind(
+      id,
+      post,
+      parent ?? null,
+      me.id,
+      body,
+      held ? 'held' : 'visible',
+      Date.now(),
+    ),
+    env.DB.prepare('INSERT INTO comment_votes (comment_id, user_id, value) VALUES (?, ?, 1)').bind(id, me.id),
+  ]);
+  return json(present(await getComment(env, id), me, 1), { status: 201 });
 }
 
 export async function editComment(request: Request, env: Env, id: string, rawMe: User | null) {
@@ -205,7 +215,11 @@ export async function editComment(request: Request, env: Env, id: string, rawMe:
   // An edit that adds a pile of links goes back for approval.
   const status = row.status === 'visible' && me.role !== 'admin' && linkCount(body) > MAX_LINKS ? 'held' : row.status;
   await env.DB.prepare('UPDATE comments SET body = ?, status = ?, edited_at = ? WHERE id = ?').bind(body, status, Date.now(), id).run();
-  return json(present(await getComment(env, id), me, 0));
+  return json(present(await getComment(env, id), me, await myVote(env, id, me.id)));
+}
+
+async function myVote(env: Env, id: string, userId: string) {
+  return (await env.DB.prepare('SELECT value FROM comment_votes WHERE comment_id = ? AND user_id = ?').bind(id, userId).first<number>('value')) ?? 0;
 }
 
 /** Your own comment becomes "deleted"; the author of the site removing one makes it "removed". */
@@ -222,11 +236,15 @@ export async function voteComment(request: Request, env: Env, id: string, rawMe:
   const me = signedIn(rawMe);
   const { value } = await readJson<{ value: number }>(request);
   if (![-1, 0, 1].includes(value)) throw new HttpError(400, 'A vote is -1, 0 or 1.');
-  // New accounts vote once one of their comments has been approved, so fake accounts can't pile on.
-  if (me.role === 'user') throw new HttpError(403, 'You can vote on comments once one of yours has been approved.');
   const row = await getComment(env, id);
-  if (row.user_id === me.id) throw new HttpError(400, "You can't vote on your own comment.");
-  if (row.status !== 'visible') throw new HttpError(400, "You can't vote on that.");
+  if (row.user_id === me.id) {
+    // Your own comment, as on Reddit: it starts upvoted, and you can change that, even while it waits for approval.
+    if (row.status !== 'visible' && row.status !== 'held') throw new HttpError(400, "You can't vote on that.");
+  } else {
+    // New accounts vote on others once one of their comments has been approved, so fake accounts can't pile on.
+    if (me.role === 'user') throw new HttpError(403, 'You can vote on comments once one of yours has been approved.');
+    if (row.status !== 'visible') throw new HttpError(400, "You can't vote on that.");
+  }
   await env.DB.batch([
     value
       ? env.DB.prepare(
