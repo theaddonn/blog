@@ -64,11 +64,15 @@ Every page gets a 1200×630 image for link previews (Discord, X, iMessage and so
 
 The site runs on Cloudflare at https://theaddonn.dev: the static build, plus a Worker for comments and sign-in (`wrangler.jsonc`, `worker/`).
 
+Pushing to `main` deploys it: `.github/workflows/site.yml` type-checks, builds, applies any new database migrations and deploys. It also runs once a night so star and download counts stay fresh, and checks every pull request without deploying. It needs one repository secret, `CLOUDFLARE_API_TOKEN`: a Cloudflare API token from the "Edit Cloudflare Workers" template with "D1: Edit" added.
+
+To deploy by hand instead:
+
 ```sh
 GITHUB_TOKEN=$(gh auth token) pnpm run deploy
 ```
 
-That builds the site, applies any new database migrations and deploys. `worker/README.md` has the secrets it needs and how to run comments locally.
+`worker/README.md` has the secrets the Worker needs and how to run comments locally.
 
 To host the static part somewhere else, two environment variables control where it expects to live:
 
