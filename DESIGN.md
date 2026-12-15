@@ -104,6 +104,8 @@ Nothing a comment says about an action stays on the page. Why a vote is off, tha
 
 A vote never moves a comment: the order is set when the comments load and when the sort is changed. A comment just written goes first among its siblings and is tinted for a moment, and so is one arrived at by its link (`#comment-<id>`: the time next to its author, or "copy link" in its menu). Replies it is under unfold, and a chain too deep to show in place opens on its own.
 
+A vote that won't count is never shown and then taken back: the page knows who may vote (a new account can't vote on other people's comments until one of its own has been approved) and says why before anything changes. Questions (delete, remove, ban) are asked in place with yes and no, in the thread and in the author's waiting list alike, never in a browser dialog. A table in a comment keeps its words whole and scrolls sideways when it doesn't fit.
+
 One reply or edit box is open at a time. What is typed is kept as a draft until it is sent, so closing a box, a reload or signing in loses nothing, and Escape only closes a box with nothing new in it. Folding a thread (its line, or "hide replies" in the menu) hides the replies, not the comment.
 
 ## Motion

@@ -166,9 +166,14 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
     ? 'sign in to vote'
     : me.banned
       ? "you can't vote"
-      : comment.own || comment.status === 'visible'
+      : comment.own
         ? undefined
-        : 'not open for votes yet';
+        : // Said before the vote, not after it has been shown and taken back.
+          me.trusted === false
+          ? 'you can vote on comments once one of yours has been approved'
+          : comment.status === 'visible'
+            ? undefined
+            : 'not open for votes yet';
 
   return (
     <li id={`comment-${comment.id}`} className="comment">

@@ -57,6 +57,8 @@ export const publicUser = (user: User) => ({
   github: user.github_login,
   admin: user.role === 'admin',
   banned: user.role === 'banned',
+  /** May vote on other people's comments: not a new account before one of its own has been approved (voteComment). */
+  trusted: user.role === 'trusted' || user.role === 'admin',
 });
 
 // ------------------------------------------------------------- pending state
