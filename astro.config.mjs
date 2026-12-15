@@ -30,8 +30,6 @@ export default defineConfig({
     react(),
     mdx(),
     sitemap({
-      // The mock-ups under /proto only exist on a working copy.
-      filter: (page) => !page.includes('/proto/'),
       // A post says when it last changed; the home page and the writing index change with the newest.
       serialize(item) {
         const path = new URL(item.url).pathname;
