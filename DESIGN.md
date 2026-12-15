@@ -96,6 +96,14 @@ A link to the site shows a card (`src/lib/og/`). Every card is the same: the tit
 
 No app says which theme its reader uses, so there are three versions. Light, like the site by default, for everywhere. Dark for Discord, where nearly everyone reads on a dark ground and a light card glares: Discord says who it is when it fetches a page, and the Worker points it at the dark card. Dark without the site's name for X, which lays its own title label over that corner and prints the domain under the card; X reads its own tag, so that one needs no guessing.
 
+## Comments
+
+Nothing a comment says about an action stays on the page. Why a vote is off, that a link was copied, that something failed: a short notice at the bottom of the window (`src/lib/notice.ts`), the main button's ink on paper turned round, gone after a few seconds. Only what is true for as long as it shows stays in place: "pending", a question waiting for yes or no, an error about the text in a box.
+
+A vote never moves a comment: the order is set when the comments load and when the sort is changed. A comment just written goes first among its siblings and is tinted for a moment, and so is one arrived at by its link (`#comment-<id>`: the time next to its author, or "copy link" in its menu). Replies it is under unfold, and a chain too deep to show in place opens on its own.
+
+One reply or edit box is open at a time. What is typed is kept as a draft until it is sent, so closing a box, a reload or signing in loses nothing, and Escape only closes a box with nothing new in it. Folding a thread (its line, or "hide replies" in the menu) hides the replies, not the comment.
+
 ## Motion
 
 - Moving between pages is a plain cross-fade. Nothing slides or flies, the header does not animate, and no element is given a shared `transition:name` (titles used to morph between the list and the post, which read as text moving around).

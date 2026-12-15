@@ -34,14 +34,14 @@ export function Moderation({ post, comments }: { post: string; comments: Comment
             <div className="mt-1">
               <Markdown source={comment.body} />
             </div>
-            <div className="mt-1 flex gap-3 text-xs text-mute">
-              <button type="button" className="hover:text-ink" onClick={() => act(`comments/${comment.id}/approve`, { body: {} })}>
+            <div className="mt-1 flex gap-3 text-xs text-mute pointer-coarse:gap-6">
+              <button type="button" className="tap hover:text-ink" onClick={() => act(`comments/${comment.id}/approve`, { body: {} })}>
                 approve
               </button>
-              <button type="button" className="hover:text-ink" onClick={() => act(`comments/${comment.id}`, { method: 'DELETE' })}>
+              <button type="button" className="tap hover:text-ink" onClick={() => act(`comments/${comment.id}`, { method: 'DELETE' })}>
                 remove
               </button>
-              <button type="button" className="hover:text-ink" onClick={() => confirm(`Ban ${comment.author?.name}?`) && act(`comments/${comment.id}/ban`, { body: {} })}>
+              <button type="button" className="tap hover:text-ink" onClick={() => confirm(`Ban ${comment.author?.name}?`) && act(`comments/${comment.id}/ban`, { body: {} })}>
                 ban
               </button>
             </div>

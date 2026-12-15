@@ -21,7 +21,7 @@ export function SignIn({ github, discord }: Props) {
   if (!github && !discord) return <p className="text-sm text-mute">commenting is switched off for now.</p>;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[var(--radius-box)] bg-sunken px-4 py-3">
+    <div data-sign-in className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-[var(--radius-box)] bg-sunken px-4 py-3">
       <p className="text-sm text-body">sign in to comment with</p>
       <div className="flex flex-wrap gap-2">
         {github && (

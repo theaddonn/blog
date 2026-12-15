@@ -371,6 +371,45 @@
     transition: border-color var(--hover-duration);
   }
   .composer:hover, .composer:focus-within { border-color: var(--line-strong); }
+  /* Its text has no ring of its own: reached by the keyboard, the card's edge is the ring. */
+  .composer:has(textarea:focus-visible) { border-color: var(--ink); }
+
+  /* A short notice at the bottom of the window (src/lib/notice.ts): ink on paper turned round,
+     like the main button. It fades in and is simply gone when its time is up. */
+  #notices {
+    position: fixed;
+    z-index: 60;
+    inset-inline: 0;
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+    display: flex;
+    justify-content: center;
+    padding-inline: 1rem;
+    pointer-events: none;
+  }
+  .notice {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    max-width: 100%;
+    padding: 0.5rem 0.9rem;
+    border-radius: var(--radius-box);
+    background: var(--ink);
+    font-size: var(--text-sm);
+    line-height: 1.4;
+    color: var(--paper);
+    pointer-events: auto;
+    animation: notice-in 140ms ease-out;
+  }
+  .notice button {
+    flex: none;
+    font-weight: 600;
+    text-decoration: underline var(--underline-thickness);
+    text-underline-offset: var(--underline-offset);
+    cursor: pointer;
+  }
+  @keyframes notice-in {
+    from { opacity: 0; }
+  }
 
   /* A comment: the avatar heads a rail, and the rail's line runs down beside the replies. */
   .comment {
@@ -382,6 +421,13 @@
   @media (width < 40rem) {
     .comment .comment { grid-template-columns: 1.4rem minmax(0, 1fr); column-gap: 0.5rem; }
     .comment .comment .comment-rail > :first-child { width: 1.4rem; height: 1.4rem; }
+  }
+  /* A comment without its replies. Arrived at (just written, or by its link), it is tinted for a
+     moment; the tint reaches a little past the text. With reduced motion it holds instead. */
+  .comment-own { margin: -0.3rem -0.6rem; padding: 0.3rem 0.6rem; border-radius: var(--radius-key); }
+  .comment-own[data-flash] { animation: flash 2.4s var(--ease-out); }
+  @media (prefers-reduced-motion: reduce) {
+    .comment-own[data-flash] { background: var(--accent-soft); }
   }
   .comment-rail {
     display: flex;
@@ -420,6 +466,9 @@
     outline: none;
   }
   .menu-item[data-highlighted] { background: var(--sunken); color: var(--ink); }
+  @media (pointer: coarse) {
+    .menu-item { display: flex; align-items: center; min-height: 2.5rem; }
+  }
 
   /* Markdown in comments: the post's look, a size down and tighter. */
   .comment-body { overflow-wrap: anywhere; overflow: hidden; }

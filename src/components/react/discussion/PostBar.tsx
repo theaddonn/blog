@@ -4,9 +4,10 @@
  * network when not signed in.
  */
 
-import { useState } from 'react';
-import { Check, Forward, MessageCircle } from 'lucide-react';
+import { Forward, MessageCircle } from 'lucide-react';
+import { notice } from '@/lib/notice';
 import { api, shownCount, update, useDiscussion, type Votes } from './api';
+import { pageUrl, shareLink } from './share';
 import { VoteControl } from './VoteControl';
 
 export default function PostBar({ post }: { post: string }) {
@@ -24,6 +25,7 @@ export default function PostBar({ post }: { post: string }) {
       update((current) => ({ ...current, votes: fresh }));
     } catch {
       update((current) => ({ ...current, votes: before }));
+      notice("couldn't save your vote");
     }
   }
 
@@ -48,28 +50,11 @@ export default function PostBar({ post }: { post: string }) {
   );
 }
 
-/** The system share sheet on phones; elsewhere, copies the link. */
+/** Only an icon (the arrow from the same family as the votes). */
 function ShareButton() {
-  const [copied, setCopied] = useState(false);
-
-  async function share() {
-    const url = location.href.split('#')[0];
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-      await navigator.share({ title: document.title, url }).catch(() => undefined);
-      return;
-    }
-    await navigator.clipboard.writeText(url);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
-  }
-
   return (
-    // Only an icon (the arrow from the same family as the votes); words appear once the link is copied.
-    <button type="button" className="bar-btn hit ml-auto" onClick={share} aria-label="Share this post" title="share">
-      <span className="text-sm" aria-live="polite">
-        {copied && 'link copied'}
-      </span>
-      {copied ? <Check size={18} strokeWidth={1.75} aria-hidden /> : <Forward size={20} strokeWidth={1.75} aria-hidden />}
+    <button type="button" className="bar-btn hit ml-auto" onClick={() => shareLink(pageUrl())} aria-label="Share this post" title="share">
+      <Forward size={20} strokeWidth={1.75} aria-hidden />
     </button>
   );
 }

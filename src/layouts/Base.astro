@@ -149,5 +149,7 @@ const commands = {
     </main>
     <Footer />
     <CommandMenu client:idle {...commands} transition:persist="command-menu" />
+    {/* Short notices ("link copied"), filled by src/lib/notice.ts. In the page before its text, so screen readers read it out. */}
+    <div id="notices" role="status" aria-live="polite" transition:persist="notices"></div>
   </body>
 </html>

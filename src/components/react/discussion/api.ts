@@ -4,6 +4,7 @@
  */
 
 import { useEffect, useSyncExternalStore } from 'react';
+import { notice } from '@/lib/notice';
 
 export interface Me {
   id: string;
@@ -120,7 +121,9 @@ export function load(post: string) {
       ]);
       set({ status: 'ready', post, data, config });
     } catch {
-      set({ status: 'error', post });
+      // What is already on the page stays, with whatever is being typed into it.
+      if (state.status === 'ready' && state.post === post) notice("couldn't refresh the comments");
+      else set({ status: 'error', post });
     } finally {
       loading = undefined;
     }
@@ -132,6 +135,40 @@ export function load(post: string) {
 export function update(change: (data: PostData) => PostData) {
   if (state.data) set({ data: change(state.data) });
 }
+
+/** The loaded data as it is this instant, for code that runs between a change and the next render. */
+export const loaded = () => state.data;
+
+// ---------------------------------------------------------------- drafts
+
+/**
+ * What someone has typed and not sent, by where they typed it, kept for the visit: closing a reply
+ * box, a reload or signing in doesn't lose it.
+ */
+const DRAFTS = 'comment-drafts';
+let kept: Record<string, string> | undefined;
+function all() {
+  if (kept) return kept;
+  try {
+    kept = JSON.parse(sessionStorage.getItem(DRAFTS) ?? '{}') as Record<string, string>;
+  } catch {
+    kept = {};
+  }
+  return kept;
+}
+export const drafts = {
+  get: (key: string) => all()[key] ?? '',
+  set(key: string, text: string) {
+    const drafts = all();
+    if (text) drafts[key] = text;
+    else delete drafts[key];
+    try {
+      sessionStorage.setItem(DRAFTS, JSON.stringify(drafts));
+    } catch {
+      // Storage can be blocked; then a draft only lasts until the page is left.
+    }
+  },
+};
 
 // Signing in happens in a popup, which says so over this channel; then reload what we show.
 if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
