@@ -13,6 +13,8 @@ export interface Me {
   github: string | null;
   admin: boolean;
   banned: boolean;
+  /** May vote on other people's comments: not a new account before one of its own has been approved. */
+  trusted: boolean;
 }
 
 export interface Author {

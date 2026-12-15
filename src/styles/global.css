@@ -523,7 +523,10 @@
   }
   .comment-body hr { border: 0; border-top: 1px solid var(--line); }
   .comment-body del { color: var(--mute); }
+  /* A comment's text may break anywhere; in a table that would squeeze every column to a letter's
+     width. There words stay whole, and a table too wide for the column scrolls. */
   .comment-table { overflow-x: auto; }
+  .comment-table :is(th, td, code) { overflow-wrap: normal; }
   .comment-table table { border-collapse: collapse; font-size: var(--text-sm); }
   .comment-table :is(th, td) { padding: 0.3rem 0.7rem; border: 1px solid var(--line); text-align: left; }
   .comment-table th { background: var(--sunken); color: var(--ink); font-weight: 600; }
