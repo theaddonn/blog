@@ -15,9 +15,14 @@ const segments = SPECTRUM_ORDER.map((area) => ({ area, projects: projects.filter
 
 <Base title={pages.about.title}>
   <PageHeader title="About">
-    {/* Two columns a project on a phone, four from there up, so the dots are the size of the home page's strips. */}
-    <AreaStrip slot="below" segments={segments} per={2} class="mt-4 sm:hidden" />
-    <AreaStrip slot="below" segments={segments} per={4} class="mt-4 max-w-[var(--reading-width)] max-sm:hidden" />
+    {/* Two columns a project on a phone, four from there up, so the dots are the size of the home
+        page's strips. One of the two shows; the strip sets its own `display`, so its box is what is hidden. */}
+    <div slot="below" class="mt-4 sm:hidden">
+      <AreaStrip segments={segments} per={2} />
+    </div>
+    <div slot="below" class="mt-4 max-w-[var(--reading-width)] max-sm:hidden">
+      <AreaStrip segments={segments} per={4} />
+    </div>
   </PageHeader>
 
   <div class="container-page">
