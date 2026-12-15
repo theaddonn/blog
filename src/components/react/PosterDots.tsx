@@ -46,6 +46,9 @@ type Pace = 'rest' | 'tide' | 'lively';
  * the colours of the page's theme. With reduced motion, and on a touch screen, it stays the still
  * picture: a finger on it is usually the start of a scroll.
  *
+ * When the still picture is coming in (the first time the page is opened in a visit), it waits
+ * until that is done.
+ *
  * Expects to sit inside the picture's box (`[data-poster]`), which also holds the type (`[data-poster-ink]`).
  */
 export default function PosterDots() {
@@ -229,13 +232,10 @@ export default function PosterDots() {
     };
 
     const resizes = new ResizeObserver(fit);
-    resizes.observe(panel);
-    for (const ink of type) resizes.observe(ink);
     const sight = new IntersectionObserver(([entry]) => {
       onScreen = entry?.isIntersecting ?? true;
       if (onScreen) wake();
     });
-    sight.observe(panel);
     // The dots have their own colours on each page: drawn again at once, in the same frame as the page.
     const themes = new MutationObserver(() => {
       tone = toneNow();
@@ -244,15 +244,27 @@ export default function PosterDots() {
     });
     themes.observe(root, { attributes: true, attributeFilter: ['data-theme'] });
 
-    panel.addEventListener('pointermove', follow);
-    panel.addEventListener('pointerleave', release);
-    stillQuery.addEventListener('change', wake);
-    hoverQuery.addEventListener('change', wake);
-    // The name's width changes when its font arrives.
-    document.fonts?.ready.then(() => frame && fit());
-    fit();
+    let mounted = true;
+    const start = () => {
+      if (!mounted) return;
+      resizes.observe(panel);
+      for (const ink of type) resizes.observe(ink);
+      sight.observe(panel);
+      panel.addEventListener('pointermove', follow);
+      panel.addEventListener('pointerleave', release);
+      stillQuery.addEventListener('change', wake);
+      hoverQuery.addEventListener('change', wake);
+      // The name's width changes when its font arrives.
+      document.fonts?.ready.then(() => frame && fit());
+      fit();
+    };
+    // The still picture's dots may be coming in: take over once they are all there.
+    const comingIn = [...panel.querySelectorAll<SVGElement>('.poster-still')].flatMap((still) => still.getAnimations?.({ subtree: true }) ?? []);
+    if (comingIn.length) Promise.allSettled(comingIn.map((animation) => animation.finished)).then(start);
+    else start();
 
     return () => {
+      mounted = false;
       cancelAnimationFrame(request);
       window.clearTimeout(timer);
       resizes.disconnect();

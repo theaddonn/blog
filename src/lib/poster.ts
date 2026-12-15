@@ -78,6 +78,8 @@ export interface Spot {
   y: number;
   /** How far along the picture it is, 0 in the gold corner to 1 in the indigo one. */
   along: number;
+  /** Which step of the colour run it is in, from 0 in the gold corner. The steps are bands across the picture. */
+  step: number;
   /** Its colour on the light page and on the dark one. */
   color: Record<Tone, string>;
 }
@@ -107,8 +109,8 @@ export function lattice({ across, rows }: Frame): Spot[] {
   const [first, last] = [Math.min(...reach), Math.max(...reach)];
   return spots.map((spot, i) => {
     const along = (reach[i]! - first) / (last - first);
-    const shade = Math.round(along * HUES * SHADES) / SHADES;
-    return { ...spot, along, color: { light: spectrum(shade, 'light'), dark: spectrum(shade, 'dark') } };
+    const step = Math.round(along * HUES * SHADES);
+    return { ...spot, along, step, color: { light: spectrum(step / SHADES, 'light'), dark: spectrum(step / SHADES, 'dark') } };
   });
 }
 
