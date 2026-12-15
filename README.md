@@ -96,6 +96,10 @@ Two things to know:
 - After changing how share cards look, raise `CARD_VERSION` in `src/lib/og/cards.ts`. Discord and X keep a card for days; a new address makes them fetch it again.
 - When a fetch fails, or in dev, the numbers in `src/data/` are used. "Users reached" adds stars, release downloads, and Marketplace sales estimated from the hand-counted ratings in `src/data/reach.ts`.
 
+## Commits
+
+Commit messages and pull request titles follow [Conventional Commits](https://www.conventionalcommits.org): `type(scope): summary`, such as `fix(comments): keep a draft when the box closes` or `docs: explain the share cards`. The types in use are `feat`, `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `ci` and `chore`; the scope is optional.
+
 ## Deploy
 
 Push to `main`. [`.github/workflows/site.yml`](.github/workflows/site.yml) type-checks, builds, applies new database migrations and deploys to https://theaddonn.dev. It also runs every night to refresh the numbers, and checks every pull request without deploying.
