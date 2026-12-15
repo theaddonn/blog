@@ -95,8 +95,13 @@ const commands = {
             } catch {}
             root.dataset.theme = next;
           };
-          // Where the browser can, the new theme comes in through dots ("Switching theme" in global.css).
+          // Where the browser can, the new theme spreads out from the theme button ("Switching theme" in global.css).
           if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return swap();
+          const button = document.querySelector('[data-theme-toggle]')?.getBoundingClientRect();
+          if (button) {
+            root.style.setProperty('--theme-x', `${button.left + button.width / 2}px`);
+            root.style.setProperty('--theme-y', `${button.top + button.height / 2}px`);
+          }
           root.dataset.themeSwitch = '';
           document.startViewTransition(swap).finished.finally(() => delete root.dataset.themeSwitch);
         };
