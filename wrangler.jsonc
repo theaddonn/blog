@@ -11,8 +11,9 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
+    // The API, and the pages (so Discord can be given the dark share card; see worker/index.ts).
     // Everything else is served straight from dist/ without running the Worker.
-    "run_worker_first": ["/api/*"],
+    "run_worker_first": ["/api/*", "/", "/about", "/about/", "/writing", "/writing/*"],
   },
   "routes": [
     { "pattern": "theaddonn.dev", "custom_domain": true },
