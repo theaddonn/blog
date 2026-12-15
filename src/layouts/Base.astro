@@ -89,10 +89,16 @@ const commands = {
         // Used by the toggle in the header and by the search menu.
         window.__toggleTheme = () => {
           const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
-          try {
-            localStorage.setItem('theme', next);
-          } catch {}
-          root.dataset.theme = next;
+          const swap = () => {
+            try {
+              localStorage.setItem('theme', next);
+            } catch {}
+            root.dataset.theme = next;
+          };
+          // Where the browser can, the new theme comes in through dots ("Switching theme" in global.css).
+          if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return swap();
+          root.dataset.themeSwitch = '';
+          document.startViewTransition(swap).finished.finally(() => delete root.dataset.themeSwitch);
         };
       })();
     </script>
