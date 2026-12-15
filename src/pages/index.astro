@@ -1,16 +1,12 @@
 ---
-import { Image } from 'astro:assets';
 import Base from '@/layouts/Base.astro';
-import avatar from '@/assets/avatar.jpg';
 import ArrowLink from '@/components/ArrowLink.astro';
 import ContactIcons from '@/components/ContactIcons.astro';
-import PostRow from '@/components/PostRow.astro';
-import ProjectGroup from '@/components/ProjectGroup.astro';
-import Section from '@/components/Section.astro';
-import Stack from '@/components/react/Stack';
-import { repoUrl } from '@/data/projects';
+import Latest from '@/components/home/Latest.astro';
+import Poster from '@/components/home/Poster.astro';
+import WorkArea from '@/components/home/WorkArea.astro';
 import { site } from '@/data/site';
-import { DOMAIN_IDS, STACK_ORDER, domains, type DomainId } from '@/data/domains';
+import { DOMAIN_IDS, domains, type DomainId } from '@/data/domains';
 import { getProjects, getWriting, href } from '@/lib/site';
 import { getStats } from '@/lib/reach';
 
@@ -19,92 +15,73 @@ const projects = await getProjects();
 
 const projectsIn = (area: DomainId) => projects.filter((project) => project.domain === area);
 
-// Each slab of the drawing lists a few of the things in its area.
-const stack = STACK_ORDER.map((id) => ({
-  id,
-  name: domains[id].short.toLowerCase(),
-  color: domains[id].color,
-  items: projectsIn(id)
-    .slice(0, 3)
-    .map((project) => ({ label: project.name, href: repoUrl(project.repo) })),
-}));
-
 // The work list is grouped by area, strongest public work first. Empty areas are left out.
 const workByArea = DOMAIN_IDS.map((id) => ({ area: domains[id], projects: projectsIn(id) })).filter(
   (group) => group.projects.length > 0,
 );
 
-// The numbers under the intro. Stars and downloads are live at build time; see src/lib/reach.ts.
+// The numbers beside the intro. Stars and downloads are live at build time; see src/lib/reach.ts.
 const stats = await getStats();
 
 const LATEST_POSTS = 4;
 ---
 
 <Base>
-  <section class="container-page grid items-center gap-x-10 gap-y-6 pt-10 sm:pt-14 lg:grid-cols-[minmax(0,0.86fr)_minmax(0,1.14fr)]">
-    <div>
-      <h1 class="flex items-center gap-3.5 text-4xl tracking-tighter">
-        Lucy
-        <Image
-          src={avatar}
-          alt=""
-          width={40}
-          height={40}
-          layout="fixed"
-          loading="eager"
-          class="size-9 flex-none translate-y-[0.06em] rounded-full object-cover ring-1 ring-line-strong"
-        />
-      </h1>
-      {/* It only breaks between its parts, and the "·" between two parts goes when they end up on
-          separate lines (each part carries one in front, hidden past the left edge at a line start). */}
-      <p class="tagline mt-3 text-base text-mute">
-        <span>
-          {site.tagline.split(' · ').map((part) => <span>{part}</span>)}
-        </span>
-      </p>
+  <section class="container-page pt-9 sm:pt-12">
+    <Poster />
 
-      <p class="mt-5 max-w-[29rem] text-lg text-body">
-        {site.intro}
-      </p>
+    {/* Under the dots: what is said, then the numbers. On a wide screen they are the page's two halves. */}
+    <div class="home-halves mt-9 md:mt-11">
+      <p class="home-intro">{site.intro}</p>
 
-      <dl class="mt-7 flex items-start gap-x-9">
-        {
-          stats.map((stat) => (
-            <div class="flex flex-col-reverse gap-1" title={stat.note}>
-              <dt class="text-xs text-mute">{stat.label}</dt>
-              <dd class="text-2xl leading-none font-semibold tracking-tight text-ink tabular-nums">{stat.value}</dd>
-            </div>
-          ))
-        }
-      </dl>
+      <div>
+        {/* A number over what it counts; on a wide screen, where all three fit, beside it on one line. */}
+        <dl class="home-stats">
+          {
+            stats.map((stat) => (
+              <div title={stat.note}>
+                <dd>{stat.value}</dd>
+                <dt>{stat.label}</dt>
+              </div>
+            ))
+          }
+        </dl>
 
-      <div class="mt-8 flex flex-wrap items-center gap-x-8 gap-y-4">
-        <ContactIcons />
-        <ArrowLink href={href('/about')}>about me</ArrowLink>
+        <div class="mt-5 flex flex-wrap items-center gap-x-8 gap-y-4 md:mt-6">
+          <ContactIcons />
+          <ArrowLink href={href('/about')}>about me</ArrowLink>
+        </div>
       </div>
-    </div>
-
-    <div class="mx-auto w-full max-w-[24rem] sm:max-w-[34rem] lg:mx-0 lg:justify-self-end">
-      <Stack client:load layers={stack} />
     </div>
   </section>
 
-  <Section id="work" title="Work">
-    <ArrowLink slot="more" href={`${site.links.github}?tab=repositories`}>more on github</ArrowLink>
-    {workByArea.map((group) => <ProjectGroup {...group} />)}
-  </Section>
+  <section class="container-page home-section">
+    {/* "work" in the header jumps here: to the heading, not to the room above it. */}
+    <header id="work" class="home-head">
+      <h2>Work</h2>
+      <ArrowLink href={`${site.links.github}?tab=repositories`}>more on github</ArrowLink>
+    </header>
+    <div class="home-work">
+      {workByArea.map((group, index) => <WorkArea {...group} index={index} />)}
+    </div>
+  </section>
 
-  <Section title="Writing">
-    <ArrowLink slot="more" href={href('/writing')}>all of it</ArrowLink>
-    {writing.slice(0, LATEST_POSTS).map((entry) => <PostRow entry={entry} />)}
-  </Section>
+  <section class="container-page home-section">
+    <header class="home-head">
+      <h2>Writing</h2>
+      <ArrowLink href={href('/writing')}>all of it</ArrowLink>
+    </header>
+    <div class="home-writing">
+      <Latest entries={writing.slice(0, LATEST_POSTS)} />
+    </div>
+  </section>
 </Base>
 
 <script>
   import { onShowArea } from '@/lib/events';
 
-  // "show below" on the drawing (and an area picked in search) jumps to that area in the work list and
-  // marks it for a moment. Looked up when it happens, so one listener keeps working across page changes.
+  // An area picked in search jumps to that area in the work list and marks it for a moment. Looked
+  // up when it happens, so one listener keeps working across page changes.
   onShowArea((area) => {
     const group = document.getElementById(`area-${area}`);
     if (!group) return;
@@ -115,3 +92,79 @@ const LATEST_POSTS = 4;
     group.setAttribute('data-flash', '');
   });
 </script>
+
+<style>
+  .home-halves {
+    display: grid;
+    gap: 1.75rem var(--page-gap);
+  }
+  .home-intro {
+    max-width: 31rem;
+    font-size: var(--text-lg);
+    line-height: 1.55;
+    text-wrap: pretty;
+    color: var(--body);
+  }
+
+  .home-stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem clamp(0.75rem, 5vw, 2rem);
+  }
+  .home-stats > div { display: flex; flex-direction: column; }
+  .home-stats dd {
+    font-size: var(--text-2xl);
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: var(--tracking-tight);
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .home-stats dt {
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: var(--mute);
+  }
+
+  /* Work, Writing: set like a page's title (PageHeader.astro), with the way to the rest of it on the right. */
+  .home-section { padding-top: 4rem; }
+  .home-head { display: flex; align-items: baseline; justify-content: space-between; gap: 1.25rem; scroll-margin-top: 1.25rem; }
+  .home-head h2 {
+    font-size: 1.95rem;
+    line-height: 1.12;
+    letter-spacing: var(--tracking-tighter);
+  }
+  .home-work, .home-writing { margin-top: 1.5rem; }
+
+  @media (width >= 48rem) {
+    .home-intro {
+      font-size: var(--text-xl);
+      line-height: 1.5;
+      color: var(--ink);
+    }
+  }
+  /* Where the intro stands alone over the numbers, it may run a little wider. */
+  @media (48rem <= width < 64rem) {
+    .home-intro { max-width: 38rem; }
+  }
+  @media (width >= 48rem) {
+
+    .home-section { padding-top: 6rem; }
+    .home-work, .home-writing { margin-top: 2rem; }
+  }
+  @media (width >= 40rem) {
+    .home-head h2 {
+      font-size: var(--text-3xl);
+      line-height: var(--text-3xl--line-height);
+    }
+  }
+  @media (width >= 64rem) {
+    /* Two halves: the first number sits on the intro's first line. */
+    .home-halves {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: baseline;
+    }
+    .home-stats { align-items: baseline; }
+    .home-stats > div { flex-direction: row; align-items: baseline; gap: 0.5rem; }
+  }
+</style>

@@ -4,9 +4,12 @@ import { nav, site } from '@/data/site';
 import { href } from '@/lib/site';
 
 const here = Astro.url.pathname.replace(/\/$/, '');
+// "work" is a part of the home page, not a page, so it is never the current one.
+const isSection = (path: string) => path.includes('#');
 const isActive = (path: string) => {
+  if (isSection(path)) return false;
   const target = href(path).replace(/\/$/, '');
-  return path === '/' ? here === target : here === target || here.startsWith(`${target}/`);
+  return here === target || here.startsWith(`${target}/`);
 };
 ---
 
@@ -25,7 +28,7 @@ const isActive = (path: string) => {
               <a
                 href={href(item.path)}
                 aria-current={isActive(item.path) ? 'page' : undefined}
-                data-home={item.path === '/' || undefined}
+                data-home={isSection(item.path) || undefined}
                 class="nav-link hit inline-flex h-11 items-center text-sm text-mute transition-colors hover:text-ink aria-[current=page]:text-accent"
               >
                 <span>{item.label.toLowerCase()}</span>

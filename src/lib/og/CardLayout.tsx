@@ -13,7 +13,6 @@
 
 import { domains, type DomainId } from '@/data/domains';
 import { site } from '@/data/site';
-import { tones } from '@/lib/strata';
 
 export interface Card {
   /** A short line next to the handle, such as the kind of post and its area. */
@@ -21,7 +20,7 @@ export interface Card {
   title: string;
   /** One short line under the title, for cards that aren't posts. */
   subtitle?: string;
-  /** The area a post belongs to: colours the eyebrow and opens its slab in the drawing. */
+  /** The area a post belongs to: colours the eyebrow. */
   area?: DomainId;
   /** The post's hero picture on disk, and which part to keep when cropping (CSS object-position). */
   photo?: { path: string; position: string };
@@ -80,14 +79,20 @@ function Handle({ avatar }: { avatar: string }) {
 
 /** What kind of page it is, in the area's colour, and the title. */
 function Heading({ card, titleStyle }: { card: Card; titleStyle: Record<string, number> }) {
-  // The area colour's dark tone, so it reads as text on paper.
-  const accent = card.area ? tones(domains[card.area].color, false)[2] : COLORS.accent;
+  const accent = card.area ? textTone(domains[card.area].color) : COLORS.accent;
   return (
     <>
       <span style={{ fontFamily: MONO, fontSize: 22, color: accent, whiteSpace: 'nowrap' }}>{card.eyebrow}</span>
       <span style={{ marginTop: 12, fontWeight: 600, color: COLORS.ink, ...titleStyle }}>{card.title}</span>
     </>
   );
+}
+
+/** An area's colour taken 30% towards near-black, so it reads as text on paper. */
+function textTone(hex: string) {
+  const n = parseInt(hex.slice(1), 16);
+  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+  return `rgb(${rgb.map((channel) => Math.round(channel + (24 - channel) * 0.3)).join(' ')})`;
 }
 
 /** Short titles (page names) get bigger type; post titles fit the column in a few lines. */

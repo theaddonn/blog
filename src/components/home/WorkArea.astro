@@ -1,0 +1,151 @@
+---
+/**
+ * An area of the work list: its lower-case name as a heading with a strip of dots in its colour
+ * under it, and its projects beside that as an index, one line each on a wide screen.
+ */
+import { Star } from 'lucide-react';
+import AreaStrip from '@/components/AreaStrip.astro';
+import type { DomainId } from '@/data/domains';
+import { repoUrl, type Project } from '@/data/projects';
+import { compact } from '@/lib/format';
+
+interface Props {
+  area: { id: DomainId; short: string };
+  projects: Project[];
+  /** Which area down the list this is. */
+  index: number;
+}
+const { area, projects, index } = Astro.props;
+
+// A handful of stars is noise next to the bigger numbers, so small counts are left out.
+const SHOW_STARS_FROM = 10;
+---
+
+<section id={`area-${area.id}`} data-domain={area.id} class="work-area scroll-mt-24">
+  <div class="work-area-head">
+    <h3 class="work-area-name">{area.short.toLowerCase()}</h3>
+    <AreaStrip segments={[{ area: area.id, projects: projects.length }]} index={index} />
+  </div>
+  <ul class="work-projects">
+    {
+      projects.map((project) => (
+        <li>
+          <a href={repoUrl(project.repo)} target="_blank" rel="noopener" class="work-project">
+            <span class="work-project-name">{project.name}</span>
+            <span class="work-project-text">{project.blurb.replaceAll(' & ', '\u00a0& ')}</span>
+            <span class="work-project-data">
+              <span>{project.language}</span>
+              <span class="work-project-stars">
+                {project.stars >= SHOW_STARS_FROM && (
+                  <>
+                    <Star size={11} strokeWidth={2.2} aria-hidden="true" />
+                    <span aria-label={`${project.stars} stars on GitHub`}>{compact(project.stars)}</span>
+                  </>
+                )}
+              </span>
+            </span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</section>
+
+<style>
+  /* A hairline between areas, none before the first or after the last. */
+  .work-area { padding-block: 1rem 1.05rem; }
+  .work-area + .work-area { border-top: 1px solid var(--line); }
+  .work-area:first-child { padding-top: 0; }
+  .work-area:last-child { padding-bottom: 0; }
+  /* Marks the area for a moment when it is picked in search (the keyframes are in global.css). */
+  .work-area[data-flash] { animation: flash 1.6s var(--ease-out); }
+
+  .work-area-head { display: flex; flex-direction: column; align-items: flex-start; gap: 0.45rem; }
+  .work-area-name {
+    font-size: var(--text-xl);
+    line-height: var(--text-xl--line-height);
+    text-wrap: balance;
+  }
+
+  .work-projects { margin-top: 0.65rem; }
+  /* The room between two projects is the link's own, the same above as below, so its focus ring
+     sits evenly round it and a finger has the whole row. */
+  .work-project {
+    display: grid;
+    border-radius: var(--radius-key);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.1rem 1.25rem;
+    padding-block: 0.55rem;
+  }
+  .work-project-name {
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    line-height: 1.4;
+    color: var(--ink);
+    text-decoration: underline var(--underline-thickness) transparent;
+    text-underline-offset: var(--underline-offset);
+    transition: text-decoration-color var(--hover-duration);
+  }
+  .work-project:hover .work-project-name { text-decoration-color: var(--accent); }
+  .work-project-text {
+    grid-column: 1 / -1;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    text-wrap: pretty;
+    color: var(--body);
+  }
+  .work-project-data {
+    grid-column: 2;
+    grid-row: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 0.75rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-2xs);
+    /* Tall enough that its baseline meets the name's. */
+    line-height: 1.85;
+    white-space: nowrap;
+    color: var(--mute);
+  }
+  .work-project-stars {
+    display: inline-flex;
+    align-items: baseline;
+    justify-content: flex-end;
+    gap: 0.35rem;
+    /* Kept without stars too, so the languages line up down the list. */
+    min-width: 3.4rem;
+  }
+  .work-project-stars :global(svg) { align-self: center; }
+  /* Room for "4.2k", so the stars stand in a column of their own down the list. */
+  .work-project-stars > span { min-width: 4ch; text-align: right; }
+
+  /* From a tablet up the name and its strip stand beside the projects, on the page's twelve columns. */
+  @media (width >= 48rem) {
+    .work-area {
+      display: grid;
+      grid-template-columns: repeat(12, minmax(0, 1fr));
+      column-gap: var(--page-gap);
+      align-items: first baseline;
+      padding-block: 1.1rem 1.25rem;
+    }
+    .work-area-head { grid-column: 1 / span 4; }
+    /* The list gives back the first link's room above and the last one's below. */
+    .work-projects { grid-column: 5 / -1; margin-block: calc(-1 * var(--row-pad)); --row-pad: 0.5rem; }
+    .work-project { padding-block: var(--row-pad); }
+  }
+  /* At the page's full width, where every blurb fits on a line, a project is one line. Its name
+     takes two of the list's eight columns, so what it is starts on the page's middle line, under
+     the numbers at the top and over the posts below. */
+  @media (width >= 78rem) {
+    .work-projects { --row-pad: 0.35rem; }
+    .work-project {
+      grid-template-columns: calc((100% - 7 * var(--page-gap)) / 4 + var(--page-gap)) minmax(0, 1fr) auto;
+      gap: 0 var(--page-gap);
+    }
+    .work-project-text { grid-column: auto; }
+    .work-project-data { grid-column: auto; grid-row: auto; gap: 0; margin-left: -0.5rem; }
+    .work-project-data > :first-child { width: 5rem; text-align: right; }
+    .work-project-stars { width: 3.75rem; min-width: 0; }
+  }
+</style>

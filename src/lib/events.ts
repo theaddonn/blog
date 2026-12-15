@@ -1,7 +1,7 @@
 /**
  * The few things one part of the page asks of another, sent as window events so the parts don't need to
- * know about each other: the drawing and the search menu ask the home page to show an area of the work
- * list, and the header asks the search menu to open.
+ * know about each other: the search menu asks the home page to show an area of the work list, and the
+ * header asks the search menu to open.
  */
 
 const SHOW_AREA = 'area:select';

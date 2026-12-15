@@ -34,7 +34,7 @@ export const profiles = [
 ] as const;
 
 export const nav = [
-  { label: 'Work', path: '/' },
+  { label: 'Work', path: '/#work' },
   { label: 'Writing', path: '/writing' },
   { label: 'About', path: '/about' },
 ] as const;

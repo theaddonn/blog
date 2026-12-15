@@ -1,0 +1,81 @@
+---
+/**
+ * A strip of dots under a heading: three rows of the home page's dots (src/lib/halftone.ts), as
+ * long as what the heading holds, `per` columns for each project. Under an area of the work list it
+ * is that area's projects in its colour; under "About" it is every area end to end, pale gold to
+ * indigo. Their sizes come from two crossing waves; `index` moves a strip to its own place in them,
+ * so the strips down a list are not copies of each other.
+ */
+import type { DomainId } from '@/data/domains';
+import { MAX_R, ROW, STEP, hexDots } from '@/lib/halftone';
+
+interface Props {
+  /** The areas in the strip, left to right, and how many projects each has. */
+  segments: { area: DomainId; projects: number }[];
+  /** Which strip down the list this is. */
+  index?: number;
+  /** Columns of dots per project. */
+  per?: number;
+  /** The dots thin out to nothing towards the right: for the page that isn't there. */
+  fade?: boolean;
+  class?: string;
+}
+const { segments, index = 0, per = 4, fade = false, class: className } = Astro.props;
+
+const ROWS = 3;
+
+/** Between about two thirds and nearly full. */
+const wave = (x: number, y: number) =>
+  0.81 + 0.18 * (Math.sin(x * 0.051 + y * 0.03 - 0.7) * 0.62 + Math.sin(x / 23 - y / 17 + 2.1) * 0.38);
+
+// `hexDots` keeps whole dots inside a frame; this frame is just big enough for the columns and rows
+// wanted, and the viewBox then trims the empty row and column the grid starts with.
+const columns = segments.reduce((sum, segment) => sum + segment.projects, 0) * per;
+const frame = { width: columns * STEP + MAX_R + 0.05, height: ROWS * ROW + MAX_R + 0.05 };
+const size = (x: number, y: number) => wave(x + index * 113, y + index * 17) * (fade ? 1.25 - (1.2 * x) / frame.width : 1);
+const dots = hexDots(frame.width, frame.height, size, { cut: fade ? 0.3 : 0, margin: 0 });
+const box = { x: STEP / 2 - MAX_R, y: ROW - MAX_R, width: columns * STEP - STEP / 2 + MAX_R * 2, height: (ROWS - 1) * ROW + MAX_R * 2 };
+
+// Each area's part of the strip: the dots in its columns, in its colour.
+let from = 0;
+const parts = segments.map(({ area, projects }) => {
+  const to = from + projects * per * STEP;
+  const part = { area, dots: dots.filter((dot) => dot.x - STEP / 2 >= from && dot.x - STEP / 2 < to) };
+  from = to;
+  return part;
+});
+---
+
+<svg
+  viewBox={`${box.x} ${box.y} ${box.width} ${box.height}`}
+  aria-hidden="true"
+  class:list={['area-strip', className]}
+  style={`--strip-width: ${box.width.toFixed(2)}; --strip-height: ${box.height.toFixed(2)}`}
+>
+  {
+    parts.map(({ area, dots }) => (
+      <g data-domain={area}>
+        {dots.map((dot) => (
+          <circle cx={dot.x} cy={dot.y} r={dot.r} />
+        ))}
+      </g>
+    ))
+  }
+</svg>
+
+<style>
+  /* Sized in units, not stretched to a box, so a dot is the same size in every strip. One longer
+     than its column shrinks to fit. */
+  .area-strip {
+    --unit: 0.085rem;
+    display: block;
+    flex: none;
+    width: calc(var(--strip-width) * var(--unit));
+    max-width: 100%;
+    aspect-ratio: var(--strip-width) / var(--strip-height);
+  }
+  .area-strip g { fill: var(--fill); }
+  @media (width >= 64rem) {
+    .area-strip { --unit: 0.125rem; }
+  }
+</style>

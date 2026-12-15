@@ -10,7 +10,7 @@ const isExternal = href.startsWith('http');
 
 <a
   href={href}
-  class="tap inline-flex items-center gap-1.5 text-sm text-accent decoration-(--underline-thickness) underline-offset-(--underline-offset) hover:underline"
+  class="tap inline-flex items-center gap-1.5 rounded-(--radius-key) text-sm text-accent decoration-(--underline-thickness) underline-offset-(--underline-offset) hover:underline"
   {...isExternal && { target: '_blank', rel: 'noopener' }}
 >
   <slot />

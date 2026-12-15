@@ -1,6 +1,8 @@
 ---
 import Base from '@/layouts/Base.astro';
+import AreaStrip from '@/components/AreaStrip.astro';
 import PageHeader from '@/components/PageHeader.astro';
+import { SPECTRUM_ORDER } from '@/data/domains';
 import { pages } from '@/data/site';
 import { href } from '@/lib/site';
 ---
@@ -8,5 +10,7 @@ import { href } from '@/lib/site';
 <Base title={pages.notFound.title}>
   <PageHeader title="Page not found">
     The link is wrong, or I moved something. <a href={href('/')} class="text-link tap">Back to the front page</a>.
+    {/* The dots run out. */}
+    <AreaStrip slot="below" segments={SPECTRUM_ORDER.map((area) => ({ area, projects: 1 }))} per={3} fade class="mt-7" />
   </PageHeader>
 </Base>
