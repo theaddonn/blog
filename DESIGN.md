@@ -99,6 +99,7 @@ Keep figures plain. One idea each, drawn with solid colour squares and bars like
 - An area picked in search scrolls to that area in the work list and tints it for a moment. "work" in the header jumps to the Work heading; it is a part of the home page, so it is never marked as the current page.
 - Images in posts show a placeholder of their final size with a soft sweep until they load, so the text never jumps.
 - Everything else is a colour or underline change of 150ms (`--hover-duration`); cards to other posts firm up their border, they don't lift.
+- Switching theme, the new theme comes in through dots: they grow where they stand, on a fine grid over the whole window, until they close over the old theme, in half a second. Where the browser can't do it, and with reduced motion, the theme simply changes.
 - With `prefers-reduced-motion`, the dots stay still and ignore the pointer.
 
 ## Changing the dots
