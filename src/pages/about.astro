@@ -15,12 +15,16 @@ const segments = SPECTRUM_ORDER.map((area) => ({ area, projects: projects.filter
 
 <Base title={pages.about.title}>
   <PageHeader title="About">
-    {/* Two columns a project on a phone, four from there up, so the dots are the size of the home
-        page's strips. One of the two shows; the strip sets its own `display`, so its box is what is hidden. */}
-    <div slot="below" class="mt-4 sm:hidden">
+    {/* The same strip at three lengths (two, three or four columns a project), so the dots stay
+        the size of the home page's strips and the strip fills most of the column at any width.
+        One of the three shows; the strip sets its own `display`, so its box is what is hidden. */}
+    <div slot="below" class="about-strip about-strip-short">
       <AreaStrip segments={segments} per={2} />
     </div>
-    <div slot="below" class="mt-4 max-w-[var(--reading-width)] max-sm:hidden">
+    <div slot="below" class="about-strip about-strip-mid">
+      <AreaStrip segments={segments} per={3} />
+    </div>
+    <div slot="below" class="about-strip about-strip-long">
       <AreaStrip segments={segments} per={4} />
     </div>
   </PageHeader>
@@ -53,3 +57,27 @@ const segments = SPECTRUM_ORDER.map((area) => ({ area, projects: projects.filter
     </div>
   </div>
 </Base>
+
+<style>
+  .about-strip {
+    max-width: var(--reading-width);
+    margin-top: 1rem;
+  }
+  /* Each takes over once the column is at least nine tenths of its length. */
+  .about-strip-mid,
+  .about-strip-long {
+    display: none;
+  }
+  @media (width >= 29rem) {
+    .about-strip-short { display: none; }
+    .about-strip-mid { display: block; }
+  }
+  @media (width >= 38.5rem) {
+    .about-strip-mid { display: none; }
+    .about-strip-long { display: block; }
+  }
+  /* The longest runs the width of the text, so its dots grow with the column up to a desktop's. */
+  .about-strip-long :global(.area-strip) {
+    width: 100%;
+  }
+</style>
