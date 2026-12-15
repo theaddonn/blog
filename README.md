@@ -81,7 +81,7 @@ Nothing here is written by hand. It all comes from the posts, `projects.ts` and 
 
 | Address | What it is | Made by |
 | --- | --- | --- |
-| `/og/<page>.png` | The share card for every page (1200×630). | `src/lib/og/` |
+| `/og/<page>.png` | The share card for every page (1200×630), in three versions: light, dark for Discord (`/og/dark/`), dark without the site's name for X (`/og/x/`). | `src/lib/og/`, `worker/index.ts` |
 | `/rss.xml` | The feed, with each post's full text. | `src/pages/rss.xml.ts` |
 | `/sitemap-index.xml` | Every page, with the date it last changed. | `astro.config.mjs` |
 | `/robots.txt` | Everything may be crawled, by search engines and AI crawlers; points at the sitemap. | `src/pages/robots.txt.ts` |

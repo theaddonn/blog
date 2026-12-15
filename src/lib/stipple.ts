@@ -37,12 +37,17 @@ export function stippleDots(seed: string, width = 160, height = 100): Dot[] {
 }
 
 /** The stipple as a standalone SVG, in `color` on `background` (for share cards). */
-export function stippleSvg(seed: string, { width, height, color, scale = 1 }: { width: number; height: number; color: string; scale?: number }) {
+export function stippleSvg(
+  seed: string,
+  { width, height, color, scale = 1, background = tint(color), opacity = 1 }: { width: number; height: number; color: string; scale?: number; background?: string; opacity?: number },
+) {
   const [w, h] = [width / scale, height / scale];
+  // Only whole dots, a little in from the edge, as on the site.
   const circles = stippleDots(seed, w, h)
+    .filter(({ x, y, r }) => x - r >= 2 && y - r >= 2 && x + r <= w - 2 && y + r <= h - 2)
     .map((dot) => `<circle cx="${dot.x}" cy="${dot.y}" r="${dot.r}"/>`)
     .join('');
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="${tint(color)}"/><g fill="${color}">${circles}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${w} ${h}"><rect width="100%" height="100%" fill="${background}"/><g fill="${color}" fill-opacity="${opacity}">${circles}</g></svg>`;
 }
 
 /** The colour mixed 12% into the paper, like `--accent-soft` on the site. */

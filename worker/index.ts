@@ -1,6 +1,7 @@
 /**
- * The site's Worker. Pages come straight from the static build (dist/); only /api/* runs here:
- * sign-in, comments and votes, stored in D1. See worker/README.md.
+ * The site's Worker. Pages come from the static build (dist/); /api/* runs here: sign-in, comments
+ * and votes, stored in D1. Pages pass through too, for one thing: Discord gets the dark share card.
+ * See worker/README.md.
  */
 
 import { currentUser, oauthCallback, oauthStart, providers, publicUser, signOut, type User } from './auth';
@@ -61,10 +62,29 @@ async function handle(request: Request, env: Env): Promise<Response> {
   return response;
 }
 
+/**
+ * A page from the static build. No app says which theme its reader uses, but Discord says who it
+ * is when it fetches a page, and nearly everyone there reads on a dark ground: it is pointed at the
+ * dark version of the page's share card (src/lib/og/). Everyone else gets the page as built.
+ */
+async function page(request: Request, env: Env): Promise<Response> {
+  const response = await env.ASSETS.fetch(request);
+  const fromDiscord = /Discordbot/i.test(request.headers.get('user-agent') ?? '');
+  if (!fromDiscord || !response.headers.get('content-type')?.includes('text/html')) return response;
+  return new HTMLRewriter()
+    .on('meta[property="og:image"], meta[name="twitter:image"]', {
+      element(meta) {
+        const light = meta.getAttribute('content')?.replace('/og/x/', '/og/');
+        if (light) meta.setAttribute('content', light.replace('/og/', '/og/dark/'));
+      },
+    })
+    .transform(response);
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+    if (!url.pathname.startsWith('/api/')) return page(request, env);
     try {
       return await handle(request, env);
     } catch (error) {

@@ -1,102 +1,87 @@
 /**
  * The share card's layout, done by satori (flexbox only, inline styles).
  *
- * Built for how cards are actually seen: about 400px wide in Discord, and on X with nothing but the
- * image (X shows no title, only the domain over the bottom left corner). So the title is on the
- * card, and little else; the description already shows as text wherever there's room for it.
+ * Every card is the same: the title at the top left in the site's own type, the site's name at the
+ * bottom left, and a picture on the right. The picture is a post's hero, or else the site's dots:
+ * in the post's area colour, or in every colour for pages that aren't posts. No labels: at the size
+ * a chat shows a card, small type can't be read, and the chat prints the facts itself.
  *
- * Every card is the same: the title on the left and a picture on the right, framed like a figure.
- * The picture is a post's hero, or else the dotted placeholder (src/lib/stipple.ts) in its area's
- * colour; pages that aren't posts get it in the accent. Light, like the site by default:
- * it keeps its edge against Discord's and X's dark backgrounds, where a dark card melts into the page.
+ * A card comes in three versions (see `Variant`), because no app says which theme its reader uses.
  */
 
-import { domains, type DomainId } from '@/data/domains';
 import { site } from '@/data/site';
+import type { DomainId } from '@/data/domains';
+import type { Tone } from '@/lib/halftone';
 
 export interface Card {
-  /** A short line next to the handle, such as the kind of post and its area. */
-  eyebrow: string;
   title: string;
-  /** One short line under the title, for cards that aren't posts. */
-  subtitle?: string;
-  /** The area a post belongs to: colours the eyebrow. */
+  /** The area a post belongs to: its dots are that colour. Without one the dots are every colour. */
   area?: DomainId;
   /** The post's hero picture on disk, and which part to keep when cropping (CSS object-position). */
   photo?: { path: string; position: string };
-  /** The dotted placeholder to draw when there's no photo: its seed and colour. */
-  stipple: { seed: string; color: string };
+  /** What picks the pattern of a post's dots when it has no picture: its id, as on the site. */
+  seed?: string;
 }
 
-export const CARD = { width: 1200, height: 630 } as const;
-
 /**
- * Where the picture goes; render.tsx crops or draws it to exactly this. Nearly square, so
- * screenshots of any shape keep their subject.
+ * `light` is the site's light page, for everywhere. `dark` is its dark page, for Discord, where
+ * nearly everyone reads on a dark ground. `x` is the dark one without the site's name: X lays its
+ * own title label over that corner and prints the domain under the card.
  */
-export const PHOTO = { left: 520, top: 44, width: 636, height: 542 } as const;
+export const VARIANTS = ['light', 'dark', 'x'] as const;
+export type Variant = (typeof VARIANTS)[number];
+export const toneOf = (variant: Variant): Tone => (variant === 'light' ? 'light' : 'dark');
 
-// The light theme's tokens from global.css.
-export const COLORS = { paper: '#fcfcfb', ink: '#131315', body: '#3c3c41', line: '#e4e4e2', lineStrong: '#c4c4c2', accent: '#6a45a8' };
-const MONO = 'IBM Plex Mono';
-const MARGIN = 64;
-const PAGE = { width: CARD.width, height: CARD.height, display: 'flex', position: 'relative', background: COLORS.paper, fontFamily: 'Hanken Grotesk' } as const;
+export const CARD = { width: 1200, height: 630 } as const;
+const MARGIN = 40;
+/** The picture's box; render.tsx crops or draws to exactly this. */
+export const PICTURE = { width: 600, height: CARD.height - 2 * MARGIN } as const;
+
+// The page colours from global.css, for each tone.
+export const TONES = {
+  light: { paper: '#fcfcfb', sunken: '#f1f1ef', ink: '#131315', line: '#e4e4e2' },
+  dark: { paper: '#101012', sunken: '#19191c', ink: '#eeeeef', line: '#27272b' },
+} as const;
 
 interface LayoutProps {
   card: Card;
-  avatar: string;
-  /** The cropped hero or the drawn placeholder, as a data URI. */
-  photo: string;
+  variant: Variant;
+  /** The cropped hero or the drawn dots, as a data URI. */
+  picture: string;
+  /** A hero and a post's dots sit in a frame, like pictures on the site; the dots in every colour sit straight on the card. */
+  framed: boolean;
 }
 
-/** The title in a narrow column, the picture to its right. */
-export function CardLayout({ card, avatar, photo }: LayoutProps) {
+export function CardLayout({ card, variant, picture, framed }: LayoutProps) {
+  const tone = TONES[toneOf(variant)];
+  // Placed by hand: satori adds padding to a box's size, so the margin is in the positions.
+  const words = { position: 'absolute', left: MARGIN, width: CARD.width - 2 * MARGIN - PICTURE.width - 48, display: 'flex' } as const;
   return (
-    <div style={PAGE}>
-      <Handle avatar={avatar} />
-      <div style={{ position: 'absolute', left: MARGIN, top: 176, width: 410, display: 'flex', flexDirection: 'column' }}>
-        <Heading card={card} titleStyle={titleSize(card.title)} />
-        {card.subtitle && <span style={{ marginTop: 20, fontSize: 26, lineHeight: 1.35, color: COLORS.body }}>{card.subtitle}</span>}
+    <div style={{ width: CARD.width, height: CARD.height, display: 'flex', position: 'relative', background: tone.paper, color: tone.ink, fontFamily: 'Hanken Grotesk' }}>
+      <div style={{ ...words, top: MARGIN }}>
+        <span style={{ fontWeight: 600, textWrap: 'balance', ...titleSize(card.title) }}>{card.title}</span>
       </div>
+      {variant !== 'x' && (
+        <div style={{ ...words, bottom: MARGIN - 4 }}>
+          <span style={{ fontSize: 26, fontWeight: 600, letterSpacing: -0.5 }}>{site.handle}</span>
+        </div>
+      )}
       <img
-        src={photo}
-        width={PHOTO.width}
-        height={PHOTO.height}
-        style={{ position: 'absolute', left: PHOTO.left, top: PHOTO.top, borderRadius: 16, border: `1px solid ${COLORS.line}` }}
+        src={picture}
+        width={PICTURE.width}
+        height={PICTURE.height}
+        style={{ position: 'absolute', right: MARGIN, top: MARGIN, ...(framed && { borderRadius: 16, border: `1px solid ${tone.line}` }) }}
       />
     </div>
   );
 }
 
-function Handle({ avatar }: { avatar: string }) {
-  return (
-    <div style={{ position: 'absolute', left: MARGIN, top: 60, display: 'flex', alignItems: 'center', fontSize: 26 }}>
-      <img src={avatar} width={40} height={40} style={{ borderRadius: 20, border: `1px solid ${COLORS.lineStrong}` }} />
-      <span style={{ marginLeft: 14, fontWeight: 600, color: COLORS.ink }}>{site.handle}</span>
-    </div>
-  );
-}
-
-/** What kind of page it is, in the area's colour, and the title. */
-function Heading({ card, titleStyle }: { card: Card; titleStyle: Record<string, number> }) {
-  const accent = card.area ? textTone(domains[card.area].color) : COLORS.accent;
-  return (
-    <>
-      <span style={{ fontFamily: MONO, fontSize: 22, color: accent, whiteSpace: 'nowrap' }}>{card.eyebrow}</span>
-      <span style={{ marginTop: 12, fontWeight: 600, color: COLORS.ink, ...titleStyle }}>{card.title}</span>
-    </>
-  );
-}
-
-/** An area's colour taken 30% towards near-black, so it reads as text on paper. */
-function textTone(hex: string) {
-  const n = parseInt(hex.slice(1), 16);
-  const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-  return `rgb(${rgb.map((channel) => Math.round(channel + (24 - channel) * 0.3)).join(' ')})`;
-}
-
-/** Short titles (page names) get bigger type; post titles fit the column in a few lines. */
+/**
+ * A page's name is set like the name on the home page; a post's title at a tenth of the card's
+ * height, which is what stays readable at the size a chat shows it.
+ */
 function titleSize(title: string) {
-  const size = title.length <= 12 ? 64 : 44;
-  return { fontSize: size, letterSpacing: -size * 0.03, lineHeight: 1.1 };
+  return title.length <= 12
+    ? { fontSize: 124, lineHeight: 0.9, letterSpacing: -5.6, marginLeft: -6 }
+    : { fontSize: 60, lineHeight: 1.1, letterSpacing: -1.8 };
 }

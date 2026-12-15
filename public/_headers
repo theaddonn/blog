@@ -5,3 +5,11 @@
 # Share cards change address when their design does (the ?v= on them).
 /og/*
   Cache-Control: public, max-age=86400
+
+# Text for agents is UTF-8; say so, since a bare text/plain is not.
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+/writing/*.md
+  Content-Type: text/markdown; charset=utf-8

@@ -1,6 +1,6 @@
 # The Worker
 
-The site is static, but a few things need a server: signing in, comments, and votes. They live in a Cloudflare Worker, configured in `wrangler.jsonc` at the root of the repo. Only `/api/*` runs the Worker. Everything else is served straight from `dist/`.
+The site is static, but a few things need a server: signing in, comments, and votes. They live in a Cloudflare Worker, configured in `wrangler.jsonc` at the root of the repo. `/api/*` runs the Worker. Pages pass through it too, for one reason: when Discord fetches a page, it is pointed at the dark version of that page's share card. Everything else is served straight from `dist/`.
 
 | File | What it is |
 | --- | --- |

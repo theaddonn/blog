@@ -36,6 +36,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 // The share card for this page, rendered at build time by src/pages/og/[...card].png.ts.
 const pagePath = Astro.url.pathname.slice(href('/').replace(/\/$/, '').length);
 const shareImage = new URL(href(ogImagePath(pagePath)), Astro.site);
+// X reads its own tag for the picture, so it can have its own version of the card (src/lib/og/CardLayout.tsx).
+const xImage = new URL(href(ogImagePath(pagePath, 'x')), Astro.site);
 
 // The search index itself is /search.json, fetched by the menu when the page is idle.
 const commands = {
@@ -83,6 +85,7 @@ const commands = {
     <meta property="og:image:height" content={String(CARD.height)} />
     <meta property="og:image:alt" content={title ?? homeTitle} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={xImage} />
     <meta name="twitter:site" content={`@${site.handle}`} />
     <meta name="twitter:creator" content={`@${site.handle}`} />
 
