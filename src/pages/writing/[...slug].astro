@@ -11,6 +11,8 @@ import PostBar from '@/components/react/discussion/PostBar';
 import Comments from '@/components/react/discussion/Comments';
 import { site } from '@/data/site';
 import { domains } from '@/data/domains';
+import { postMarkdownUrl } from '@/lib/markdown';
+import { postSchema } from '@/lib/seo';
 import { getWriting, href, isoDate, kindLabel, readingMinutes, type Entry } from '@/lib/site';
 
 export async function getStaticPaths() {
@@ -61,7 +63,16 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
 ];
 ---
 
-<Base title={data.title} description={data.description} published={data.date}>
+<Base
+  title={data.title}
+  description={data.description}
+  published={data.date}
+  updated={data.updated}
+  section={domains[data.domain].name}
+  tags={data.tags}
+  markdown={postMarkdownUrl(entry, Astro.site!)}
+  schema={postSchema(Astro.site!, entry)}
+>
   <article data-domain={data.domain}>
     <div class="container-page pt-10 sm:pt-12">
       <div class="grid gap-x-12 xl:grid-cols-[minmax(0,var(--reading-width))_1fr]">

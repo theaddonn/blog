@@ -7,7 +7,7 @@ import { pages } from '@/data/site';
 import { href } from '@/lib/site';
 ---
 
-<Base title={pages.notFound.title}>
+<Base title={pages.notFound.title} noindex>
   <PageHeader title="Page not found">
     The link is wrong, or I moved something. <a href={href('/')} class="text-link tap">Back to the front page</a>.
     {/* The dots run out. */}

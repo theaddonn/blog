@@ -3,6 +3,7 @@ import Base from '@/layouts/Base.astro';
 import PageHeader from '@/components/PageHeader.astro';
 import WritingItem from '@/components/WritingItem.astro';
 import { pages } from '@/data/site';
+import { writingSchema } from '@/lib/seo';
 import { getWriting, href, kindLabel } from '@/lib/site';
 
 const writing = await getWriting();
@@ -12,7 +13,7 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
 );
 ---
 
-<Base title={pages.writing.title} description={pages.writing.description}>
+<Base title={pages.writing.title} description={pages.writing.description} schema={writingSchema(Astro.site!, writing)}>
   <PageHeader title="Writing">
     Things I had to work out myself because they weren’t written down anywhere.
   </PageHeader>

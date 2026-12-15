@@ -1,16 +1,46 @@
 // @ts-check
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { join } from 'node:path';
 import { defineConfig } from 'astro/config';
 import react from '@astrojs/react';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
 
+// When each post last changed (`updated`, or else `date`, from its frontmatter), for the sitemap.
+const WRITING = 'src/content/writing';
+const changed = Object.fromEntries(
+  readdirSync(WRITING).flatMap((name) => {
+    const path = join(WRITING, name);
+    const file = statSync(path).isDirectory() ? ['index.mdx', 'index.md'].map((index) => join(path, index)).find((index) => statSync(index, { throwIfNoEntry: false })) : path;
+    if (!file || name.startsWith('_')) return [];
+    const front = readFileSync(file, 'utf8').split(/^---$/m)[1] ?? '';
+    const date = (front.match(/^updated:\s*(\S+)/m) ?? front.match(/^date:\s*(\S+)/m))?.[1];
+    return date ? [[name.replace(/\.mdx?$/, ''), new Date(date)]] : [];
+  }),
+);
+const newest = new Date(Math.max(...Object.values(changed).map(Number)));
+
 export default defineConfig({
   // Hosted at theaddonn.dev on Cloudflare. Set these to host somewhere else, e.g. BASE_PATH=/blog for a GitHub Pages project site. See the README.
   site: process.env.SITE_URL ?? 'https://theaddonn.dev',
   base: process.env.BASE_PATH ?? '/',
   devToolbar: { enabled: false },
-  integrations: [react(), mdx(), sitemap()],
+  integrations: [
+    react(),
+    mdx(),
+    sitemap({
+      // The mock-ups under /proto only exist on a working copy.
+      filter: (page) => !page.includes('/proto/'),
+      // A post says when it last changed; the home page and the writing index change with the newest.
+      serialize(item) {
+        const path = new URL(item.url).pathname;
+        const post = path.match(/\/writing\/([^/]+)\/$/)?.[1];
+        const lastmod = post ? changed[post] : /^\/(writing\/)?$/.test(path) ? newest : undefined;
+        return lastmod ? { ...item, lastmod: lastmod.toISOString() } : item;
+      },
+    }),
+  ],
   vite: {
     plugins: [tailwindcss()],
     // Comments and sign-in are served by the Worker (`pnpm dev:api`); in dev, Astro passes /api on to it.

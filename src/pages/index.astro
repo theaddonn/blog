@@ -9,6 +9,7 @@ import { site } from '@/data/site';
 import { DOMAIN_IDS, domains, type DomainId } from '@/data/domains';
 import { getProjects, getWriting, href } from '@/lib/site';
 import { getStats } from '@/lib/reach';
+import { homeSchema } from '@/lib/seo';
 
 const writing = await getWriting();
 const projects = await getProjects();
@@ -26,7 +27,7 @@ const stats = await getStats();
 const LATEST_POSTS = 4;
 ---
 
-<Base>
+<Base schema={homeSchema(Astro.site!, projects)}>
   <section class="container-page pt-9 sm:pt-12">
     <Poster />
 
