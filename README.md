@@ -73,7 +73,7 @@ hero:
 
 A post without one gets dots in its area's colour.
 
-Figures go in `src/components/react/posts/<post id>/`, built from the kit in `src/components/react/widget/`, and are imported in the MDX. Add `client:visible` to an interactive one.
+Figures come from the kit in `src/components/react/widget/`: its [README](src/components/react/widget/README.md) says which one to use for what, and `/writing/figure-kit/` on the dev server shows them all. A figure only one post needs goes in `src/components/react/posts/<post id>/`. Add `client:visible` to an interactive one.
 
 ## What builds itself
 

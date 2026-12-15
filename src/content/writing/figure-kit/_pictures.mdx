@@ -1,0 +1,119 @@
+import { Annotated, BarChart, BeforeAfter, Frames, LineChart, Widget, WidgetBody } from '@/components/react/widget';
+import meshViewer from '../block-as-entities/part_visibility_is_a_hoax.png';
+import drawCalls from '../block-as-entities/villager.png';
+import villager from '../block-as-entities/hero.jpg';
+import forms from '../ddui-styling/thumb.jpg';
+
+### BarChart
+
+Horizontal bars, one row per thing measured, split into parts when the parts matter. For a few measurements side by side; not for a change over time, which is a line.
+
+<Widget title="Compile time by stage" subtitle="One clean build of a 40k-line project, median of five runs." caption="Type checking and optimising take two thirds of the build. Parsing isn't worth touching.">
+  <WidgetBody>
+    <BarChart
+      label="Milliseconds spent in each stage of the compiler"
+      segments={['time']}
+      rows={[
+        { name: 'Lexing', values: [14] },
+        { name: 'Parsing', values: [38] },
+        { name: 'Name resolution', values: [26] },
+        { name: 'Type checking', values: [141] },
+        { name: 'Optimising', note: 'inlining and constant folding', values: [212] },
+        { name: 'Code generation', values: [87] },
+      ]}
+      ticks={[0, 50, 100, 150, 200, 250]}
+      format={(value) => `${value} ms`}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="Memory after loading a world" subtitle="Resident memory on a phone, the same world and seed." caption="The texture atlas shrank to a quarter. Nothing else moved.">
+  <WidgetBody>
+    <BarChart
+      label="Resident memory before and after the atlas fix, split into the texture atlas and everything else"
+      segments={['texture atlas', 'everything else']}
+      rows={[
+        { name: 'Before the fix', note: 'build 412 · one atlas per pack', values: [1412, 618] },
+        { name: 'After the fix', note: 'build 418 · one shared atlas', values: [356, 618] },
+      ]}
+      ticks={[0, 500, 1000, 1500, 2000, 2500]}
+      format={(value) => `${new Intl.NumberFormat('en-GB').format(value)} MB`}
+    />
+  </WidgetBody>
+</Widget>
+
+### LineChart
+
+How one to three things change along an ordered axis. For a trend across builds or versions; for one-off measurements side by side, use bars.
+
+<Widget title="Frame time across builds" subtitle="Median of 600 frames in the same scene, ten nightly builds." caption="Both steps down are on the phone and the desktop alike, so neither fix was specific to one GPU.">
+  <WidgetBody>
+    <LineChart
+      label="Frame time in milliseconds on a phone and a desktop across ten builds, both falling"
+      x={['#401', '#402', '#403', '#404', '#405', '#406', '#407', '#408', '#409', '#410']}
+      lines={[
+        { name: 'phone', values: [24.1, 23.8, 24.5, 24.2, 21.7, 21.9, 18.4, 18.2, 16.9, 16.6] },
+        { name: 'desktop', values: [9.8, 9.6, 9.9, 9.7, 9.0, 9.2, 7.7, 7.5, 7.1, 6.9] },
+      ]}
+      ticks={[0, 10, 20, 30]}
+      unit="ms"
+      marks={[
+        { at: '#405', name: 'batching' },
+        { at: '#407', name: 'shared atlas' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Annotated
+
+A picture with numbered marks and what each one is. For a screenshot or a photo whose parts the text talks about; if the picture needs no pointing at, put it in the post as it is.
+
+<Widget title="A hidden bone in the mesh viewer" subtitle="RenderDoc, vertex shader output for one draw call." caption="The bone is hidden, yet every one of its vertices came out of the shader.">
+  <WidgetBody>
+    <Annotated
+      label="A mesh viewer screenshot with three marked parts"
+      image={meshViewer}
+      alt="RenderDoc's mesh viewer showing a long strip of yellow triangles inside a blue box, one triangle red"
+      marks={[
+        { x: 31, y: 36, name: 'Hidden bone', note: 'Transformed and lit like any other.' },
+        { x: 59, y: 72, name: 'Picked triangle', note: 'Its vertices all have w = 0.' },
+        { x: 76, y: 82, name: 'Bounds', note: 'Taken from the output positions.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### BeforeAfter
+
+Two pictures of the same view, split by a slider. For a visual change the eye has to compare in place; if the difference shows side by side, use frames.
+
+<Widget title="A capture against its frame" subtitle="Move the split to compare." caption="Each panel on the left is one draw call; the frame on the right is all of them.">
+  <WidgetBody>
+    <BeforeAfter
+      client:visible
+      label="The villager drawn one draw call at a time, against the finished frame"
+      before={drawCalls}
+      after={villager}
+      alt="A villager in a forest"
+      names={['draw calls 1 to 4', 'the frame']}
+    />
+  </WidgetBody>
+</Widget>
+
+### Frames
+
+A few pictures in a row, numbered in order. For the passes of a frame or the stages of a build; for a single picture with parts, use marks.
+
+<Widget title="One frame, pass by pass" subtitle="Three passes of the same frame, in the order they run." caption="The interface is drawn last, over everything.">
+  <WidgetBody>
+    <Frames
+      label="Three passes of one frame"
+      frames={[
+        { image: meshViewer, name: 'Geometry', note: 'Vertex output, before shading.' },
+        { image: villager, name: 'Lit scene', note: 'Blocks and entities, shaded.' },
+        { image: forms, name: 'Interface', note: 'Forms over the world.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>

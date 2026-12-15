@@ -1,0 +1,88 @@
+import { Facts, Widget, WidgetBody } from '@/components/react/widget';
+import Note from '@/components/Note.astro';
+
+### Note
+
+An aside in the text that isn't part of the argument: a caveat, a warning before a step that can break something, an update added after publishing. Use it rarely; a post that needs more than two has a structure problem.
+
+The launcher reads a pack's manifest before anything else. It checks the format version, then walks the `modules` array and hands each entry to an importer picked by its `type`.
+
+<Note>
+
+The manifest changed shape in 1.21.110, when `format_version` moved out of the header. Older packs still load, through a second path this post doesn't follow.
+
+</Note>
+
+The importer is where the bug lives. It joins the entry's `path` onto the pack's folder and never looks at the result, so a path starting with `../` walks straight out of it.
+
+To watch it happen, copy your profile and import a pack with one crafted entry into the copy.
+
+<Note kind="warning">
+
+This writes outside the pack's folder, wherever the crafted path points. Do it in a throwaway profile, never the one your worlds are in.
+
+</Note>
+
+```sh
+cp -r ~/.lumen/profiles/default ~/.lumen/profiles/scratch
+lumen --profile scratch --import ./traversal.mcpack
+```
+
+The file lands two folders up, next to `launcher.json`, and nothing in the log says so.
+
+<Note kind="update" title="Update, 14 January">
+
+Lumen 1.6.3 checks the joined path against the pack's folder and refuses any entry that leaves it. The steps above only work on 1.6.2 and older now; the [advisory](https://example.com/advisories/CVE-2026-31842) has the details.
+
+</Note>
+
+### Facts
+
+The fixed facts a write-up opens with, in one place: a vulnerability's versions and dates, a binary's hash, a build's parts. Not for anything with an order (that's a `Flow`) or anything compared across rows (a `Table`).
+
+<Widget title="CVE-2026-31842" subtitle="A path traversal in the Lumen launcher's pack importer." caption="The fix shipped five weeks before the advisory, so most installs had updated before anyone could read how.">
+  <WidgetBody>
+    <Facts
+      label="CVE-2026-31842: a path traversal in Lumen, fixed in 1.6.3"
+      facts={[
+        { name: 'identifier', value: 'CVE-2026-31842', href: 'https://example.com/advisories/CVE-2026-31842' },
+        { name: 'product', value: 'Lumen launcher', note: 'Windows, macOS and Linux builds' },
+        { name: 'affected', value: '1.4.0 to 1.6.2', note: 'every build since pack import was added' },
+        { name: 'fixed in', value: '1.6.3' },
+        { name: 'reported', value: '2 September 2026' },
+        { name: 'published', value: '14 October 2026' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="The target" subtitle="The engine library every function in this post comes from." caption="Check the hash before following along: every offset in the post moves with the build.">
+  <WidgetBody>
+    <Facts
+      label="voxelcore.dll, version 2.14.0.3117, x86_64, with its size and SHA-256"
+      facts={[
+        { name: 'file', value: 'voxelcore.dll' },
+        { name: 'version', value: '2.14.0.3117', note: 'shipped with the 12 November update' },
+        { name: 'architecture', value: 'x86_64, PE32+' },
+        { name: 'size', value: '4,812,288 bytes' },
+        { name: 'SHA-256', value: '9f2c41e07ab35d8c6e1f04b92d7a3c58e60b1f9d24c7a85e3b06d91f4ce27a03' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="The hallway weather station" subtitle="An e-paper display that wakes every ten minutes." caption="Asleep it draws almost nothing, so the battery, not the board, sets how often it charges.">
+  <WidgetBody>
+    <Facts
+      label="The weather station's parts, cost, build time and power draw"
+      columns={2}
+      facts={[
+        { name: 'board', value: 'ESP32-S3 Mini' },
+        { name: 'display', value: 'Waveshare e-paper', note: '2.9 inch, 296 × 128, black and white' },
+        { name: 'power', value: '1,200 mAh LiPo', note: '0.4 mA asleep, about ten months a charge' },
+        { name: 'cost', value: '£41', note: 'without the frame' },
+        { name: 'time', value: 'two weekends' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>

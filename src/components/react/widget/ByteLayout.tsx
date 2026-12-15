@@ -1,5 +1,5 @@
-import type { CSSProperties } from 'react';
-import { inkOn, SERIES_COLORS } from './colors';
+import { inkOn } from './colors';
+import { Bracket, Cell, CELL_HEIGHT, Cells, DATA, face, inGroups, LABEL, series } from './parts';
 
 /*
  * A run of bytes split into fields, drawn the way the bone batcher draws bones: one square per byte,
@@ -10,6 +10,7 @@ import { inkOn, SERIES_COLORS } from './colors';
 export interface ByteField {
   /** Byte offset of the field's first byte. */
   offset?: number;
+  /** The field's name, in sans under its bytes. A type or range after " · " goes under it in mono: "magic · u32". */
   name: string;
   /** Known bytes as hex pairs. */
   bytes?: readonly string[];
@@ -19,66 +20,57 @@ export interface ByteField {
   span?: string;
 }
 
-export function ByteLayout({ fields, label }: { fields: readonly ByteField[]; label: string }) {
+interface ByteLayoutProps {
+  /** The fields in file order. Each takes the next series colour. */
+  fields: readonly ByteField[];
+  /** What the bytes are, in words, for screen readers. */
+  label: string;
+}
+
+export function ByteLayout({ fields, label }: ByteLayoutProps) {
   return (
     <ol className="flex flex-wrap items-start gap-x-5 gap-y-5" aria-label={label}>
       {fields.map((field, index) => (
-        <Field key={`${field.offset}-${field.name}`} field={field} color={SERIES_COLORS[index % SERIES_COLORS.length]!} />
+        <Field key={`${field.offset}-${field.name}`} field={field} color={series(index)} />
       ))}
     </ol>
   );
 }
 
 function Field({ field, color }: { field: ByteField; color: string }) {
-  const filled = { background: color, color: inkOn(color) };
-  const outline = { '--series': color } as CSSProperties;
   const [name, type] = field.name.split(' · ');
 
   return (
     <li className="min-w-0">
       {/* The bracket is as wide as the bytes, even when the name under it is wider. */}
       <div className="w-fit max-w-full">
-        <p className="mb-1.5 h-4 font-mono text-2xs text-mute tabular-nums">{field.offset ?? ''}</p>
+        <p className={`mb-1.5 h-4 ${DATA}`}>{field.offset ?? ''}</p>
         <div className="flex flex-wrap gap-0.75">
           {/* In groups of four that never split, so a long field wraps between words, not inside one. */}
-          {inFours([
+          {inGroups([
             ...(field.bytes ?? []).map((byte, index) => (
-              <span key={`b${index}`} className={SQUARE} style={filled}>
+              <Cell key={`b${index}`} color={color}>
                 {byte}
-              </span>
+              </Cell>
             )),
-            ...Array.from({ length: field.unknown ?? 0 }, (_, index) => (
-              <span key={`u${index}`} className={`${SQUARE} byte-outline`} style={outline} />
-            )),
+            ...Array.from({ length: field.unknown ?? 0 }, (_, index) => <Cell key={`u${index}`} color={color} look="outline" />),
           ]).map((group, index) => (
-            <span key={index} className="flex gap-0.75">
-              {group}
-            </span>
+            <Cells key={index}>{group}</Cells>
           ))}
+          {/* Not a wide Cell: a long span has to shrink and wrap, and words in it are sans. */}
           {field.span && (
-            <span className={`${SQUARE_HEIGHT} flex min-w-0 items-center px-2.5 ${face(field.span)} font-medium wrap-anywhere`} style={filled}>
+            <span className={`${CELL_HEIGHT} flex min-w-0 items-center px-2.5 ${face(field.span)} font-medium wrap-anywhere`} style={{ background: color, color: inkOn(color) }}>
               {field.span}
             </span>
           )}
         </div>
-        <span className="mt-1.5 block h-1.5 border-x border-b border-line-strong" aria-hidden="true" />
+        <Bracket />
       </div>
       <p className="mt-1.5 leading-snug">
         {/* The name is a label, so sans; its type or range under it is data, so mono. */}
-        <span className="block text-xs text-body">{name}</span>
-        {type && <span className="block font-mono text-2xs text-mute">{type}</span>}
+        <span className={`block ${LABEL}`}>{name}</span>
+        {type && <span className={`block ${DATA}`}>{type}</span>}
       </p>
     </li>
   );
 }
-
-// What a bar holds: an identifier or a value (minecraft:voxel_shape, 256 × entry_count) is mono;
-// a description in words (UTF-8, zero padded) is sans.
-const looksLikeCode = (text: string) => !/\s/.test(text) || /[_:×[\]]/.test(text);
-const face = (text: string) => (looksLikeCode(text) ? 'font-mono text-2xs' : 'font-sans text-xs');
-
-const inFours = <T,>(items: T[]) => Array.from({ length: Math.ceil(items.length / 4) }, (_, i) => items.slice(i * 4, i * 4 + 4));
-
-// The same size as a bone in the bone batcher.
-const SQUARE_HEIGHT = 'min-h-7 sm:min-h-8';
-const SQUARE = `grid size-7 place-items-center font-mono text-2xs font-medium sm:size-8`;

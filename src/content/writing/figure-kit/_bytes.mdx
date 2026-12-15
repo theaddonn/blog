@@ -1,0 +1,159 @@
+import { BitField, BytePatch, FieldTable, HexDump, Listing, MemoryMap, Widget, WidgetBody } from '@/components/react/widget';
+
+### BitField
+
+The bits of a byte or a register, split into named fields. For flags and packed values; for whole bytes use `ByteLayout`.
+
+<Widget title="The UART status register" subtitle="Read at 0x4000c018 while bytes are arriving." caption="Bits 11 to 8 count what is waiting, so one read says both that data is ready and how much.">
+  <WidgetBody>
+    <BitField
+      label="A 16-bit status register: four reserved bits, a 4-bit receive level, three error flags, three reserved bits, and the transmit-empty and receive-ready flags"
+      fields={[
+        { name: 'reserved', bits: 4, reserved: true },
+        { name: 'rx level', bits: 4, value: '0101', note: '5 bytes' },
+        { name: 'overrun', bits: 1, value: '0' },
+        { name: 'parity', bits: 1, value: '0' },
+        { name: 'framing', bits: 1, value: '0' },
+        { name: 'reserved', bits: 3, reserved: true },
+        { name: 'tx empty', bits: 1, value: '1' },
+        { name: 'rx ready', bits: 1, value: '1' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="The flags byte" subtitle="First byte of every packet. Outlined bits change per packet." caption="The version sits in the top two bits, so an old client can refuse a packet before reading anything else.">
+  <WidgetBody>
+    <BitField
+      label="A packet's flags byte: a 2-bit version, reliable, ordered and fragment flags, and a 3-bit channel"
+      fields={[
+        { name: 'version', bits: 2, value: '01' },
+        { name: 'reliable', bits: 1 },
+        { name: 'ordered', bits: 1 },
+        { name: 'fragment', bits: 1 },
+        { name: 'channel', bits: 3, note: '0 to 7' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### HexDump
+
+Raw bytes as a dump, with the ranges the text talks about marked. For showing what a file really holds; once the fields are known, a `ByteLayout` or `FieldTable` says it more plainly.
+
+<Widget title="The start of a .kpak archive" subtitle="The first 48 bytes of textures.kpak." caption="The first name starts right after the 16-byte header, and nothing pads it: the next field starts at an odd offset.">
+  <WidgetBody>
+    <HexDump
+      label="Hex dump of the first 48 bytes of an archive, with the magic, the entry count and the first file name marked"
+      bytes="4b 50 41 4b 02 00 01 00 0c 00 00 00 10 00 00 00
+             10 74 65 78 74 75 72 65 73 2f 73 6b 79 2e 70 6e
+             67 00 10 00 00 8a 3f 00 00 5e 91 c2 07 00 0d 74"
+      marks={[
+        { from: 0x00, to: 0x03, name: 'magic' },
+        { from: 0x08, to: 0x0b, name: 'entry count' },
+        { from: 0x11, to: 0x20, name: 'first name' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### FieldTable
+
+The fields of a structure as rows. Next to a `ByteLayout` of the same structure when the fields need a word each; on its own for a structure too long to draw.
+
+<Widget title="The .kpak header" subtitle="16 bytes, little endian." caption="Nothing in the header says how long a name is: each entry carries its own length.">
+  <WidgetBody>
+    <FieldTable
+      label="The five fields of the archive header"
+      fields={[
+        { offset: '0x00', name: 'magic', type: 'char[4]', size: '4', note: 'Always KPAK.' },
+        { offset: '0x04', name: 'version', type: 'u16', size: '2', note: 'Format version, 2 today.' },
+        { offset: '0x06', name: 'flags', type: 'u16', size: '2', note: 'Bit 0 set when entries are compressed.' },
+        { offset: '0x08', name: 'entry count', type: 'u32', size: '4' },
+        { offset: '0x0c', name: 'index offset', type: 'u32', size: '4', note: 'Where the entries start, from the start of the file.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### MemoryMap
+
+Regions in order, top to bottom: an address space, a stack frame, the sections of a file. For where things are and how big; not for anything that happens over time.
+
+<Widget title="A process's address space" subtitle="From /proc/self/maps, low addresses at the top." caption="The heap grows down the page and the stack grows up it, into the same gap.">
+  <WidgetBody>
+    <MemoryMap
+      label="A process's address space from low to high: the program, the heap, unmapped space, libc, more unmapped space, a guard page and the stack"
+      regions={[
+        { name: 'kpak', from: '0x555555554000', size: '32 KiB', note: 'Code and data from the file.' },
+        { name: 'heap', from: '0x55555555c000', size: '132 KiB', note: 'Moved with brk.' },
+        { name: 'unmapped', kind: 'free', weight: 3, from: '0x55555557d000' },
+        { name: 'libc.so.6', from: '0x7ffff7d80000', size: '2 MiB', note: 'Mapped at a random base.' },
+        { name: 'unmapped', kind: 'free', weight: 2, from: '0x7ffff7f80000' },
+        { name: 'guard page', kind: 'guard', from: '0x7ffffffdd000', size: '4 KiB', note: 'Faults on touch.' },
+        { name: 'stack', weight: 2, from: '0x7ffffffde000', to: '0x7ffffffff000', size: '132 KiB', note: "The main thread's stack." },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="The frame at the call to parse_name" subtitle="x86-64, built with stack protection. Low addresses at the top." caption="A write past the end of buf hits the canary before it reaches the return address.">
+  <WidgetBody>
+    <MemoryMap
+      label="A stack frame from rsp up: a 32-byte buffer, the canary, the saved rbp, the return address, then the caller's frame"
+      regions={[
+        { name: 'buf', from: 'rsp', size: '32', note: 'char[32], filled from the packet.', weight: 2 },
+        { name: 'canary', kind: 'guard', from: 'rbp-8', size: '8', note: 'Checked before ret.' },
+        { name: 'saved rbp', from: 'rbp', size: '8' },
+        { name: 'return address', from: 'rbp+8', size: '8', note: 'Where ret jumps.' },
+        { name: "caller's frame", kind: 'free', from: 'rbp+16' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### BytePatch
+
+The same bytes before and after a patch or a hook. For a change of a few bytes in place; for a change of meaning, a `Listing` of both versions says more.
+
+<Widget title="The hook on parse_name" subtitle="The function's first 8 bytes in memory." caption="The first instruction is exactly five bytes long, so the jump replaces it whole and nothing needs padding.">
+  <WidgetBody>
+    <BytePatch
+      label="Eight bytes before and after the hook: the first five change from mov [rsp+8], rbx to a jump to the hook, the other three stay"
+      offset="0x140012a40"
+      before={['48', '89', '5c', '24', '08', '57', '48', '83']}
+      after={['e9', 'bb', 'd5', '0e', '00', '57', '48', '83']}
+      note="jmp hook"
+    />
+  </WidgetBody>
+</Widget>
+
+### Listing
+
+Lines of disassembly, bytecode or a log, with the ones that matter marked and a note beside them. Keep it short: a dozen lines that make the point, not the whole function.
+
+<Widget title="The key check in parse_name" subtitle="Disassembly, x86-64." caption="One conditional jump decides everything: patch the je to two nops and every key unlocks.">
+  <WidgetBody>
+    <Listing
+      label="Disassembly of a function that calls check_key, tests the result, and only calls unlock_features when it passed"
+      lines={[
+        { addr: '140012a40', bytes: '48 89 5c 24 08', text: 'mov   [rsp+8], rbx' },
+        { addr: '140012a45', bytes: '57', text: 'push  rdi' },
+        { addr: '140012a46', bytes: '48 83 ec 20', text: 'sub   rsp, 0x20' },
+        { addr: '140012a4a', bytes: '8b f9', text: 'mov   edi, ecx' },
+        { addr: '140012a4c', bytes: 'e8 2f 91 ff ff', text: 'call  check_key', mark: 0, note: 'Returns 0 for a bad key.' },
+        { addr: '140012a51', bytes: '85 c0', text: 'test  eax, eax', mark: 0 },
+        { addr: '140012a53', bytes: '74 0e', text: 'je    0x140012a63', mark: 0, note: 'Taken when the key is bad.' },
+        { addr: '140012a55', bytes: '8b cf', text: 'mov   ecx, edi', mark: 1 },
+        { addr: '140012a57', bytes: 'e8 94 06 00 00', text: 'call  unlock_features', mark: 1, note: 'Only reached with a good key.' },
+        { addr: '140012a5c', bytes: 'b8 01 00 00 00', text: 'mov   eax, 1', mark: 1 },
+        { addr: '140012a61', bytes: 'eb 02', text: 'jmp   0x140012a65' },
+        { addr: '140012a63', bytes: '33 c0', text: 'xor   eax, eax' },
+        { addr: '140012a65', bytes: '48 8b 5c 24 30', text: 'mov   rbx, [rsp+0x30]' },
+        { addr: '140012a6a', bytes: '48 83 c4 20', text: 'add   rsp, 0x20' },
+        { addr: '140012a6e', bytes: '5f', text: 'pop   rdi' },
+        { addr: '140012a6f', bytes: 'c3', text: 'ret' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>

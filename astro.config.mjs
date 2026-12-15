@@ -15,6 +15,8 @@ const changed = Object.fromEntries(
     const file = statSync(path).isDirectory() ? ['index.mdx', 'index.md'].map((index) => join(path, index)).find((index) => statSync(index, { throwIfNoEntry: false })) : path;
     if (!file || name.startsWith('_')) return [];
     const front = readFileSync(file, 'utf8').split(/^---$/m)[1] ?? '';
+    // A draft is never published, so it doesn't count as a change.
+    if (/^draft:\s*true/m.test(front)) return [];
     const date = (front.match(/^updated:\s*(\S+)/m) ?? front.match(/^date:\s*(\S+)/m))?.[1];
     return date ? [[name.replace(/\.mdx?$/, ''), new Date(date)]] : [];
   }),

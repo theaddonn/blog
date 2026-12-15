@@ -1,0 +1,176 @@
+import { Legend, LegendKey, Matrix, Sequence, series, Timeline, Tree, Widget, WidgetBody } from '@/components/react/widget';
+
+### Sequence
+
+Messages between two to four parties, in order. For a handshake or a call through a hook; not for steps one program takes alone, which is a `Flow`.
+
+<Widget title="Opening a connection" subtitle="TCP's three-way handshake. A dashed line is a reply." caption="Opening costs one round trip before the client's first byte can leave.">
+  <WidgetBody>
+    <Sequence
+      label="The client sends SYN, the server answers SYN-ACK, the client sends ACK"
+      lanes={['client', 'server']}
+      messages={[
+        { from: 0, to: 1, text: 'SYN', note: 'seq = x' },
+        { from: 1, to: 0, text: 'SYN-ACK', note: 'seq = y, ack = x + 1', reply: true },
+        { from: 0, to: 1, text: 'ACK', note: 'ack = y + 1' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="One hooked send" subtitle="The game calls send(); the hook sees it first." caption="The game never learns it was hooked: it gets back the same count it would have.">
+  <WidgetBody>
+    <Sequence
+      label="A send call from the game passes through the hook to ws2_32.dll and back"
+      lanes={['game.exe', 'hook.dll', 'ws2_32.dll']}
+      messages={[
+        { from: 0, to: 1, text: 'send()', note: 'the patched jump lands here' },
+        { from: 1, to: 1, text: 'copies the packet to its log' },
+        { from: 1, to: 2, text: 'send()', note: 'the original, through the trampoline' },
+        { from: 2, to: 1, text: '142', note: 'bytes sent', reply: true },
+        { from: 1, to: 0, text: '142', reply: true },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="Looking up a name" subtitle="A cold cache, so the resolver asks the name server itself." caption="Only the stub's first question and its answer cross the local network.">
+  <WidgetBody>
+    <Sequence
+      label="A DNS lookup through the stub resolver and a recursive resolver to the authoritative server"
+      lanes={['browser', 'stub', 'resolver', 'authoritative']}
+      messages={[
+        { from: 0, to: 1, text: 'getaddrinfo()' },
+        { from: 1, to: 2, text: 'A? example.org', note: 'UDP, port 53' },
+        { from: 2, to: 3, text: 'A? example.org' },
+        { from: 3, to: 2, text: '93.184.215.14', note: 'TTL 3600', reply: true },
+        { from: 2, to: 1, text: '93.184.215.14', reply: true },
+        { from: 1, to: 0, text: '0', note: 'the list in *res', reply: true },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Tree
+
+A hierarchy, one node per row. For a syntax tree, a call tree, a folder or a skeleton; not for a graph whose branches join again.
+
+<Widget title="The tree for a * (b + 2)" subtitle="What the parser builds, before anything is emitted." caption="The brackets leave no node of their own: the nesting alone says the addition comes first.">
+  <WidgetBody>
+    <Tree
+      label="Syntax tree: a multiplication of a by the sum of b and 2"
+      nodes={[
+        {
+          text: 'Mul',
+          children: [
+            { text: 'Identifier', note: 'a' },
+            {
+              text: 'Add',
+              children: [
+                { text: 'Identifier', note: 'b' },
+                { text: 'NumberLiteral', note: '2' },
+              ],
+            },
+          ],
+        },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="Where the golem lives" subtitle="A resource pack, trimmed to one entity." caption="Two files change. The texture is used as it is.">
+  <WidgetBody>
+    <Legend>
+      <LegendKey color={series(0)}>changed in this post</LegendKey>
+    </Legend>
+    <Tree
+      label="A resource pack folder; golem.entity.json and golem.geo.json are changed"
+      nodes={[
+        {
+          text: 'golem_pack/',
+          children: [
+            { text: 'manifest.json', note: 'name, UUID, version' },
+            { text: 'pack_icon.png' },
+            { text: 'entity/', children: [{ text: 'golem.entity.json', mark: 0 }] },
+            { text: 'models/entity/', children: [{ text: 'golem.geo.json', mark: 0, note: '14 bones' }] },
+            { text: 'textures/entity/', children: [{ text: 'golem.png', note: '128 × 128' }] },
+          ],
+        },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Timeline
+
+Things that happened, in order and dated. For a format's versions or an investigation; not for steps a program takes, which is a `Flow`.
+
+<Widget title="Two years of the atlas format" subtitle="Every version that shipped." caption="Only the two marked versions broke old readers. The rest added fields at the end.">
+  <WidgetBody>
+    <Legend>
+      <LegendKey color={series(0)}>breaks old readers</LegendKey>
+    </Legend>
+    <Timeline
+      label="Five versions of the atlas format from January 2025 to December 2026"
+      events={[
+        { when: '2025-01 · v1', title: 'First release', note: 'A fixed 64-byte header and one atlas per file.' },
+        { when: '2025-06 · v2', title: 'Compressed pages', note: 'Pages may be LZ4 compressed, flagged in bit 0.' },
+        { when: '2025-11 · v3', title: 'Header of any length', note: 'Its length is stored at offset 4.', mark: 0 },
+        { when: '2026-04 · v3.1', title: 'Named regions', note: 'A string table after the pages.' },
+        { when: '2026-12 · v4', title: 'Little endian only', note: 'The byte-order flag is gone.', mark: 0 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="A week with one crash" subtitle="From the first report to the fix." caption="Two of the five days went to making the crash happen on demand.">
+  <WidgetBody>
+    <Timeline
+      label="Five days from a crash report to a fix"
+      events={[
+        { when: 'Mon 7 Dec', title: 'The report arrives', note: 'One GPU vendor, and only after a world reload.' },
+        { when: 'Tue 8 Dec', title: 'Reproduced', note: 'Twenty reloads with the debug layer on.' },
+        { when: 'Wed 9 Dec', title: 'A frame captured', note: 'A draw reads a buffer freed one frame earlier.' },
+        { when: 'Thu 10 Dec', title: 'The free found', note: 'The chunk cache drops its buffers on reload without waiting for the fence.' },
+        { when: 'Fri 11 Dec', title: 'Fixed', note: 'Freed buffers now wait two frames before reuse.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Matrix
+
+Which things have, support or allow which. For versions against features or roles against permissions; not for numbers to compare, which is a chart.
+
+<Widget title="What each version reads" subtitle="Format features by game version." caption="Bones per batch doubled twice; packed normals stayed behind a toggle for a year.">
+  <WidgetBody>
+    <Matrix
+      label="Format features supported by six game versions"
+      mono="columns"
+      columns={['1.19.0', '1.19.60', '1.20.0', '1.20.80', '1.21.0', '1.21.50']}
+      rows={[
+        { name: 'Per-bone visibility', cells: ['no', 'no', 'yes', 'yes', 'yes', 'yes'] },
+        { name: 'Packed normals', cells: ['no', 'partial', 'partial', 'partial', 'yes', 'yes'] },
+        { name: 'Texture arrays', cells: ['no', 'no', 'no', 'partial', 'yes', 'yes'] },
+        { name: 'Bones per batch', cells: ['8', '8', '16', '16', '16', '32'] },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="Who may do what" subtitle="The roles on a comment server." caption="Moderators hide comments but can't delete them. Only the owner changes roles.">
+  <WidgetBody>
+    <Matrix
+      label="Four roles against six permissions"
+      columns={['reader', 'member', 'moderator', 'owner']}
+      rows={[
+        { name: 'Read comments', cells: ['yes', 'yes', 'yes', 'yes'] },
+        { name: 'Write comments', cells: ['no', 'yes', 'yes', 'yes'] },
+        { name: 'Edit own comments', cells: ['no', 'partial', 'yes', 'yes'] },
+        { name: "Hide others' comments", cells: ['no', 'no', 'yes', 'yes'] },
+        { name: 'Delete comments', cells: ['no', 'no', 'no', 'yes'] },
+        { name: 'Change roles', cells: ['no', 'no', 'no', 'yes'] },
+      ]}
+    />
+  </WidgetBody>
+</Widget>

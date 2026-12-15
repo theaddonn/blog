@@ -1,0 +1,158 @@
+import { Envelope, Pinout, States, Timing, Widget, WidgetBody } from '@/components/react/widget';
+
+### Envelope
+
+One thing wrapped in another, outermost first. For a packet inside its transports; not for regions side by side, which is a `MemoryMap`.
+
+<Widget title="A move on the wire" subtitle="One player input, outermost layer first." caption="The game's own data is 23 bytes; the two headers around it add 12.">
+  <WidgetBody>
+    <Envelope
+      label="A game packet inside a reliability layer inside a UDP datagram"
+      layers={[
+        { name: 'UDP datagram', header: '8 bytes', note: 'Ports, length and checksum.' },
+        { name: 'reliability layer', header: '4 bytes', note: 'Sequence number and acks.' },
+        { name: 'game packet', note: 'Position and facing, 23 bytes.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="One DNS query, captured" subtitle="Frame 12 of the capture, as the card saw it." caption="Three headers, 42 bytes, carry a 29-byte question.">
+  <WidgetBody>
+    <Envelope
+      label="A DNS query inside a UDP datagram inside an IPv4 packet inside an Ethernet frame"
+      layers={[
+        { name: 'Ethernet frame', header: '14 bytes', note: 'No preamble: the card strips it.' },
+        { name: 'IPv4 packet', header: '20 bytes', note: 'TTL 64, no options.' },
+        { name: 'UDP datagram', header: '8 bytes', note: 'Port 53 on the far end.' },
+        { name: 'DNS query', note: 'One question, an A record.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### States
+
+The states something can be in and what moves it between them. For a connection, a parser or a boot sequence; not for steps that always run in one order, which is a `Flow`.
+
+<Widget title="A game connection" subtitle="The client's side. Each row is one way out of a state." caption="Every state but closing can fall back to closed on its own; only closing waits to be told.">
+  <WidgetBody>
+    <States
+      label="The four states of a client connection and what moves it between them"
+      states={[
+        { name: 'closed', note: 'No socket open.', moves: [{ on: 'connect()', to: 'connecting' }] },
+        {
+          name: 'connecting',
+          note: 'Resends its hello every 500 ms.',
+          moves: [
+            { on: 'challenge answered', to: 'connected' },
+            { on: 'no reply in 5 s', to: 'closed' },
+          ],
+        },
+        {
+          name: 'connected',
+          note: 'A heartbeat every second.',
+          moves: [
+            { on: 'disconnect()', to: 'closing' },
+            { on: 'no packet in 10 s', to: 'closed' },
+          ],
+        },
+        { name: 'closing', note: 'Flushes reliable packets first.', moves: [{ on: 'all acked', to: 'closed' }] },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="A small tokenizer" subtitle="One character at a time." caption="An unclosed string is the only way to an error; everything else ends between tokens.">
+  <WidgetBody>
+    <States
+      label="The states of a tokenizer reading numbers and strings"
+      states={[
+        {
+          name: 'between tokens',
+          moves: [
+            { on: 'digit', to: 'in number' },
+            { on: 'quote', to: 'in string' },
+            { on: 'end of input', to: 'done' },
+          ],
+        },
+        { name: 'in number', note: 'Emits the number on the way out.', moves: [{ on: 'anything else', to: 'between tokens' }] },
+        {
+          name: 'in string',
+          note: 'Keeps where it began.',
+          moves: [
+            { on: 'quote', to: 'between tokens' },
+            { on: 'end of input', to: 'error' },
+          ],
+        },
+        { name: 'done', moves: [] },
+        { name: 'error', note: 'Reports that line and column.', moves: [] },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Timing
+
+Signals on wires, tick by tick. For a bus transfer or a handshake on pins; not for events seconds or days apart, which is a `Timeline`.
+
+<Widget title="One SPI byte each way" subtitle="Mode 0, most significant bit first. Numbers mark the bit being read." caption="Data only changes on a falling edge, so it is steady by the time the rising edge reads it.">
+  <WidgetBody>
+    <Timing
+      label="An SPI transfer: select goes low, eight clocks shift 0x9f out on MOSI and 0x3a in on MISO"
+      signals={[
+        { name: 'CS', wave: '10...............1' },
+        { name: 'SCLK', wave: '001010101010101010' },
+        { name: 'MOSI', wave: 'x0.1.0.1.0.1.0.1.x', values: ['1', '0', '0', '1', '1', '1', '1', '1'] },
+        { name: 'MISO', wave: 'x0.1.0.1.0.1.0.1.x', values: ['0', '0', '1', '1', '1', '0', '1', '0'] },
+      ]}
+      ticks={['', '', '7', '', '6', '', '5', '', '4', '', '3', '', '2', '', '1', '', '0', '']}
+    />
+  </WidgetBody>
+</Widget>
+
+### Pinout
+
+The pins of a part, placed round it as on the part itself. For a chip, a connector or a header; not for the bits of a register, which is a `BitField`.
+
+<Widget title="An 8-pin SPI flash" subtitle="SOIC-8, seen from above." caption="Write protect and hold are only for boards that need them; tied high, the chip is four wires and power.">
+  <WidgetBody>
+    <Pinout
+      label="The eight pins of an SPI flash chip"
+      name="SPI flash"
+      groups={['power', 'ground', 'bus']}
+      pins={[
+        { number: '1', name: 'CS', note: 'chip select, low', group: 2 },
+        { number: '2', name: 'DO', note: 'data out', group: 2 },
+        { number: '3', name: 'WP', note: 'write protect' },
+        { number: '4', name: 'GND', group: 1 },
+        { number: '5', name: 'DI', note: 'data in', group: 2 },
+        { number: '6', name: 'CLK', note: 'clock', group: 2 },
+        { number: '7', name: 'HOLD', note: 'pause the transfer' },
+        { number: '8', name: 'VCC', note: '2.7 to 3.6 V', group: 0 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="The debug header" subtitle="2 × 5 pins, 1.27 mm, looking at the board." caption="Two wires and ground are enough to debug; pin 7 is missing so the plug only fits one way.">
+  <WidgetBody>
+    <Pinout
+      label="The ten pins of an SWD debug header in two rows"
+      name="SWD header"
+      groups={['power', 'ground', 'debug']}
+      pins={[
+        { number: '1', name: 'VTREF', note: 'target voltage', group: 0 },
+        { number: '3', name: 'GND', group: 1 },
+        { number: '5', name: 'GND', group: 1 },
+        { number: '7', name: 'KEY', note: 'no pin' },
+        { number: '9', name: 'GND_DETECT', note: 'probe present', group: 1 },
+        { number: '10', name: 'nRESET', note: 'reset, low', group: 2 },
+        { number: '8', name: 'NC', note: 'not connected' },
+        { number: '6', name: 'SWO', note: 'trace out', group: 2 },
+        { number: '4', name: 'SWCLK', note: 'clock', group: 2 },
+        { number: '2', name: 'SWDIO', note: 'data', group: 2 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
