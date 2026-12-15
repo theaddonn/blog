@@ -74,7 +74,13 @@ export function Markdown({ source, fold = true }: { source: string; fold?: boole
       </div>
       {tall && (
         // While folded it sits up in the faded part, not under an empty band. A button, not a link, so ink, not the accent.
-        <button type="button" className={`tap relative block w-fit text-sm text-ink underline decoration-line-strong decoration-(--underline-thickness) underline-offset-(--underline-offset) transition-colors hover:decoration-ink ${folded ? '-mt-8' : 'mt-1'}`} onClick={() => setOpen(!open)} aria-expanded={open}>
+        <button type="button" className={`tap relative block w-fit text-sm text-ink underline decoration-line-strong decoration-(--underline-thickness) underline-offset-(--underline-offset) transition-colors hover:decoration-ink ${folded ? '-mt-8' : 'mt-1'}`} onClick={() => {
+            setOpen(!open);
+            // Folding it again from far down a long comment would leave its top above the window.
+            if (open) requestAnimationFrame(() => body.current?.scrollIntoView({ block: 'nearest' }));
+          }}
+          aria-expanded={open}
+        >
           {open ? 'show less' : 'read more'}
         </button>
       )}

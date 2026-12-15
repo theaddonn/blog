@@ -160,7 +160,8 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
               </a>
             </p>
 
-            <Comments post={entry.id} client:visible />
+            {/* Ready before it is scrolled to, so a link to one comment can find it. */}
+            <Comments post={entry.id} client:idle />
           </div>
         </div>
 
