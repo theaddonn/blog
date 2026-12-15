@@ -1,7 +1,8 @@
 /**
- * The bar under a post's title and again at its end, like Medium's: votes, the comment count
- * (jumps to the comments) and share. Anyone can vote on a post: once per account, or once per
- * network when not signed in.
+ * The bar under a post's title: the post's votes, the comment count (jumps to the comments) and
+ * share. The same bar closes the post, where it is the comments' header (Comments.tsx), so its
+ * parts are shared from here. Anyone can vote on a post: once per account, or once per network
+ * when not signed in.
  */
 
 import { Forward, MessageCircle } from 'lucide-react';
@@ -10,10 +11,34 @@ import { api, shownCount, update, useDiscussion, type Votes } from './api';
 import { pageUrl, shareLink } from './share';
 import { VoteControl } from './VoteControl';
 
+/** The row both bars are: as tall as a thumb on a touch screen. */
+export const BAR = 'flex h-12 items-center gap-5 pointer-coarse:h-15';
+
 export default function PostBar({ post }: { post: string }) {
   const { status, data } = useDiscussion(post);
-  const votes = status === 'ready' ? data?.votes : undefined;
   const comments = status === 'ready' && data ? shownCount(data.comments) : null;
+
+  return (
+    <div className={BAR}>
+      <PostVotes post={post} />
+      <a href="#comments" className="bar-btn" aria-label={comments === null ? 'Comments' : `${comments} comments`}>
+        <MessageCircle size={17} strokeWidth={1.75} aria-hidden />
+        {/* In words; an invitation when there are none yet. Share, at the other end, is just its icon. */}
+        <span className="text-sm">
+          {comments === null ? '·' : comments === 0 ? 'comment' : `${comments} comment${comments === 1 ? '' : 's'}`}
+        </span>
+      </a>
+      <div className="ml-auto">
+        <ShareButton url={pageUrl} label="Share this post" />
+      </div>
+    </div>
+  );
+}
+
+/** Up, the post's score, down. */
+export function PostVotes({ post }: { post: string }) {
+  const { status, data } = useDiscussion(post);
+  const votes = status === 'ready' ? data?.votes : undefined;
 
   async function vote(value: 1 | -1) {
     const before = votes!;
@@ -30,30 +55,20 @@ export default function PostBar({ post }: { post: string }) {
   }
 
   return (
-    <div className="flex h-12 items-center gap-5 pointer-coarse:h-15">
-      <VoteControl
-        outlined
-        score={votes?.score ?? null}
-        mine={votes?.mine ?? 0}
-        onVote={votes ? vote : undefined}
-        detail={votes?.up !== undefined ? `${votes.up} up, ${votes.down} down` : undefined}
-      />
-      <a href="#comments" className="bar-btn" aria-label={comments === null ? 'Comments' : `${comments} comments`}>
-        <MessageCircle size={17} strokeWidth={1.75} aria-hidden />
-        {/* In words; an invitation when there are none yet. Share, at the other end, is just its icon. */}
-        <span className="text-sm">
-          {comments === null ? '·' : comments === 0 ? 'comment' : `${comments} comment${comments === 1 ? '' : 's'}`}
-        </span>
-      </a>
-      <ShareButton />
-    </div>
+    <VoteControl
+      outlined
+      score={votes?.score ?? null}
+      mine={votes?.mine ?? 0}
+      onVote={votes ? vote : undefined}
+      detail={votes?.up !== undefined ? `${votes.up} up, ${votes.down} down` : undefined}
+    />
   );
 }
 
-/** Only an icon (the arrow from the same family as the votes). */
-function ShareButton() {
+/** Only an icon (the arrow from the same family as the votes). `url` is worked out when it is pressed. */
+export function ShareButton({ url, label }: { url: () => string; label: string }) {
   return (
-    <button type="button" className="bar-btn hit ml-auto" onClick={() => shareLink(pageUrl())} aria-label="Share this post" title="share">
+    <button type="button" className="bar-btn hit" onClick={() => shareLink(url())} aria-label={label} title={label.toLowerCase()}>
       <Forward size={20} strokeWidth={1.75} aria-hidden />
     </button>
   );

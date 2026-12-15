@@ -144,10 +144,7 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
               ))
             }
 
-            <div class="mt-12 border-y border-line">
-              <PostBar post={entry.id} client:visible />
-            </div>
-            <p class="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <p class="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm">
               {
                 data.source && (
                   <a href={data.source.url} target="_blank" rel="noopener" class="link tap">
@@ -160,7 +157,8 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
               </a>
             </p>
 
-            {/* Ready before it is scrolled to, so a link to one comment can find it. */}
+            {/* The bar that closes the post (its votes again, share) is the comments' header.
+                Ready before it is scrolled to, so a link to one comment can find it. */}
             <Comments post={entry.id} client:idle />
           </div>
         </div>

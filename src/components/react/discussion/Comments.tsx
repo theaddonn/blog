@@ -2,6 +2,10 @@
  * The comments under a post: threaded like Reddit, with up and down votes on each comment. Talks to
  * the Worker in worker/; the rules (who may do what, spam) live there.
  *
+ * Their header is the bar that closes the post: the post's votes again, how many comments there
+ * are (the heading), the sort, and share for a link to the comments. One bar, not a bar and then
+ * a heading.
+ *
  * What is true of the whole thread lives here: the order, which replies are folded, the one reply
  * or edit box that is open, and the comment being pointed at (just written, or linked to as
  * `#comment-<id>`).
@@ -15,6 +19,8 @@ import { Composer } from './Composer';
 import { SignIn } from './SignIn';
 import { Avatar } from './Avatar';
 import { Moderation } from './Moderation';
+import { BAR, PostVotes, ShareButton } from './PostBar';
+import { pageUrl } from './share';
 
 type Sort = 'top' | 'new';
 
@@ -115,28 +121,34 @@ export default function Comments({ post }: { post: string }) {
   };
 
   const count = data ? shownCount(data.comments) : 0;
+  // The heading counts what everyone can see; "no comments yet" only when there is nothing at all.
+  const heading = !data || (count === 0 && data.comments.length > 0) ? 'comments' : count === 0 ? 'no comments yet' : `${count} comment${count === 1 ? '' : 's'}`;
   // A chain opened on its own, while its first comment is still there.
   const focused = focus ? data?.comments.find((comment) => comment.id === focus) : undefined;
   const top = focused ? [focused] : thread.children(null);
 
   return (
-    <section id="comments" aria-labelledby="comments-heading" className="mt-12">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 id="comments-heading" className="text-2xl">
-          Comments
+    <section id="comments" aria-labelledby="comments-heading" className="mt-4">
+      <div className={`${BAR} border-t border-line`}>
+        <PostVotes post={post} />
+        <h2 id="comments-heading" className="text-sm">
+          {heading}
         </h2>
-        {count > 1 && (
-          <div className="flex items-center gap-3 text-sm" role="group" aria-label="Sort comments">
-            {(['new', 'top'] as const).map((option) => (
-              <button key={option} type="button" className="sort-btn" aria-pressed={sort === option} onClick={() => setSort(option)}>
-                {option}
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="ml-auto flex items-center gap-5">
+          {count > 1 && (
+            <div className="flex items-center gap-3 text-sm" role="group" aria-label="Sort comments">
+              {(['new', 'top'] as const).map((option) => (
+                <button key={option} type="button" className="sort-btn" aria-pressed={sort === option} onClick={() => setSort(option)}>
+                  {option}
+                </button>
+              ))}
+            </div>
+          )}
+          <ShareButton url={() => `${pageUrl()}#comments`} label="Share the comments" />
+        </div>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-2.5">
         {status === 'loading' && <p className="text-sm text-mute">Loading comments…</p>}
         {status === 'error' && (
           <p className="text-sm text-mute">
@@ -163,14 +175,12 @@ export default function Comments({ post }: { post: string }) {
                 ← all comments
               </button>
             )}
-            {top.length > 0 ? (
+            {top.length > 0 && (
               <ul className="mt-8 grid gap-7">
                 {top.map((comment) => (
                   <Comment key={comment.id} comment={comment} thread={thread} depth={0} />
                 ))}
               </ul>
-            ) : (
-              <p className="mt-6 text-sm text-mute">no comments yet</p>
             )}
           </>
         )}
@@ -201,14 +211,11 @@ function NewComment({ post, me, onSent }: { post: string; me: Me; onSent: (id: s
       placeholder="what are your thoughts?"
       submitLabel="comment"
       onSubmit={send}
-      header={
-        <>
-          <Avatar id={me.id} src={me.avatar} size={24} />
-          <span className="min-w-0 truncate font-semibold text-ink">{me.name}</span>
-          <button type="button" className="tap ml-auto text-xs text-mute hover:text-ink" onClick={signOut}>
-            sign out
-          </button>
-        </>
+      avatar={<Avatar id={me.id} src={me.avatar} size={24} />}
+      foot={
+        <button type="button" className="sort-btn" onClick={signOut} title={`Signed in as ${me.name}`}>
+          sign out
+        </button>
       }
     />
   );
