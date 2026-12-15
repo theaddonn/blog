@@ -4,6 +4,7 @@ import AreaStrip from '@/components/AreaStrip.astro';
 import PageHeader from '@/components/PageHeader.astro';
 import { SPECTRUM_ORDER } from '@/data/domains';
 import { pages, site } from '@/data/site';
+import { aboutSchema } from '@/lib/seo';
 import { getProjects, href } from '@/lib/site';
 
 // Everything on the front page as one strip: each area's projects in its colour, pale gold to indigo.
@@ -13,7 +14,7 @@ const segments = SPECTRUM_ORDER.map((area) => ({ area, projects: projects.filter
 );
 ---
 
-<Base title={pages.about.title}>
+<Base title={pages.about.title} schema={aboutSchema(Astro.site!)}>
   <PageHeader title="About">
     {/* The same strip at three lengths (two, three or four columns a project), so the dots stay
         the size of the home page's strips and the strip fills most of the column at any width.

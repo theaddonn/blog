@@ -6,7 +6,8 @@ import Header from '@/components/Header.astro';
 import Footer from '@/components/Footer.astro';
 import CommandMenu from '@/components/react/CommandMenu';
 import { profiles, site } from '@/data/site';
-import { href } from '@/lib/site';
+import { jsonLd, siteSchema } from '@/lib/seo';
+import { getProjects, href } from '@/lib/site';
 import { CARD } from '@/lib/og/CardLayout';
 import { ogImagePath } from '@/lib/og/cards';
 
@@ -15,9 +16,20 @@ interface Props {
   description?: string;
   /** Publication date turns the page into an `article` for Open Graph. */
   published?: Date;
+  /** For an article: when it was last changed, its area and its tags. */
+  updated?: Date;
+  section?: string;
+  tags?: string[];
+  /** The same page as Markdown, for readers that are not browsers. */
+  markdown?: string;
+  /** What the page is, as schema.org things (src/lib/seo.ts), on top of the site and its author. */
+  schema?: Record<string, unknown>[];
+  /** Keep the page out of search results (the not-found page). */
+  noindex?: boolean;
 }
 
-const { title, description = site.description, published } = Astro.props;
+const { title, description = site.description, published, updated, section, tags = [], markdown, schema = [], noindex = false } = Astro.props;
+const structured = jsonLd([...siteSchema(Astro.site!, await getProjects()), ...schema]);
 const homeTitle = `${site.name}, software engineer`;
 const pageTitle = title ? `${title} · ${site.handle}` : `${site.handle} · ${homeTitle}`;
 const canonical = new URL(Astro.url.pathname, Astro.site);
@@ -42,7 +54,11 @@ const commands = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
+    {/* Search engines may show long snippets and large pictures; the not-found page stays out. */}
+    <meta name="robots" content={noindex ? 'noindex' : 'index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1'} />
+    <meta name="author" content={site.name} />
     <link rel="canonical" href={canonical} />
+    {markdown && <link rel="alternate" type="text/markdown" href={markdown} title="This page as Markdown" />}
     {/* Fetched with the page, not after the stylesheet, so text doesn't paint in a fallback and then jump. */}
     <link rel="preload" as="font" type="font/woff2" href={sansFont} crossorigin />
     <link rel="icon" type="image/svg+xml" href={href('/favicon.svg')} />
@@ -55,7 +71,12 @@ const commands = {
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content={published ? 'article' : 'website'} />
+    <meta property="og:locale" content="en" />
     {published && <meta property="article:published_time" content={published.toISOString()} />}
+    {published && <meta property="article:modified_time" content={(updated ?? published).toISOString()} />}
+    {published && <meta property="article:author" content={site.name} />}
+    {section && <meta property="article:section" content={section} />}
+    {tags.map((tag) => <meta property="article:tag" content={tag} />)}
     <meta property="og:image" content={shareImage} />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content={String(CARD.width)} />
@@ -64,6 +85,9 @@ const commands = {
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content={`@${site.handle}`} />
     <meta name="twitter:creator" content={`@${site.handle}`} />
+
+    {/* What the page is, for search engines and agents. */}
+    <script type="application/ld+json" set:html={structured} />
 
     <!-- Inline so the theme is set before the first paint; otherwise dark mode flashes white. -->
     <script is:inline>
