@@ -3,7 +3,7 @@
  * og:image at `ogImagePath(path)`, and src/pages/og/[...card].png.ts renders every card listed here.
  */
 
-import { domains } from '@/data/domains';
+import { areaColor, domains } from '@/data/domains';
 import { pages, site } from '@/data/site';
 import { getStats } from '@/lib/reach';
 import { getWriting, kindLabel, type Entry } from '@/lib/site';
@@ -51,7 +51,7 @@ function postCard(entry: Entry): Card {
     title,
     area: domain,
     photo: hero && { path: filePath(hero.image), position: hero.position },
-    stipple: { seed: entry.id, color: domains[domain].color },
+    stipple: { seed: entry.id, color: areaColor(domain, 'light') },
   };
 }
 

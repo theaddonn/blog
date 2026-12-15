@@ -43,6 +43,10 @@
 
   /* Hover is only ever a colour or underline change, and they all take this long. */
   --hover-duration: 150ms;
+
+  /* The room between columns, wherever a page is set on columns: the home page's twelve, the two
+     halves of the writing index. */
+  --page-gap: 2rem;
 }
 
 [data-theme='dark'] {
@@ -59,11 +63,11 @@
   --accent: #b9a2f5;
 }
 
-/* One colour per area of work, in the order of the drawing on the home page:
-   pale gold at the top of the pile down to indigo at the bottom.
-   Keep in step with `domains` in src/data/domains.ts. */
-[data-domain='docs'] { --fill: #f5d679; }
-[data-domain='ai'] { --fill: #f3bb4c; }
+/* One colour per area of work, from pale gold to indigo: the order they run in across the top of
+   the home page. Keep in step with `domains` in src/data/domains.ts, `onLight` and `onDark` too.
+   The two palest would wash out on the light page; here they're a little deeper. */
+[data-domain='docs'] { --fill: #e8c35a; }
+[data-domain='ai'] { --fill: #ecb043; }
 [data-domain='automation'] { --fill: #f19a38; }
 [data-domain='games'] { --fill: #ec773d; }
 [data-domain='security'] { --fill: #e2574f; }
@@ -71,7 +75,10 @@
 [data-domain='compilers'] { --fill: #a03e95; }
 [data-domain='os'] { --fill: #6946a9; }
 [data-domain='embedded'] { --fill: #3c3f96; }
-/* The two darkest would all but vanish on the dark page; there they're lifted to read as dots. */
+/* On the dark page the two palest are themselves, and the two darkest, which would all but vanish
+   there, are lifted to read as dots. */
+[data-theme='dark'] [data-domain='docs'], [data-theme='dark'][data-domain='docs'] { --fill: #f5d679; }
+[data-theme='dark'] [data-domain='ai'], [data-theme='dark'][data-domain='ai'] { --fill: #f3bb4c; }
 [data-theme='dark'] [data-domain='os'], [data-theme='dark'][data-domain='os'] { --fill: #8466c9; }
 [data-theme='dark'] [data-domain='embedded'], [data-theme='dark'][data-domain='embedded'] { --fill: #6c70cf; }
 
@@ -121,9 +128,8 @@
    base interface text: rows, lists, menus
    lg   reading text: posts, the intro on the home page
    xl   small headings: h3 in posts, card titles
-   2xl  section headings: Work, Writing, h2 in posts
-   3xl  page titles
-   4xl  the name on the home page */
+   2xl  section headings: h2 in posts
+   3xl  page titles, and Work and Writing on the home page */
 @theme {
   --text-2xs: 0.75rem;
   --text-2xs--line-height: 1.4;
@@ -141,8 +147,6 @@
   --text-2xl--line-height: 1.25;
   --text-3xl: 2.25rem;
   --text-3xl--line-height: 1.1;
-  --text-4xl: 2.75rem;
-  --text-4xl--line-height: 1;
 
   /* Headings are set a little tight; the two largest sizes a little tighter. */
   --tracking-tight: -0.02em;
@@ -159,6 +163,8 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
     scroll-padding-top: 5rem;
+    /* A focused link's ring is not cut off by the bottom of the window either. */
+    scroll-padding-bottom: 1.5rem;
     /* Keep room for the scrollbar on every page, so nothing shifts sideways between a short page and a long one. */
     scrollbar-gutter: stable;
   }
@@ -241,6 +247,7 @@
   }
 
   .link {
+    border-radius: var(--radius-key);
     color: var(--ink);
     text-decoration: underline var(--underline-thickness) var(--line-strong);
     text-underline-offset: var(--underline-offset);
@@ -268,7 +275,7 @@
   }
   .icon-btn:hover { color: var(--ink); }
   /* Icon buttons and links have no box of their own; this only rounds their focus ring. */
-  .icon-btn, .stack-name, header a, [data-contact] a { border-radius: var(--radius-key); }
+  .icon-btn, header a, [data-contact] a { border-radius: var(--radius-key); }
   @media (pointer: coarse) {
     .icon-btn { width: 40px; height: 40px; }
   }
@@ -483,149 +490,12 @@
   }
 }
 
-/* ---------------------------------------------------------------- listings */
+/* ----------------------------------------------------------- writing index */
 
-/* The lists on the home page (work, writing) and the writing index all use
-   one table-like layout, so their columns line up down the page:
-   label | title | text | two right-aligned bits of data. */
 @layer components {
-  .listing-group {
-    display: grid;
-    border-top: 1px solid var(--line);
-  }
-
-  /* The label column. On the home page it is an h3, hence the resets. */
-  .listing-area {
-    display: flex;
-    align-items: center;
-    align-self: start;
-    gap: 0.5rem;
-    /* Lines the label up with the title of the first row next to it. */
-    padding-top: 0.92rem;
-    font-size: var(--text-sm);
-    font-weight: 400;
-    letter-spacing: normal;
-    line-height: 1.4;
-    color: var(--mute);
-  }
-
-  .listing-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.15rem 1.25rem;
-    padding-block: 0.8rem;
-  }
-  li + li > .listing-row { border-top: 1px solid var(--line); }
-
-  .listing-title {
-    font-size: var(--text-base);
-    text-wrap: pretty;
-    font-weight: 600;
-    letter-spacing: var(--tracking-tight);
-    line-height: 1.4;
-    color: var(--ink);
-    text-decoration: underline var(--underline-thickness) transparent;
-    text-underline-offset: var(--underline-offset);
-    transition: text-decoration-color var(--hover-duration);
-  }
-  .listing-row:hover .listing-title { text-decoration-color: var(--accent); }
-
-  .listing-text {
-    grid-column: 1 / -1;
-    /* A one-line blurb that just misses doesn't leave a word alone on the next line. */
-    text-wrap: balance;
-    font-size: var(--text-sm);
-    line-height: var(--text-sm--line-height);
-    color: var(--body);
-  }
-
-  .listing-meta {
-    grid-column: 2;
-    grid-row: 1;
-    display: flex;
-    align-items: baseline;
-    gap: 0.75rem;
-    font-family: var(--font-mono);
-    font-size: var(--text-2xs);
-    /* Tall enough that its baseline meets the title's. */
-    line-height: 1.85;
-    white-space: nowrap;
-    color: var(--mute);
-  }
-  .listing-stars {
-    display: inline-flex;
-    align-items: baseline;
-    justify-content: flex-end;
-    gap: 0.25rem;
-  }
-  .listing-stars svg { align-self: center; }
-
-  /* Post rows: the summary is cut at two lines so the rows stay even. */
-  .listing-row.stacked .listing-text {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    line-clamp: 2;
-    overflow: hidden;
-  }
-
-  /* On a phone the date moves into the data line under a post, and the data runs under the text,
-     so titles get the full width. */
-  @media (width < 48rem) {
-    .post-group > .listing-area { display: none; }
-    .listing-eyebrow {
-      grid-column: 1 / -1;
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      margin-bottom: 0.2rem;
-      font-size: var(--text-xs);
-      color: var(--mute);
-    }
-    .listing-row.stacked .listing-title { grid-column: 1 / -1; }
-    .listing-row.stacked .listing-meta {
-      grid-column: 1 / -1;
-      grid-row: 4;
-      gap: 1.1rem;
-      margin-top: 0.35rem;
-    }
-    /* Projects keep the stars' slot even without stars, so the languages line up down the list. */
-    .listing-row:not(.stacked) .listing-stars { min-width: 3.4rem; }
-  }
-
-  @media (width >= 48rem) {
-    .listing-group { grid-template-columns: 10.5rem minmax(0, 1fr); column-gap: 1.5rem; }
-    /* A post's kind sits under its area in the label column, so the data on the right is only data. */
-    .post-label { flex-direction: column; align-items: flex-start; gap: 0.2rem; }
-    .post-kind { padding-left: 1.1rem; font-size: var(--text-xs); }
-    .listing-eyebrow { display: none; }
-    .listing-row {
-      grid-template-columns: 9.5rem minmax(0, 1fr) auto;
-      align-items: baseline;
-      gap: 0 1.5rem;
-    }
-    .listing-text { grid-column: auto; }
-    .listing-meta { grid-column: auto; grid-row: auto; gap: 0; }
-    .listing-meta > :first-child { width: 5.5rem; text-align: right; }
-    .listing-stars { width: 3.75rem; }
-
-    /* Posts have long titles: the title gets the full width and the text sits under it. */
-    .listing-row.stacked { grid-template-columns: minmax(0, 1fr) auto; }
-    .listing-row.stacked .listing-text {
-      grid-column: 1;
-      grid-row: 2;
-      max-width: 48rem;
-      margin-top: 0.15rem;
-    }
-    .listing-row.stacked .listing-meta {
-      grid-column: 2;
-      grid-row: 1;
-    }
-  }
-
   /* The writing index: a gallery. Each post is its picture with its title and a line of data under
      it, two to a row; the first is the lead, with a wide picture and its summary beside the title. */
-  .writing-list { display: grid; gap: 2.75rem 2rem; }
+  .writing-list { display: grid; gap: 2.75rem var(--page-gap); }
   .writing-link { display: block; }
   .writing-thumb { position: relative; aspect-ratio: 16 / 10; }
   .writing-thumb > :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -658,7 +528,7 @@
     /* The lead runs the full width. Under its picture the title and the summary sit in the same two
        columns as the posts below. */
     .writing-item[data-lead] { grid-column: 1 / -1; }
-    .writing-item[data-lead] .writing-link { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 2rem; }
+    .writing-item[data-lead] .writing-link { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: var(--page-gap); }
     .writing-item[data-lead] .writing-thumb { grid-column: 1 / -1; aspect-ratio: 12 / 5; }
     .writing-item[data-lead] .writing-title { margin-top: 1.1rem; font-size: var(--text-2xl); line-height: 1.2; }
     .writing-item[data-lead] .writing-about { margin-top: 1.2rem; }
@@ -701,8 +571,8 @@
     }
     /* A short word like "x" is still narrow after that: an invisible box at least 40px each way,
        centred on it, takes the tap without moving anything. */
-    .tap, .hit, .sort-btn, .stack-link, .prose .heading-anchor { position: relative; }
-    :is(.tap, .hit, .sort-btn, .stack-link, .prose .heading-anchor)::after {
+    .tap, .hit, .sort-btn, .prose .heading-anchor { position: relative; }
+    :is(.tap, .hit, .sort-btn, .prose .heading-anchor)::after {
       content: '';
       position: absolute;
       top: 50%;
@@ -718,105 +588,13 @@
     .btn { height: 2.5rem; }
   }
 
-  /* Marks an area for a moment after it is picked on the drawing. */
-  .listing-group[data-flash] { animation: flash 1.6s var(--ease-out); }
+  /* Marks an area of the home page's work list for a moment after it is picked in search. */
   @keyframes flash {
     0%, 35% { background: var(--accent-soft); }
     100% { background: transparent; }
   }
 }
 
-/* ------------------------------------------------------------- the drawing */
-
-/* The drawing on the home page, with the list of areas beside it. */
-@layer components {
-  .stack-figure {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    align-items: center;
-    gap: 0.5rem 1.25rem;
-  }
-  @media (width >= 40rem) {
-    .stack-figure { grid-template-columns: minmax(0, 1fr) 10.75rem; }
-  }
-
-  /* One area in the list. Exactly one is open at a time, so the list keeps its height. */
-  .stack-row { border-top: 1px solid transparent; }
-  .stack-name {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    width: 100%;
-    height: 1.85rem;
-    font-size: var(--text-sm);
-    text-align: left;
-    white-space: nowrap;
-    color: var(--mute);
-    cursor: pointer;
-    transition: color var(--hover-duration);
-  }
-  .stack-name .swatch { transition: transform 240ms var(--ease-out); }
-  .stack-row:hover .stack-name { color: var(--ink); }
-  .stack-row[data-open='true'] .stack-name { color: var(--ink); font-weight: 600; }
-  .stack-row[data-open='true'] .swatch { transform: scale(1.35); }
-
-  .stack-detail {
-    display: grid;
-    grid-template-rows: 0fr;
-    opacity: 0;
-    transition: grid-template-rows 420ms var(--ease-out), opacity 300ms;
-  }
-  .stack-row[data-open='true'] .stack-detail {
-    grid-template-rows: 1fr;
-    opacity: 1;
-  }
-  /* Clipped while it unfolds; the padding (taken back by the margin) leaves room for a focus ring. */
-  .stack-detail > div { overflow: hidden; padding: 5px; margin: -5px; }
-  .stack-link:focus-visible { outline-offset: 2px; border-radius: var(--radius-key); }
-  /* Room for three lines of links, so the list is the same height whichever area is open. */
-  .stack-detail p { min-height: 3.95rem; align-content: start; }
-
-  .stack-link {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.15rem;
-    color: var(--body);
-    cursor: pointer;
-    white-space: nowrap;
-    transition: color var(--hover-duration);
-  }
-  .stack-link:hover {
-    color: var(--ink);
-    text-decoration: underline;
-    text-underline-offset: var(--underline-offset);
-  }
-  /* Slightly taller rows for fingers, and links whose targets grow without spreading the list out. */
-  @media (pointer: coarse) {
-    .stack-name { height: 2.5rem; }
-    .stack-detail p { row-gap: 0.4rem; min-height: 4.4rem; }
-    .stack-link { padding-block: 0.6rem; margin-block: -0.6rem; }
-  }
-  /* On a phone the drawing is smaller and the areas under it are two columns of names, so the work
-     list isn't a screen and a half down. Tapping a name lights its layer; the projects are in the
-     work list right below, so the links don't unfold here. */
-  @media (width < 40rem) {
-    .stack-figure canvas { max-width: 17rem; margin-inline: auto; }
-    /* Two columns as wide as their names, filled downwards, so a long name doesn't wrap while the
-       other column has room to spare. */
-    .stack-list {
-      display: grid;
-      grid-auto-flow: column;
-      grid-template-rows: repeat(var(--rows), auto);
-      grid-template-columns: auto auto;
-      justify-content: space-between;
-      column-gap: 1rem;
-    }
-    .stack-name { height: auto; min-height: 2.5rem; white-space: normal; line-height: 1.25; }
-    .stack-detail { display: none; }
-  }
-}
-
-/* The line under a post's title: area, kind, dates, length. */
 /* The line under the name on the home page: parts separated by "·", which never starts or ends a line. */
 .tagline { overflow: hidden; }
 .tagline > span { display: flex; flex-wrap: wrap; margin-left: -1.1em; }

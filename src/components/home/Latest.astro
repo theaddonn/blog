@@ -1,0 +1,210 @@
+---
+/**
+ * The latest writing: the newest post with its picture on the left, the ones before it as plain
+ * rows down the right. The picture box is the writing page's (`.writing-thumb`), so a post without
+ * a picture gets the same dots in its area's colour as it does there, and the line of data under
+ * each is a post's own (`.post-meta`).
+ */
+import { Image } from 'astro:assets';
+import Stipple from '@/components/Stipple.astro';
+import { domains } from '@/data/domains';
+import { href, isoDate, kindLabel, readingMinutes, type Entry } from '@/lib/site';
+
+interface Props {
+  entries: Entry[];
+}
+const [lead, ...rest] = Astro.props.entries;
+
+const facts = (entry: Entry) => ({
+  area: domains[entry.data.domain].short.toLowerCase(),
+  kind: kindLabel[entry.data.kind].toLowerCase(),
+  date: isoDate(entry.data.date),
+  minutes: readingMinutes(entry.body),
+});
+
+/** A row has room for one thought: the summary's first sentence. */
+const firstSentence = (text: string) => text.match(/^.*?[.?!][”’"')]*(?=\s|$)/)?.[0] ?? text;
+---
+
+{
+  lead && (
+    <div class="latest">
+      <article data-domain={lead.data.domain}>
+        <a href={href(`/writing/${lead.id}`)} class="latest-lead">
+          <div class="writing-thumb">
+            {lead.data.hero ? (
+              <Image
+                src={lead.data.hero.thumb ?? lead.data.hero.image}
+                alt=""
+                widths={[480, 800, 1200]}
+                sizes="(min-width: 80rem) 36rem, (min-width: 45rem) 50vw, 100vw"
+                loading="lazy"
+                decoding="async"
+                style={`object-position: ${lead.data.hero.thumb ? '50% 50%' : lead.data.hero.position}`}
+              />
+            ) : (
+              <Stipple seed={lead.id} width={160} height={100} />
+            )}
+          </div>
+          <div>
+            <h3 class="latest-lead-title">{lead.data.title}</h3>
+            <p class="latest-text">{lead.data.description}</p>
+            {/* The date and the length stay together if the line has to break. */}
+            <p class="post-meta latest-data">
+              <span class="meta-row">
+                <span class="meta-item">
+                  <span class="swatch mr-2" />
+                  {facts(lead).area}
+                </span>
+                <span class="meta-item">{facts(lead).kind}</span>
+                <span class="meta-item mono">
+                  {facts(lead).date}
+                  <span class="latest-dot">·</span>
+                  {facts(lead).minutes} min
+                </span>
+              </span>
+            </p>
+          </div>
+        </a>
+      </article>
+
+      <ul class="latest-rows">
+        {rest.map((entry) => (
+          <li data-domain={entry.data.domain}>
+            <a href={href(`/writing/${entry.id}`)} class="latest-post">
+              <span class="latest-post-title">{entry.data.title}</span>
+              <span class="latest-text">{firstSentence(entry.data.description)}</span>
+              <span class="post-meta latest-data">
+                <span class="meta-row">
+                  <span class="meta-item">
+                    <span class="swatch mr-2" />
+                    {facts(entry).area}
+                  </span>
+                  <span class="meta-item">{facts(entry).kind}</span>
+                  <span class="meta-item mono">
+                    {facts(entry).date}
+                    <span class="latest-dot">·</span>
+                    {facts(entry).minutes} min
+                  </span>
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+<style>
+  /* One column: the newest post, a hairline, the rows. */
+  .latest {
+    display: grid;
+    gap: var(--row-gap) var(--page-gap);
+    --row-gap: 1.25rem;
+  }
+
+  .latest-lead,
+  .latest-post {
+    display: block;
+    border-radius: var(--radius-key);
+  }
+  .latest-lead-title,
+  .latest-post-title {
+    display: block;
+    font-weight: 600;
+    letter-spacing: var(--tracking-tight);
+    color: var(--ink);
+    text-wrap: balance;
+    text-decoration: underline var(--underline-thickness) transparent;
+    text-underline-offset: var(--underline-offset);
+    transition: text-decoration-color var(--hover-duration);
+  }
+  .latest-lead-title {
+    margin-top: 1rem;
+    font-size: var(--text-xl);
+    line-height: 1.25;
+  }
+  .latest-post-title {
+    font-size: var(--text-base);
+    line-height: 1.4;
+  }
+  :is(.latest-lead, .latest-post):hover :is(.latest-lead-title, .latest-post-title) {
+    text-decoration-color: var(--accent);
+  }
+
+  .latest-text {
+    display: block;
+    max-width: 30rem;
+    margin-top: 0.4rem;
+    font-size: var(--text-sm);
+    line-height: var(--text-sm--line-height);
+    color: var(--body);
+    text-wrap: pretty;
+  }
+  .latest-post .latest-text {
+    margin-top: 0.15rem;
+  }
+
+  .latest-data {
+    display: block;
+    margin-top: 0.5rem;
+    font-size: var(--text-xs);
+    color: var(--mute);
+  }
+  /* The "·" inside an item, set like the ones between items (`.post-meta .meta-item::before`). */
+  .latest-dot {
+    display: inline-block;
+    width: 1.1rem;
+    text-align: center;
+    font-family: var(--font-sans);
+    font-size: var(--text-xs);
+  }
+
+  /* A hairline over every row, with the same room above it as below. */
+  .latest-rows > li {
+    padding-top: var(--row-gap);
+    border-top: 1px solid var(--line);
+  }
+  .latest-rows > li + li {
+    margin-top: var(--row-gap);
+  }
+
+  /* Between a phone and a small tablet the picture runs the full width: flatter there, so it
+     isn't most of the screen. */
+  @media (30rem <= width < 45rem) {
+    .latest-lead :global(.writing-thumb) {
+      aspect-ratio: 2 / 1;
+    }
+  }
+
+  /* A small tablet: the newest post's picture and its words side by side, the rows under them. */
+  @media (45rem <= width < 64rem) {
+    .latest-lead {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: var(--page-gap);
+      align-items: start;
+    }
+    /* Optical: the title's capitals start level with the picture's top edge. */
+    .latest-lead-title {
+      margin-top: -0.25rem;
+    }
+  }
+
+  /* Wide: the newest post on the left half, the rows on the right, starting level with its picture. */
+  @media (width >= 64rem) {
+    .latest {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: start;
+    }
+    /* Optical: the first row's capitals start level with the picture's top edge. */
+    .latest-rows {
+      margin-top: -0.3rem;
+    }
+    .latest-rows > li:first-child {
+      padding-top: 0;
+      border-top: 0;
+    }
+  }
+</style>

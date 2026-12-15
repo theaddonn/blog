@@ -16,7 +16,7 @@ function hash(text: string) {
   return value >>> 0;
 }
 
-// Dots on a hexagonal grid, cut to a circle: the same stipple as the drawing on the home page. Few
+// Dots on a hexagonal grid, cut to a circle: the same dots as the panel on the home page. Few
 // and big, so they stay crisp at the size of a line of text.
 const DOTS = (() => {
   const dots: [number, number][] = [];

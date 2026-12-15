@@ -1,0 +1,151 @@
+---
+/**
+ * The top of the home page: dots in every area colour, straight on the page from one edge of the
+ * text column to the other, with the name in their bottom left corner. The dots are drawn here as
+ * a still picture (what shows before scripts run, and all there is without them); PosterDots draws
+ * over it and moves them.
+ *
+ * The first time the page is opened in a visit the dots come in: each grows from nothing, the gold
+ * corner first and the indigo one last, in about a second. That is the still picture's own, in
+ * CSS, so it starts with the page; PosterDots waits for it to finish.
+ */
+import PosterDots from '@/components/react/PosterDots';
+import { site } from '@/data/site';
+import { FRAMES, STILLS, stillDots } from '@/lib/poster';
+
+// The still pictures, each as its dots grouped by colour: a group per colour is far less to send
+// than a colour per dot. A group carries its colour on the light page and on the dark one. Written
+// out as text, so the two thousand dots don't each carry this component's style marker.
+const stills = STILLS.map(({ shape, frame, calm }) => {
+  const groups = new Map<string, string[]>();
+  for (const dot of stillDots(frame, calm)) {
+    // `--i`: which band across the picture the group is, for the order the dots come in.
+    const colors = `--l:${dot.color.light};--d:${dot.color.dark};--i:${dot.step}`;
+    groups.set(colors, [...(groups.get(colors) ?? []), `<circle cx="${dot.x}" cy="${dot.y}" r="${dot.r}"/>`]);
+  }
+  const dots = [...groups].map(([colors, circles]) => `<g style="${colors}">${circles.join('')}</g>`).join('');
+  return { shape, frame, calm: JSON.stringify(calm), dots };
+});
+
+// The box has the shape of its dots, in each of the three shapes.
+const shapes = Object.entries(FRAMES)
+  .map(([shape, frame]) => `--${shape}: ${frame.width} / ${frame.height};`)
+  .join(' ');
+---
+
+<div class="poster" data-poster style={shapes}>
+  {
+    stills.map(({ frame, shape, calm, dots }) => (
+      // `data-calm`: where this picture took the type to be, so the canvas can start from exactly its dots.
+      <svg
+        viewBox={`0 0 ${frame.width} ${frame.height}`}
+        aria-hidden="true"
+        data-calm={calm}
+        class:list={['poster-still', `poster-still-${shape}`]}
+        set:html={dots}
+      />
+    ))
+  }
+  {/* The dots come in once a visit: coming back to this page later, they are simply there. */}
+  <script is:inline data-astro-rerun>
+    try {
+      if (sessionStorage.getItem('dots-in')) document.currentScript.parentElement.setAttribute('data-seen', '');
+      else sessionStorage.setItem('dots-in', '1');
+    } catch {}
+  </script>
+  <PosterDots client:load />
+  <div class="poster-type">
+    <h1 class="poster-name" data-poster-ink>{site.name}</h1>
+    {/* It only breaks between its parts; see `.tagline` in global.css. */}
+    <p class="tagline poster-tagline">
+      <span>
+        {site.tagline.split(' · ').map((part) => <span data-poster-ink>{part}</span>)}
+      </span>
+    </p>
+  </div>
+</div>
+
+<style>
+  .poster {
+    position: relative;
+    aspect-ratio: var(--tall);
+    container-type: inline-size;
+  }
+
+  /* The dots: the still picture first, then the canvas over the same spot. On the dark page they
+     are taken down a little, like the placeholder's dots there. */
+  .poster :global(:is(.poster-still, .poster-canvas)) {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  :global([data-theme='dark']) .poster :global(:is(.poster-still, .poster-canvas)) { opacity: 0.85; }
+  .poster :global(.poster-canvas) { pointer-events: none; }
+  .poster-still :global(g) { fill: var(--l); }
+  :global([data-theme='dark']) .poster-still :global(g) { fill: var(--d); }
+  .poster-still:not(.poster-still-tall) { display: none; }
+  .poster[data-live] .poster-still { display: none; }
+
+  /* Coming in: a dot grows from nothing where it stands. The bands follow each other across the
+     picture, and the dots within a band are a moment apart, so it comes in like ink, not like a wipe. */
+  @media (prefers-reduced-motion: no-preference) {
+    .poster:not([data-seen]) .poster-still :global(circle) {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: poster-dot-in 480ms var(--ease-out) both;
+      animation-delay: calc(60ms + var(--i) * 15ms + var(--j, 0ms));
+    }
+    .poster-still :global(circle:nth-child(3n + 1)) { --j: 40ms; }
+    .poster-still :global(circle:nth-child(3n + 2)) { --j: 85ms; }
+  }
+  @keyframes poster-dot-in {
+    from { transform: scale(0); }
+  }
+
+  /* The type stands in the bottom left corner, on the text column's edge. */
+  .poster-type {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    max-width: 100%;
+  }
+  /* Sized by the picture, not the page, so the name is the same part of it at every width. */
+  .poster-name {
+    width: fit-content;
+    /* The L's stem meets the left edge of the line under it. */
+    margin-left: -0.055em;
+    font-size: 28cqw;
+    line-height: 0.86;
+    letter-spacing: -0.045em;
+  }
+  .poster-tagline {
+    margin-top: 1.2rem;
+    font-size: var(--text-base);
+    line-height: 1.45;
+    color: var(--mute);
+  }
+  /* Its two parts are two lines until the picture is wide, whatever would fit: the still pictures
+     count on where the type is. */
+  .poster-tagline > span { flex-direction: column; }
+
+  @media (width >= 30rem) {
+    .poster { aspect-ratio: var(--mid); }
+    .poster .poster-still-mid { display: block; }
+    .poster .poster-still-tall { display: none; }
+    .poster-name { font-size: 18.8cqw; }
+  }
+  @media (width >= 48rem) {
+    .poster { aspect-ratio: var(--wide); }
+    .poster .poster-still-wide-narrow { display: block; }
+    .poster .poster-still-mid { display: none; }
+    .poster-name { font-size: 13.7cqw; }
+    /* Further under the name as the name grows, clear of the y's tail. */
+    .poster-tagline { margin-top: max(1.2rem, 2.45cqw); font-size: var(--text-lg); }
+    .poster-tagline > span { flex-direction: row; }
+  }
+  @media (width >= 66rem) {
+    .poster .poster-still-wide { display: block; }
+    .poster .poster-still-wide-narrow { display: none; }
+  }
+</style>

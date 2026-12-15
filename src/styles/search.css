@@ -38,6 +38,8 @@
   .search-trigger { width: 36px; }
 }
 header[data-tight] [data-home] { display: none; }
+/* Search and the theme button need scripts; without them they aren't shown. */
+html:not(.js) :is(.search-trigger, .theme-toggle) { display: none; }
 /* On a phone it's just an icon, like the theme toggle next to it. */
 @media (width < 40rem) {
   .search-trigger {
