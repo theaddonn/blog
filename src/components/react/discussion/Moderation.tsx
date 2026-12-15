@@ -17,8 +17,9 @@ export function Moderation({ post, comments }: { post: string; comments: Comment
   const act = (path: string, init: { method?: string; body?: unknown }) => api(path, init).then(() => load(post));
 
   return (
-    <details className="mt-6 rounded-[var(--radius-box)] border border-line px-4 py-3 text-sm">
-      <summary className="cursor-pointer text-ink">
+    <details className="mt-3 text-sm">
+      {/* A line under the comment box, not a second box. */}
+      <summary className="tap w-fit cursor-pointer text-xs text-mute hover:text-ink">
         {held.length} {held.length === 1 ? 'comment is' : 'comments are'} waiting for approval
       </summary>
       <ul className="mt-3 grid gap-4">

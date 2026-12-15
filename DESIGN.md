@@ -98,6 +98,8 @@ No app says which theme its reader uses, so there are three versions. Light, lik
 
 ## Comments
 
+The bar under a post's title (its votes, the comment count, share) comes back at the end of the post as the comments' header: the votes again, "7 comments" as the heading, the sort, and share for a link to the comments. One bar, not a bar and then a heading. The box for a new comment is one line with your picture in it; it opens when clicked into, and "sign out" is at its foot. For the site's author, comments waiting for approval are a line under that box, not a second box.
+
 Nothing a comment says about an action stays on the page. Why a vote is off, that a link was copied, that something failed: a short notice at the bottom of the window (`src/lib/notice.ts`), the main button's ink on paper turned round, gone after a few seconds. Only what is true for as long as it shows stays in place: "pending", a question waiting for yes or no, an error about the text in a box.
 
 A vote never moves a comment: the order is set when the comments load and when the sort is changed. A comment just written goes first among its siblings and is tinted for a moment, and so is one arrived at by its link (`#comment-<id>`: the time next to its author, or "copy link" in its menu). Replies it is under unfold, and a chain too deep to show in place opens on its own.

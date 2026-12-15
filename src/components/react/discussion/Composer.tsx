@@ -1,6 +1,6 @@
 /**
  * The box for a comment, a reply or an edit: one card, like Medium's. A new comment's card starts
- * as a single line and opens up when you click into it, staying open until it's sent or cancelled
+ * as a single line (your picture, then the words) and opens up when you click into it, staying open until it's sent or cancelled
  * (closing on blur would move everything below while you're clicking it). Write or Preview;
  * Ctrl/⌘ Enter sends, Ctrl/⌘ B, I and K format. Escape closes an empty box and never throws text
  * away; what is typed is kept as a draft (`draftKey`) until it is sent.
@@ -24,13 +24,15 @@ interface Props {
   onSubmit: (body: string) => Promise<void>;
   onCancel?: () => void;
   autoFocus?: boolean;
-  /** A row above the text (who you're commenting as). */
-  header?: ReactNode;
+  /** Who you're commenting as: their picture, in the box before the text. */
+  avatar?: ReactNode;
+  /** More for the foot of the open box, after write and preview (sign out). */
+  foot?: ReactNode;
   /** Starts as one line until clicked into. */
   compact?: boolean;
 }
 
-export function Composer({ initial, draftKey, placeholder, submitLabel, onSubmit, onCancel, autoFocus, header, compact }: Props) {
+export function Composer({ initial, draftKey, placeholder, submitLabel, onSubmit, onCancel, autoFocus, avatar, foot, compact }: Props) {
   const [body, setBody] = useState(() => initial ?? (draftKey ? drafts.get(draftKey) : ''));
   const [opened, setOpened] = useState(false);
   const [preview, setPreview] = useState(false);
@@ -105,26 +107,33 @@ export function Composer({ initial, draftKey, placeholder, submitLabel, onSubmit
       // From the text or from the preview.
       onKeyDown={(event) => (event.metaKey || event.ctrlKey) && event.key === 'Enter' && void submit()}
     >
-      {header && <div className="flex items-center gap-2.5 px-4 pt-3.5 text-sm">{header}</div>}
-      {preview && (
-        <div className="min-h-[5.5rem] px-4 py-3 text-body">{empty ? <p className="text-mute">Nothing to preview yet.</p> : <Markdown source={body} fold={false} />}</div>
-      )}
-      {/* Kept while the preview shows, so the caret and undo are still there on the way back. */}
-      <textarea
-        ref={field}
-        className={`${preview ? 'hidden' : 'block'} max-h-[24rem] w-full resize-none overflow-y-auto bg-transparent px-4 py-3 text-base text-ink outline-none placeholder:text-mute [field-sizing:content]`}
-        style={{ minHeight: open ? '5.5rem' : undefined }}
-        value={body}
-        onChange={(event) => change(event.target.value)}
-        onFocus={() => setOpened(true)}
-        onClick={() => setOpened(true)}
-        onKeyDown={shortcut}
-        placeholder={placeholder}
-        maxLength={MAX_LENGTH}
-        rows={1}
-        autoFocus={autoFocus}
-        aria-label={placeholder}
-      />
+      <div className="flex items-start">
+        {/* Level with the first line of the text. */}
+        {avatar && <span className="flex-none pt-3 pl-3.5">{avatar}</span>}
+        <div className="min-w-0 flex-1">
+          {preview && (
+            <div className={`min-h-[5.5rem] py-3 pr-4 text-body ${avatar ? 'pl-2.5' : 'pl-4'}`}>
+              {empty ? <p className="text-mute">Nothing to preview yet.</p> : <Markdown source={body} fold={false} />}
+            </div>
+          )}
+          {/* Kept while the preview shows, so the caret and undo are still there on the way back. */}
+          <textarea
+            ref={field}
+            className={`${preview ? 'hidden' : 'block'} ${avatar ? 'pl-2.5' : 'pl-4'} max-h-[24rem] w-full resize-none overflow-y-auto bg-transparent py-3 pr-4 text-base text-ink outline-none placeholder:text-mute [field-sizing:content]`}
+            style={{ minHeight: open ? '5.5rem' : undefined }}
+            value={body}
+            onChange={(event) => change(event.target.value)}
+            onFocus={() => setOpened(true)}
+            onClick={() => setOpened(true)}
+            onKeyDown={shortcut}
+            placeholder={placeholder}
+            maxLength={MAX_LENGTH}
+            rows={1}
+            autoFocus={autoFocus}
+            aria-label={placeholder}
+          />
+        </div>
+      </div>
       {open && (
         <div className="flex flex-wrap items-center gap-2.5 px-3 pb-3">
           <div className="mr-auto flex items-center gap-3 pl-1 text-xs text-mute">
@@ -138,6 +147,7 @@ export function Composer({ initial, draftKey, placeholder, submitLabel, onSubmit
               markdown works
             </span>
             {body.length > MAX_LENGTH * 0.8 && <span className="mono">{MAX_LENGTH - body.length} left</span>}
+            {foot}
           </div>
           {/* Together, so in a narrow box they move to the next line as a pair. */}
           <div className="ml-auto flex items-center gap-2.5">
