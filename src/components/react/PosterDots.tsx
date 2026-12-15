@@ -5,9 +5,16 @@ import { CUT, ebb, frameFor, lattice, shoreOf, swell, type Calm, type Frame, typ
 /** Past 2x nobody can see the difference. */
 const MAX_PIXEL_RATIO = 2;
 
-/** The tide: how far the bands slide each way (in radians of a band) and how long a swing takes. */
+/**
+ * The tide: how far the bands slide each way (in radians of a band) and how long a swing takes. It
+ * follows the world's clock, not how long the page has been open: every window shows the same
+ * picture at the same moment, and loading the page again doesn't start it over.
+ */
 const TIDE = { reach: 1.1, seconds: 62 };
 const DRIFT = { reach: 0.7, seconds: 91 };
+/** Where the clock has the tide and the crossing wave right now. */
+const tideNow = () => TIDE.reach * Math.sin((Date.now() / 1000 / TIDE.seconds) * 2 * Math.PI);
+const driftNow = () => DRIFT.reach * Math.sin((Date.now() / 1000 / DRIFT.seconds) * 2 * Math.PI);
 
 /** The pointer: how far its pull reaches (in dot units) and how much a dot under it grows. */
 const PULL = { spread: 10, grow: 0.3, lift: 0.14, over: 0.16 };
@@ -19,8 +26,11 @@ const PULL = { spread: 10, grow: 0.3, lift: 0.14, over: 0.16 };
 const APPEAR = { pulled: 0.35, tide: 1.2 };
 /** Seconds for the pull to settle, and for the dots to follow the type when it moves. */
 const SETTLE = { pull: 0.22, type: 0.45 };
-/** Seconds for the tide to get up to speed after the page opens. */
-const SET_OFF = 1.5;
+/**
+ * Seconds for the dots to catch up with the clock: after the page opens, from the server's still
+ * picture, and after the page has been away.
+ */
+const CATCH_UP = 1.5;
 /** The tide alone moves too slowly to need every frame: seconds between frames while nothing else is going on. */
 const IDLE_FRAME = 1 / 15;
 /** How long after the pointer last moved the picture keeps drawing every frame. */
@@ -32,9 +42,9 @@ type Pace = 'rest' | 'tide' | 'lively';
 /**
  * The dots at the top of the home page, alive: the bands slide slowly back and forth like a tide,
  * and dots near the pointer swell a little. It draws over the server's still picture (in
- * Poster.astro) and starts from exactly that picture, in the colours of the page's theme. With
- * reduced motion, and on a touch screen, it stays still: a finger on it is usually the start of a
- * scroll.
+ * Poster.astro), starts from exactly that picture and eases to where the clock has the tide, in
+ * the colours of the page's theme. With reduced motion, and on a touch screen, it stays the still
+ * picture: a finger on it is usually the start of a scroll.
  *
  * Expects to sit inside the picture's box (`[data-poster]`), which also holds the type (`[data-poster-ink]`).
  */
@@ -59,8 +69,8 @@ export default function PosterDots() {
     let shoreNow = new Float32Array(0); // per dot: the distance it is drawn at, easing towards `shore`
     let shown = new Float32Array(0); // per dot: how far it has grown in, 0 to 1
     let scale = 1;
-    let clock = 0; // seconds the tide has run
-    let pace = 0; // how fast it runs: 0 at rest, 1 at full speed
+    let tide = 0; // the tide and the crossing wave as drawn: 0 in the still picture
+    let drift = 0;
     let onScreen = true;
     let live = false; // whether the canvas has taken over from the server's picture
     let measured = ''; // where the type was when it was last measured
@@ -88,11 +98,11 @@ export default function PosterDots() {
     const paint = (elapsed: number): Pace => {
       const still = stillQuery.matches;
       const tidal = !still && hoverQuery.matches;
-      // The tide sets off gently instead of starting at full speed.
-      pace = tidal ? pace + (1 - pace) * (elapsed ? 1 - Math.exp(-elapsed / SET_OFF) : 0) : 0;
-      clock += elapsed * pace;
-      const tide = TIDE.reach * Math.sin((clock / TIDE.seconds) * 2 * Math.PI);
-      const drift = DRIFT.reach * Math.sin((clock / DRIFT.seconds) * 2 * Math.PI);
+      // The dots ease to where the clock has the tide, instead of jumping there; without a tide,
+      // back to the still picture.
+      const catchUp = elapsed ? 1 - Math.exp(-elapsed / CATCH_UP) : 0;
+      tide += ((tidal ? tideNow() : 0) - tide) * catchUp;
+      drift += ((tidal ? driftNow() : 0) - drift) * catchUp;
 
       const wanted = pointer.on && !still ? 1 : 0;
       pointer.pull += (wanted - pointer.pull) * (elapsed ? 1 - Math.exp(-elapsed / SETTLE.pull) : 0);
@@ -133,7 +143,9 @@ export default function PosterDots() {
         ctx.fill();
       }
       if (lively || performance.now() - pointer.moved < LIVELY_MS) return 'lively';
-      return tidal || easing ? 'tide' : 'rest';
+      // Without a tide the dots still have to get back to the still picture.
+      const settling = Math.abs(tide) > 0.001 || Math.abs(drift) > 0.001;
+      return tidal || easing || settling ? 'tide' : 'rest';
     };
 
     const tick = (now: number) => {
@@ -193,8 +205,6 @@ export default function PosterDots() {
         const assumed = drawn?.dataset.calm ? (JSON.parse(drawn.dataset.calm) as Calm) : calm;
         shoreNow = Float32Array.from(spots, (spot) => shoreOf(assumed, spot));
         if (stillQuery.matches) shore = shoreNow.slice();
-        const tide = TIDE.reach * Math.sin((clock / TIDE.seconds) * 2 * Math.PI);
-        const drift = DRIFT.reach * Math.sin((clock / DRIFT.seconds) * 2 * Math.PI);
         shown = Float32Array.from(spots, (_, i) => (sizeAt(i, tide, drift, 0) > CUT ? 1 : 0));
       }
       live = true;
