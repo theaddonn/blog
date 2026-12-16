@@ -20,7 +20,7 @@ import Note from '@/components/Note.astro';
 
 I was bumping `bedrock_addon`, the add-on parser in [bedrock-rs](https://github.com/bedrock-crustaceans/bedrock-rs), from 1.26.60 to 1.26.70 when a document type popped up that I had never seen before. It's called `shifts.json`, and nothing in vanilla uses it. So naturally I went digging, and it turned out to be the visible tip of something more interesting.
 
-Everything here is based on 1.26.70, plus a look at the 1.26.71 server and the 27.0.22 preview server. None of it is live yet, so treat it as a peek at work in progress. It's all in very rapid development too, so expect a lot of this to look quite different in a month or so.
+Everything here is based on 1.26.70, plus a look at the 1.26.71 server and the 1.27.0.22 preview server. None of it is live yet, so treat it as a peek at work in progress. It's all in very rapid development too, so expect a lot of this to look quite different in a month or so.
 
 ## The file
 
@@ -90,14 +90,14 @@ As of today the whole thing is dark.
 - The code that would build the shift materials on the client is an empty stub.
 - `ServerTimeline` and the `shift_textures.json` parser aren't in the shipping game at all.
 
-It is moving though. The 27.0.22 preview adds a second packet, [`ClientboundShiftCollectionsPacket`](https://mojang.github.io/bedrock-protocol-docs/1.27.0-preview.20/packets/clientbound-shift-collections-packet/) (id 369), that sends the collections to clients "before texture shift initialization", and the old packet lost its step list. That is the server registry finally getting a path to the client.
+It is moving though. The 1.27.0.22 preview adds a second packet, [`ClientboundShiftCollectionsPacket`](https://mojang.github.io/bedrock-protocol-docs/1.27.0-preview.20/packets/clientbound-shift-collections-packet/) (id 369), that sends the collections to clients "before texture shift initialization", and the old packet lost its step list. That is the server registry finally getting a path to the client.
 
 <Widget title="Where each piece stands" subtitle="Present in the build, or not. A stub counts as partly.">
   <WidgetBody>
     <Matrix
-      label="Texture shift pieces across 1.26.60, 1.26.70 and the 27.0.22 preview"
+      label="Texture shift pieces across 1.26.60, 1.26.70 and the 1.27.0.22 preview"
       mono="columns"
-      columns={['1.26.60', '1.26.70', '27.0.22']}
+      columns={['1.26.60', '1.26.70', '1.27.0.22']}
       rows={[
         { name: 'Shift renderer and shaders', cells: ['yes', 'yes', 'yes'] },
         { name: 'Shift packet (336)', cells: ['partial', 'partial', 'partial'] },
