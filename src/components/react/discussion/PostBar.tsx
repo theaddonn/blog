@@ -6,7 +6,7 @@
  */
 
 import { Eye, Forward, MessageCircle } from 'lucide-react';
-import { compact } from '@/lib/format';
+import { compact, VIEWS_SHOWN_FROM } from '@/lib/format';
 import { notice } from '@/lib/notice';
 import { api, shownCount, update, useDiscussion, type Votes } from './api';
 import { pageUrl, shareLink } from './share';
@@ -31,14 +31,14 @@ export default function PostBar({ post }: { post: string }) {
         </span>
       </a>
       <div className="ml-auto flex items-center gap-5">
-        {/* A fact, not a button: it doesn't light up under the pointer. Left out until someone has read the post. */}
-        {views ? (
-          <span className="bar-fact" title={`read ${views} time${views === 1 ? '' : 's'}`}>
+        {/* A fact, not a button: it doesn't light up under the pointer. Left out while the count is small. */}
+        {views !== null && views >= VIEWS_SHOWN_FROM && (
+          <span className="bar-fact" title={`${views.toLocaleString('en')} views`}>
             <Eye size={17} strokeWidth={1.75} aria-hidden />
             <span className="mono">{compact(views)}</span>
-            <span className="sr-only">{views === 1 ? 'view' : 'views'}</span>
+            <span className="sr-only">views</span>
           </span>
-        ) : null}
+        )}
         <ShareButton url={pageUrl} label="Share this post" />
       </div>
     </div>

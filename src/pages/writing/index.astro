@@ -47,7 +47,7 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
 </Base>
 
 <script>
-  import { compact } from '@/lib/format';
+  import { compact, VIEWS_SHOWN_FROM } from '@/lib/format';
 
   type Stats = Record<string, { score: number; comments: number; views: number }>;
 
@@ -107,14 +107,14 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
       .then(({ posts }) => {
         stats = posts;
         order();
-        // Each post's views join its line of data, once it has some.
+        // Each post's views join its line of data, once there are enough to show.
         for (const item of items) {
-          const views = posts[item.dataset.post!]?.views;
-          if (!views || item.querySelector('[data-views]')) continue;
+          const views = posts[item.dataset.post!]?.views ?? 0;
+          if (views < VIEWS_SHOWN_FROM || item.querySelector('[data-views]')) continue;
           const fact = document.createElement('span');
           fact.className = 'mono';
           fact.dataset.views = '';
-          fact.textContent = `${compact(views)} view${views === 1 ? '' : 's'}`;
+          fact.textContent = `${compact(views)} views`;
           item.querySelector('.writing-meta')?.append(fact);
         }
       })

@@ -8,3 +8,6 @@ export function compact(n: number): string {
   if (n >= 1000) return `${Math.floor(n / 100) / 10}k`;
   return String(n);
 }
+
+/** A post's views are shown from here up: a "3" beside a long write-up says nobody reads it, which a young counter can't know. */
+export const VIEWS_SHOWN_FROM = 10;

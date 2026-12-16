@@ -94,15 +94,16 @@ const postViews = async (env: Env, post: string) =>
   (await env.DB.prepare('SELECT views FROM post_views WHERE post = ?').bind(post).first<number>('views')) ?? 0;
 
 /**
- * Counts someone opening a post: once a day for each reader (by IP, as for anonymous votes), so a
+ * Counts someone opening a post: once a day for each reader (an IP and a browser), so a
  * reload or coming back to it in the evening isn't a second view. The author's own reading isn't counted.
  */
 export async function viewPost(request: Request, env: Env, post: string, me: User | null) {
   await checkPost(env, post);
-  const counts = me?.role !== 'admin' && !NOT_A_READER.test(request.headers.get('user-agent') ?? 'bot');
-  if (counts) {
+  const browser = request.headers.get('user-agent') ?? 'bot';
+  if (me?.role !== 'admin' && !NOT_A_READER.test(browser)) {
     const day = Math.floor(Date.now() / DAY);
-    const reader = await hmac(env.IP_SALT, `${day}:${post}:${clientIp(request)}`);
+    // The browser is part of it, so the people behind one address (a school, a phone network) aren't one reader.
+    const reader = await hmac(env.IP_SALT, `${day}:${post}:${clientIp(request)}:${browser}`);
     const mark = await env.DB.prepare('INSERT OR IGNORE INTO post_view_marks (reader, day) VALUES (?, ?)').bind(reader, day).run();
     if (mark.meta.changes) {
       await env.DB.batch([
