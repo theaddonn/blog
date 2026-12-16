@@ -31,8 +31,8 @@ export default function PostBar({ post }: { post: string }) {
         </span>
       </a>
       <div className="ml-auto flex items-center gap-5">
-        {/* A fact, not a button: it doesn't light up under the pointer. Left out until someone has read the post. */}
-        {views ? (
+        {/* A fact, not a button: it doesn't light up under the pointer. */}
+        {views !== null ? (
           <span className="bar-fact" title={`${views.toLocaleString('en')} view${views === 1 ? '' : 's'}`}>
             <Eye size={17} strokeWidth={1.75} aria-hidden />
             <span className="mono">{compact(views)}</span>
