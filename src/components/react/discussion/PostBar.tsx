@@ -25,10 +25,12 @@ export default function PostBar({ post }: { post: string }) {
       <PostVotes post={post} />
       <a href="#comments" className="bar-btn" aria-label={comments === null ? 'Comments' : `${comments} comments`}>
         <MessageCircle size={17} strokeWidth={1.75} aria-hidden />
-        {/* In words; an invitation when there are none yet. Share, at the other end, is just its icon. */}
-        <span className="text-sm">
+        {/* In words; an invitation when there are none yet. On a phone there is no room for the word
+            beside the views, so it is the number alone, set like theirs. */}
+        <span className="whitespace-nowrap text-sm max-sm:hidden">
           {comments === null ? '·' : comments === 0 ? 'comment' : `${comments} comment${comments === 1 ? '' : 's'}`}
         </span>
+        <span className="mono sm:hidden">{comments ?? '·'}</span>
       </a>
       <div className="ml-auto flex items-center gap-5">
         {/* A fact, not a button: it doesn't light up under the pointer. */}
