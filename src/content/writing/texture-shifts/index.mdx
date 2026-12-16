@@ -59,7 +59,7 @@ On the resource pack side the textures for each step come from `textures/shift_t
 
 ## Who pulls the strings
 
-The server tells clients what to do with a single packet, `ClientboundTextureShiftPacket` (id 336). It has four actions.
+The server tells clients what to do with a single packet, `ClientboundTextureShiftPacket` (id 336), which Mojang's own [protocol changelog](https://mojang.github.io/bedrock-protocol-docs/changelog/) still lists as unused. It has four actions.
 
 <Widget title="One collection, one fade" subtitle="What the server sends for a single collection.">
   <WidgetBody>
@@ -90,7 +90,7 @@ As of today the whole thing is dark.
 - The code that would build the shift materials on the client is an empty stub.
 - `ServerTimeline` and the `shift_textures.json` parser aren't in the shipping game at all.
 
-It is moving though. The 27.0.22 preview adds a second packet, `ClientboundShiftCollectionsPacket` (id 369), that sends the collections to clients "before texture shift initialization", and the old packet lost its step list. That is the server registry finally getting a path to the client.
+It is moving though. The 27.0.22 preview adds a second packet, [`ClientboundShiftCollectionsPacket`](https://mojang.github.io/bedrock-protocol-docs/1.27.0-preview.20/packets/clientbound-shift-collections-packet/) (id 369), that sends the collections to clients "before texture shift initialization", and the old packet lost its step list. That is the server registry finally getting a path to the client.
 
 <Widget title="Where each piece stands" subtitle="Present in the build, or not. A stub counts as partly.">
   <WidgetBody>
@@ -111,20 +111,22 @@ It is moving though. The 27.0.22 preview adds a second packet, `ClientboundShift
 
 ## So what's it for
 
-Seasons is the textbook example. The examples I could find use `summer`, `fall`, `winter` and `spring`, and the default timing for the per-block noise is 4800 ticks, so these fades are meant to be slow. The world clock docs even use a seasons clock as their example.
+Seasons is the textbook example. The examples I could find use `summer`, `fall`, `winter` and `spring`, and the default timing for the per-block noise is 4800 ticks, so these fades are meant to be slow. Mojang's [world clock docs](https://learn.microsoft.com/en-us/minecraft/creator/documents/worldclocks) even use a seasons clock as their example.
 
-I'd say it's very likely for the Sift though. I suck at Dungeons II, so I never really paid attention to the tides while playing, but a friend pointed me to the [wiki page on them](https://minecraft.wiki/w/Dungeons_II:Sift_Tides). The Sift loops through three tides, Thrive, Flow and Endure, and then starts over. Each tide changes which mobs spawn and what music plays, and the colours of the whole place shift with it, the sky most of all. That's the picture at the top. A looping clock with three phases, a lighting track for the sky and blocks that fade between looks per phase is a really good description of `ServerTimeline`. Even the name fits.
+I'd say it's very likely for [the Sift](https://minecraft.wiki/w/The_Sift) though. I hadn't paid much attention to the tides while playing Dungeons II, until a friend pointed me towards the [wiki's description of them](https://minecraft.wiki/w/Dungeons_II:Sift_Tides). The Sift loops through three tides, Thrive, Flow and Endure, and then starts over. Each tide changes which mobs spawn and what music plays, and the colours of the whole place shift with it, the sky most of all. That's the picture at the top. A looping clock with three phases, a lighting track for the sky and blocks that fade between looks per phase is a really good description of `ServerTimeline`. Even the name fits.
 
 <Note>
-There's no hard link yet. No build so far contains anything Sift related, and every "sift" string in the binaries belongs to Community Sift, the chat moderation service. One may dream though.
+There's no hard link yet. No build so far contains anything Sift related, and every "sift" string in the binaries belongs to Community Sift, the chat moderation service.
 </Note>
 
 ## Will creators get it
 
-I really hope so. You can already make blocks change over time with flipbook textures, think campfires or sea lanterns. But a flipbook just loops on its own timer, it's out of sync between players, and every block using that texture shows the same frame. For anything more, like a block that changes its look on a schedule and stays that way, you're back to permutations for every look plus scripts or random ticks swapping them out across loaded chunks. That's a lot of block updates and chunk rebuilds for what is a visual change. A shift is one clock, one packet and a GPU fade, synced for everyone, including players who join late. Seasonal maps, cursed biomes, day and night block variants, all of that would get so much simpler.
+I really hope so. You can already make blocks change over time with [flipbook textures](https://wiki.bedrock.dev/blocks/flipbook-textures), think campfires or sea lanterns. But a flipbook just loops on its own timer, it's out of sync between players, and every block using that texture shows the same frame. For anything more, like a block that changes its look on a schedule and stays that way, you're back to permutations for every look plus scripts or random ticks swapping them out across loaded chunks. That's a lot of block updates and chunk rebuilds for what is a visual change. A shift is one clock, one packet and a GPU fade, synced for everyone, including players who join late. Seasonal maps, cursed biomes, day and night block variants, all of that would get so much simpler.
 
 The server side even looks ready for it. User packs can already ship `shifts.json` with their own namespace, without any experiment, and the pack priority rules are there.
 
-But it also looks surprising next to everything else Mojang has been shipping for blocks lately. New block features land as components in the block's own JSON, next to `minecraft:geometry` and `minecraft:material_instances`. If this was meant for creators I'd have expected something like a shift component on the block. Instead it gets its own root file in the behavior pack and another one in the resource pack, and that texture file is a beta format that only accepts vanilla packs. That reads more like plumbing for vanilla content than something designed with us in mind.
+But it also looks surprising next to everything else Mojang has been shipping for blocks lately. New block features land as [components](https://learn.microsoft.com/en-us/minecraft/creator/reference/content/blockreference/examples/blockcomponents/blockcomponentslist) in the block's own JSON, next to `minecraft:geometry` and `minecraft:material_instances`. If this was meant for creators I'd have expected something like a shift component on the block. Instead it gets its own root file in the behavior pack and another one in the resource pack, and that texture file is a beta format that only accepts vanilla packs. That reads more like plumbing for vanilla content than something designed with us in mind.
 
-So maybe it stays a vanilla only thing for the Sift and never opens up. That would be a real loss, because the hard part, the renderer and the networking, is already done.
+So maybe it stays a vanilla only thing and never opens up, which would be a real loss.
+
+Whether shifts end up powering the Sift, seasons or something else entirely, Bedrock is gaining a way to change how a world looks over time without touching the block data underneath. The renderer, the packets and the file format are already in the game, they're just waiting for something to switch them on.
