@@ -1015,7 +1015,7 @@ html[data-theme-switch]::view-transition-new(root) {
 }
 /* While the theme flips, nothing fades its own colours: about 120 links and buttons would each run
    their hover fade, and the page under the front would be redrawn for every frame of it. */
-html[data-theme-flip] :is(*, *::before, *::after) { transition: none !important; }
+html[data-theme-flip] *, html[data-theme-flip] *::before, html[data-theme-flip] *::after { transition: none !important; }
 /* Firefox on a touch screen gets a plain circle instead of the dots. Firefox draws a mask on the
    processor, every frame, and a phone shows about a quarter of the frames; a clip costs it nothing. */
 @supports (-moz-appearance: none) {
