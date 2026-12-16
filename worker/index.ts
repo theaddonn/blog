@@ -5,7 +5,7 @@
  */
 
 import { currentUser, oauthCallback, oauthStart, providers, publicUser, signOut, type User } from './auth';
-import { addComment, approveComment, banAuthor, deleteComment, editComment, getPost, heldComments, postStats, reportComment, voteComment, votePost } from './comments';
+import { addComment, approveComment, banAuthor, deleteComment, editComment, getPost, heldComments, postStats, reportComment, viewPost, voteComment, votePost } from './comments';
 import { HttpError, clientIp, json, safeDecode } from './http';
 
 type Handler = (context: { request: Request; env: Env; url: URL; me: () => Promise<User | null>; params: string[] }) => Promise<Response>;
@@ -26,6 +26,7 @@ const routes: [method: string, path: RegExp, handler: Handler][] = [
   ['GET', /^\/api\/posts$/, ({ env }) => postStats(env)],
   ['GET', /^\/api\/posts\/([^/]+)$/, async ({ request, env, me, params: [post] }) => getPost(request, env, post, await me())],
   ['POST', /^\/api\/posts\/([^/]+)\/vote$/, async ({ request, env, me, params: [post] }) => votePost(request, env, post, await me())],
+  ['POST', /^\/api\/posts\/([^/]+)\/view$/, async ({ request, env, me, params: [post] }) => viewPost(request, env, post, await me())],
   ['POST', /^\/api\/posts\/([^/]+)\/comments$/, async ({ request, env, me, params: [post] }) => addComment(request, env, post, await me())],
 
   ['PATCH', /^\/api\/comments\/([^/]+)$/, async ({ request, env, me, params: [id] }) => editComment(request, env, id, await me())],

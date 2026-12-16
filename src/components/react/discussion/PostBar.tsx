@@ -1,11 +1,12 @@
 /**
- * The bar under a post's title: the post's votes, the comment count (jumps to the comments) and
- * share. The same bar closes the post, where it is the comments' header (Comments.tsx), so its
+ * The bar under a post's title: the post's votes, the comment count (jumps to the comments), how
+ * many have read it, and share. The same bar closes the post, where it is the comments' header (Comments.tsx), so its
  * parts are shared from here. Anyone can vote on a post: once per account, or once per network
  * when not signed in.
  */
 
-import { Forward, MessageCircle } from 'lucide-react';
+import { Eye, Forward, MessageCircle } from 'lucide-react';
+import { compact } from '@/lib/format';
 import { notice } from '@/lib/notice';
 import { api, shownCount, update, useDiscussion, type Votes } from './api';
 import { pageUrl, shareLink } from './share';
@@ -17,6 +18,7 @@ export const BAR = 'flex h-12 items-center gap-5 pointer-coarse:h-15';
 export default function PostBar({ post }: { post: string }) {
   const { status, data } = useDiscussion(post);
   const comments = status === 'ready' && data ? shownCount(data.comments) : null;
+  const views = status === 'ready' && data ? data.views : null;
 
   return (
     <div className={BAR}>
@@ -28,7 +30,15 @@ export default function PostBar({ post }: { post: string }) {
           {comments === null ? '·' : comments === 0 ? 'comment' : `${comments} comment${comments === 1 ? '' : 's'}`}
         </span>
       </a>
-      <div className="ml-auto">
+      <div className="ml-auto flex items-center gap-5">
+        {/* A fact, not a button: it doesn't light up under the pointer. Left out until someone has read the post. */}
+        {views ? (
+          <span className="bar-fact" title={`read ${views} time${views === 1 ? '' : 's'}`}>
+            <Eye size={17} strokeWidth={1.75} aria-hidden />
+            <span className="mono">{compact(views)}</span>
+            <span className="sr-only">{views === 1 ? 'view' : 'views'}</span>
+          </span>
+        ) : null}
         <ShareButton url={pageUrl} label="Share this post" />
       </div>
     </div>

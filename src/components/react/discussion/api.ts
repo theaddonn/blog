@@ -54,6 +54,8 @@ export const shownCount = (comments: CommentData[]) => comments.filter((comment)
 interface PostData {
   me: Me | null;
   votes: Votes;
+  /** Readers so far, each counted once a day. */
+  views: number;
   comments: CommentData[];
 }
 
@@ -117,11 +119,13 @@ export function useDiscussion(post: string) {
 export function load(post: string) {
   loading ??= (async () => {
     try {
-      const [data, config] = await Promise.all([
+      const [data, config, seen] = await Promise.all([
         api<PostData>(`posts/${post}`),
         state.config ? Promise.resolve(state.config) : api<State['config']>('me'),
+        // Arriving at a post is a view (a refresh of what's shown is not). Its answer is the count with this one in it.
+        state.post === post ? undefined : api<{ views: number }>(`posts/${post}/view`, { method: 'POST' }).catch(() => undefined),
       ]);
-      set({ status: 'ready', post, data, config });
+      set({ status: 'ready', post, data: seen ? { ...data, views: seen.views } : data, config });
     } catch {
       // What is already on the page stays, with whatever is being typed into it.
       if (state.status === 'ready' && state.post === post) notice("couldn't refresh the comments");

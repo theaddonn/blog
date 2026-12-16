@@ -47,7 +47,9 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
 </Base>
 
 <script>
-  type Stats = Record<string, { score: number; comments: number }>;
+  import { compact } from '@/lib/format';
+
+  type Stats = Record<string, { score: number; comments: number; views: number }>;
 
   document.addEventListener('astro:page-load', () => {
     const list = document.querySelector<HTMLElement>('[data-rows]');
@@ -99,12 +101,22 @@ const kinds = (Object.keys(kindLabel) as (keyof typeof kindLabel)[]).filter((kin
     );
     order();
 
-    // Scores come from the comments API and only matter for "top"; the list works without them.
+    // Scores and views come from the comments API; the list works without them.
     fetch('/api/posts')
       .then((response) => (response.ok ? (response.json() as Promise<{ posts: Stats }>) : Promise.reject()))
       .then(({ posts }) => {
         stats = posts;
         order();
+        // Each post's views join its line of data, once it has some.
+        for (const item of items) {
+          const views = posts[item.dataset.post!]?.views;
+          if (!views || item.querySelector('[data-views]')) continue;
+          const fact = document.createElement('span');
+          fact.className = 'mono';
+          fact.dataset.views = '';
+          fact.textContent = `${compact(views)} view${views === 1 ? '' : 's'}`;
+          item.querySelector('.writing-meta')?.append(fact);
+        }
       })
       .catch(() => {});
   });

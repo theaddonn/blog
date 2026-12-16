@@ -71,17 +71,47 @@ async function postVotes(env: Env, post: string, voter: string, admin: boolean) 
   return { score: up - down, mine: mine?.value ?? 0, ...(admin ? { up, down } : {}) };
 }
 
-/** Every post's score and comment count, for the writing index. The same for everyone, so no voter needed. */
+/** Every post's score, comment count and views, for the writing index. The same for everyone, so no voter needed. */
 export async function postStats(env: Env) {
-  const [scores, counts] = await env.DB.batch<{ post: string; n: number }>([
+  const [scores, counts, views] = await env.DB.batch<{ post: string; n: number }>([
     env.DB.prepare('SELECT post, SUM(value) AS n FROM post_votes GROUP BY post'),
     env.DB.prepare("SELECT post, COUNT(*) AS n FROM comments WHERE status = 'visible' GROUP BY post"),
+    env.DB.prepare('SELECT post, views AS n FROM post_views'),
   ]);
-  const posts: Record<string, { score: number; comments: number }> = {};
-  const entry = (post: string) => (posts[post] ??= { score: 0, comments: 0 });
+  const posts: Record<string, { score: number; comments: number; views: number }> = {};
+  const entry = (post: string) => (posts[post] ??= { score: 0, comments: 0, views: 0 });
   for (const row of scores.results) entry(row.post).score = row.n;
   for (const row of counts.results) entry(row.post).comments = row.n;
+  for (const row of views.results) entry(row.post).views = row.n;
   return json({ posts });
+}
+
+const DAY = 24 * 60 * 60 * 1000;
+/** Crawlers that run the page's scripts, and browsers driven by a program. */
+const NOT_A_READER = /bot\b|crawl|spider|preview|headless|lighthouse|pingdom|monitor/i;
+
+const postViews = async (env: Env, post: string) =>
+  (await env.DB.prepare('SELECT views FROM post_views WHERE post = ?').bind(post).first<number>('views')) ?? 0;
+
+/**
+ * Counts someone opening a post: once a day for each reader (by IP, as for anonymous votes), so a
+ * reload or coming back to it in the evening isn't a second view. The author's own reading isn't counted.
+ */
+export async function viewPost(request: Request, env: Env, post: string, me: User | null) {
+  await checkPost(env, post);
+  const counts = me?.role !== 'admin' && !NOT_A_READER.test(request.headers.get('user-agent') ?? 'bot');
+  if (counts) {
+    const day = Math.floor(Date.now() / DAY);
+    const reader = await hmac(env.IP_SALT, `${day}:${post}:${clientIp(request)}`);
+    const mark = await env.DB.prepare('INSERT OR IGNORE INTO post_view_marks (reader, day) VALUES (?, ?)').bind(reader, day).run();
+    if (mark.meta.changes) {
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO post_views (post, views) VALUES (?, 1) ON CONFLICT (post) DO UPDATE SET views = views + 1').bind(post),
+        env.DB.prepare('DELETE FROM post_view_marks WHERE day < ?').bind(day),
+      ]);
+    }
+  }
+  return json({ views: await postViews(env, post) });
 }
 
 /** Everything a post's page shows: its thumbs and its comments, as the person asking may see them. */
@@ -114,6 +144,7 @@ export async function getPost(request: Request, env: Env, post: string, me: User
   return json({
     me: me && publicUser(me),
     votes: await postVotes(env, post, voter, admin),
+    views: await postViews(env, post),
     comments: rows.filter(keep).map((row) => present(row, me, voteOf.get(row.id) ?? 0)),
   });
 }

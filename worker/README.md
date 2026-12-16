@@ -1,12 +1,12 @@
 # The Worker
 
-The site is static, but a few things need a server: signing in, comments, and votes. They live in a Cloudflare Worker, configured in `wrangler.jsonc` at the root of the repo. `/api/*` runs the Worker. Pages pass through it too, for one reason: when Discord fetches a page, it is pointed at the dark version of that page's share card. Everything else is served straight from `dist/`.
+The site is static, but a few things need a server: signing in, comments, votes and view counts. They live in a Cloudflare Worker, configured in `wrangler.jsonc` at the root of the repo. `/api/*` runs the Worker. Pages pass through it too, for one reason: when Discord fetches a page, it is pointed at the dark version of that page's share card. Everything else is served straight from `dist/`.
 
 | File | What it is |
 | --- | --- |
 | `index.ts` | Routes, the origin check on writes and the per-IP rate limit. |
 | `auth.ts` | GitHub and Discord sign-in (OAuth in a popup) and sessions. |
-| `comments.ts` | Comments, replies, votes, reports and moderation, with the spam rules. |
+| `comments.ts` | Comments, replies, votes, views, reports and moderation, with the spam rules. |
 | `migrations/` | The D1 database schema. Add a new numbered file to change it. Never edit one that has been applied. |
 
 The comment UI is in `src/components/react/discussion/`. Type-check the Worker with `pnpm types && tsc -p worker` (the first part generates the binding types from `wrangler.jsonc`).
@@ -20,6 +20,7 @@ The comment UI is in `src/components/react/discussion/`. Type-check the Worker w
 - Each account can post 5 comments per 10 minutes and 40 per day. Each IP can make 20 writes a minute.
 - A comment starts with its author's upvote, like Reddit, and the author can take it back or change it. New accounts can vote on other people's comments once one of their own has been approved.
 - Votes on posts work without signing in: once per account, or once per IP (per /64 on IPv6) for people who aren't signed in. IPs are stored only as a salted hash. Posts and comments both show a score (ups minus downs). The author also sees the split, on hover.
+- A post's views count each reader once a day, by IP, when the page's script asks (so crawlers that only fetch the HTML don't count). The site author's own reading, and anything that calls itself a bot, isn't counted. The hash that remembers a reader covers one post on one day and is deleted the day after.
 - Comments are capped at 4000 characters and 80 lines. Long ones are folded with "Read more".
 
 The GitHub account in `ADMIN_GITHUB_ID` is the site author. Signed in as that account, every post shows the comments waiting for approval, with approve, remove and ban buttons on each comment.

@@ -398,6 +398,9 @@
   }
   .bar-btn:hover, .bar-btn[data-state='open'] { color: var(--ink); }
   .bar-btn .mono { font-size: var(--text-xs); }
+  /* The same, for a number that is only shown (a post's views). */
+  .bar-fact { display: inline-flex; align-items: center; gap: 0.4rem; color: var(--mute); }
+  .bar-fact .mono { font-size: var(--text-xs); }
 
   /* The card you write in (and, signed out, the one asking you to sign in). */
   .composer {
