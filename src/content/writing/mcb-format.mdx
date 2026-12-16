@@ -72,7 +72,7 @@ since the offsets are used throughout:
 
 <ContainerLayout />
 
-```
+```go
 content_base = 16 + entry_count * 256
 entry bytes  = content[content_offset .. content_offset + content_len]
 ```
@@ -106,7 +106,7 @@ which body layout follows. Roots seen so far include `minecraft:camera_entity`,
 
 ## Strings (Verified)
 
-```
+```go
 string := varint_length(N) || N bytes of UTF-8    (no terminator)
 ```
 
@@ -141,7 +141,7 @@ There are three shapes to know, and they encode differently.
 
 A JSON array is a size followed by its elements:
 
-```
+```go
 array := varint_count(N) || element * N
 ```
 
@@ -156,7 +156,7 @@ Molang value. This is a plain serialized container: a count and then its items.
 An object whose members are drawn from a large open set, such as `components`,
 is stored with hashed keys:
 
-```
+```go
 map := u32_count(N) || ( fnv1a32_key(u32) || value ) * N
 ```
 
@@ -219,7 +219,7 @@ Particles and cameras have many fields that in JSON are either a bare number or 
 Molang expression object like `{"expression": "...", "version": 0}`. MCB stores
 these as a tagged union, which is what a variant looks like once serialized:
 
-```
+```go
 molang := u8 tag
           tag == 0x01 :  f32 constant                          (4 bytes)
           tag == 0x00 :  varint_length || UTF-8 expression || u16 version
@@ -269,7 +269,7 @@ Every body starts with the header and root type string from above, then diverges
 
 ### minecraft:camera_entity (Verified, mostly)
 
-```
+```go
 header
 string  root = "minecraft:camera_entity"
 string  identifier (description.identifier, for example "minecraft:death_camera")
@@ -285,7 +285,7 @@ open.
 
 ### particle_effect (Verified skeleton)
 
-```
+```go
 header
 string  root = "particle_effect"
 string  description.identifier
@@ -306,7 +306,7 @@ since they are data rather than schema keys.
 
 ### tiers (villager trades) (Verified skeleton)
 
-```
+```go
 header
 string  root = "tiers"
 array   tiers                                    (varint count)
@@ -365,7 +365,7 @@ reading the shape of the data from naming every field.
 
 ## Appendix A: annotated camera hex
 
-```
+```go
  0  7f 4d 43 42                 magic
  4  01 00                       major = 1
  6  1a 00                       minor = 26
@@ -401,7 +401,7 @@ reading the shape of the data from naming every field.
 
 ## Appendix B: reference FNV-1a values (little endian as stored)
 
-```
+```go
 minecraft:allow_inside_block             0x77de20d2   d2 20 de 77
 minecraft:camera                         0xf79f4925   25 49 9f f7
 minecraft:camera_attach_to_player        0x63a31dc3   c3 1d a3 63
