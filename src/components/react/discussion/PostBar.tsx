@@ -32,15 +32,16 @@ export default function PostBar({ post }: { post: string }) {
         </span>
         <span className="mono sm:hidden">{comments ?? '·'}</span>
       </a>
-      <div className="ml-auto flex items-center gap-5">
-        {/* A fact, not a button: it doesn't light up under the pointer. */}
-        {views !== null ? (
-          <span className="bar-fact" title={`${views.toLocaleString('en')} view${views === 1 ? '' : 's'}`}>
-            <Eye size={17} strokeWidth={1.75} aria-hidden />
-            <span className="mono">{compact(views)}</span>
-            <span className="sr-only">{views === 1 ? 'view' : 'views'}</span>
-          </span>
-        ) : null}
+      {/* A fact, not a button: it doesn't light up under the pointer. With the comments, so the
+          numbers read together and share has its end of the bar to itself. */}
+      {views !== null ? (
+        <span className="bar-fact" title={`${views.toLocaleString('en')} view${views === 1 ? '' : 's'}`}>
+          <Eye size={17} strokeWidth={1.75} aria-hidden />
+          <span className="mono">{compact(views)}</span>
+          <span className="sr-only">{views === 1 ? 'view' : 'views'}</span>
+        </span>
+      ) : null}
+      <div className="ml-auto">
         <ShareButton url={pageUrl} label="Share this post" />
       </div>
     </div>
