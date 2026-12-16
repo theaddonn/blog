@@ -1,7 +1,6 @@
 import { useState } from 'react';
-import { ByteLayout, Widget, WidgetBody } from '@/components/react/widget';
+import { ByteLayout, QUIET, TextField, Widget, WidgetBody } from '@/components/react/widget';
 import { fnv1a32, hex32, littleEndianBytes } from './fnv1a';
-import TextField from './TextField';
 
 // Appendix B's first entry, so the figure opens on a value the reader can check.
 const EXAMPLE_KEY = 'minecraft:camera';
@@ -16,7 +15,7 @@ export default function HashBox() {
         <TextField label="key" value={key} onChange={setKey} />
         <div className="mt-5 flex flex-wrap items-end gap-x-8 gap-y-4">
           <div>
-            <p className="text-xs text-mute">hash</p>
+            <p className={QUIET}>hash</p>
             <p className="mt-1 font-mono text-xl text-ink tabular-nums">{hex32(hash)}</p>
           </div>
           <ByteLayout label="Stored bytes" fields={[{ name: 'stored, little endian', bytes: littleEndianBytes(hash) }]} />

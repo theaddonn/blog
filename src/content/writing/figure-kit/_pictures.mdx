@@ -1,0 +1,85 @@
+import { Annotated, BeforeAfter, Clip, Frames, Pair, Widget, WidgetBody } from '@/components/react/widget';
+import drawCalls from '../block-as-entities/villager.png';
+import villager from '../block-as-entities/hero.jpg';
+import clip from './demo-clip.mp4';
+import meshViewer from '../block-as-entities/part_visibility_is_a_hoax.png';
+import forms from '../ddui-styling/thumb.jpg';
+
+### Annotated
+
+A picture with numbered marks and what each one is. For a screenshot or a photo whose parts the text talks about; if the picture needs no pointing at, put it in the post as it is.
+
+<Widget title="A hidden bone in the mesh viewer" subtitle="RenderDoc, vertex shader output for one draw call." caption="The bone is hidden, yet every one of its vertices came out of the shader.">
+  <WidgetBody>
+    <Annotated
+      label="A mesh viewer screenshot with three marked parts"
+      image={meshViewer}
+      alt="RenderDoc's mesh viewer showing a long strip of yellow triangles inside a blue box, one triangle red"
+      marks={[
+        { x: 31, y: 36, name: 'Hidden bone', note: 'Transformed and lit like any other.' },
+        { x: 59, y: 72, name: 'Picked triangle', note: 'Its vertices all have w = 0.' },
+        { x: 76, y: 82, name: 'Bounds', note: 'Taken from the output positions.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Pair
+
+Two pictures of the same thing side by side. For before and after a fix, or expected against actual; when the difference is too small to see this way, use `BeforeAfter`.
+
+<Widget title="Batching the villager" subtitle="The same villager, before and after its layers were drawn as one." caption="The picture doesn't change. Only the number of draw calls behind it does.">
+  <WidgetBody>
+    <Pair
+      label="The villager drawn in four draw calls, against the same villager drawn in one"
+      left={drawCalls}
+      right={villager}
+      alt="A villager in a forest"
+      notes={['Four draw calls, one per layer.', 'One draw call for all four.']}
+    />
+  </WidgetBody>
+</Widget>
+
+### BeforeAfter
+
+Two pictures of the same view, split by a slider. For a visual change the eye has to compare in place; if the difference shows side by side, use frames.
+
+<Widget title="A capture against its frame" subtitle="Move the split to compare." caption="Each panel on the left is one draw call; the frame on the right is all of them.">
+  <WidgetBody>
+    <BeforeAfter
+      client:visible
+      label="The villager drawn one draw call at a time, against the finished frame"
+      before={drawCalls}
+      after={villager}
+      alt="A villager in a forest"
+      names={['draw calls 1 to 4', 'the frame']}
+    />
+  </WidgetBody>
+</Widget>
+
+### Frames
+
+A few pictures in a row, numbered in order. For the passes of a frame or the stages of a build; for a single picture with parts, use marks.
+
+<Widget title="One frame, pass by pass" subtitle="Three passes of the same frame, in the order they run." caption="The interface is drawn last, over everything.">
+  <WidgetBody>
+    <Frames
+      label="Three passes of one frame"
+      frames={[
+        { image: meshViewer, name: 'Geometry', note: 'Vertex output, before shading.' },
+        { image: villager, name: 'Lit scene', note: 'Blocks and entities, shaded.' },
+        { image: forms, name: 'Interface', note: 'Forms over the world.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Clip
+
+A short video with the browser's own controls. For something that moves, where a still can't show it; if one frame says it, use a picture.
+
+<Widget title="Draw calls, closer" subtitle="Three seconds, no sound." caption="The four layers only line up because each call uses the same bone transforms.">
+  <WidgetBody>
+    <Clip label="A slow push-in on four captures of the villager, one per draw call" src={clip} poster={drawCalls} />
+  </WidgetBody>
+</Widget>

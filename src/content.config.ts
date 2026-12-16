@@ -5,7 +5,9 @@ import { DOMAIN_IDS } from './data/domains';
 
 const writing = defineCollection({
   // A leading underscore keeps a file out of the collection, for partials and half-written things.
-  loader: glob({ pattern: ['**/*.{md,mdx}', '!**/_*'], base: './src/content/writing' }),
+  // The figure kit's gallery is for the dev server only: a build leaves it out entirely, so its
+  // pictures, its video and the kit's whole code never reach the published site.
+  loader: glob({ pattern: ['**/*.{md,mdx}', '!**/_*', ...(import.meta.env.DEV ? [] : ['!figure-kit/**'])], base: './src/content/writing' }),
   schema: ({ image }) =>
     z.object({
       title: z.string(),

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { inkOn, RangeSlider, Readout, Readouts, SERIES_COLORS, Toggle, Widget, WidgetBody } from '@/components/react/widget';
+import { Bracket, Cells, inkOn, RangeSlider, Readout, Readouts, SERIES_COLORS, Toggle, Widget, WidgetBody } from '@/components/react/widget';
 
 /** Bones per draw call. */
 const BATCH_SIZE = 8;
@@ -81,7 +81,7 @@ function Batch({ batch, boneCount, hideEveryOther, isVillager }: BatchProps) {
   return (
     <div className="min-w-0">
       <div className="w-fit">
-        <div className="flex gap-0.75">
+        <Cells>
           {bones.map((bone) => (
             <Bone
               key={bone}
@@ -91,8 +91,8 @@ function Batch({ batch, boneCount, hideEveryOther, isVillager }: BatchProps) {
               hidden={isHidden(bone, hideEveryOther)}
             />
           ))}
-        </div>
-        <span className="mt-1.5 block h-1.5 border-x border-b border-line-strong" aria-hidden="true" />
+        </Cells>
+        <Bracket />
       </div>
       <p className="mt-1.5 text-xs leading-snug">
         <span className="text-body">draw call {batch + 1}</span>
@@ -102,7 +102,7 @@ function Batch({ batch, boneCount, hideEveryOther, isVillager }: BatchProps) {
   );
 }
 
-/** A filled square, or just its outline when hidden. */
+/** A filled square, or just its outline when hidden. Not a Cell: it fades between the two. */
 function Bone({ number, name, color, hidden }: { number: number; name: string; color: string; hidden: boolean }) {
   return (
     <span

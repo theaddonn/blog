@@ -1,0 +1,27 @@
+---
+/**
+ * An aside in the running text of a post that isn't part of the argument: a caveat, a warning
+ * before a step that can break something, an update added after publishing. Drawn like the post's
+ * blockquote (a rule down the left) so it belongs to the text, with a label line on top so it
+ * doesn't read as somebody's words. Use it rarely.
+ */
+interface Props {
+  /** What kind of aside: sets the default label, and a warning's rule is ink instead of grey. */
+  kind?: 'note' | 'warning' | 'update';
+  /** Replaces the default label ("Note", "Warning", "Update"), such as "Update, 14 January". */
+  title?: string;
+}
+
+const { kind = 'note', title } = Astro.props;
+const label = title ?? { note: 'Note', warning: 'Warning', update: 'Update' }[kind];
+// Names the aside for screen readers by its label.
+const id = `note-${crypto.randomUUID().slice(0, 8)}`;
+---
+
+<aside aria-labelledby={id} class:list={['border-l-3 pl-4', kind === 'warning' ? 'border-ink' : 'border-line-strong']}>
+  <p id={id} class="text-xs font-medium text-ink">{label}</p>
+  {/* The body's paragraphs are spaced like the post's (`.prose > * + *`). */}
+  <div class="mt-1 [&>*+*]:mt-[1.25em]">
+    <slot />
+  </div>
+</aside>

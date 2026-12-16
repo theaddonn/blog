@@ -6,8 +6,8 @@ interface TextFieldProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'on
   onChange: (value: string) => void;
 }
 
-/** A labelled one-line input for keys and values. The kit has none, so it lives here. Mono, since what goes in is data. */
-export default function TextField({ label, value, onChange, ...rest }: TextFieldProps) {
+/** A labelled one-line input for keys and values, for a figure you can type into. Mono, since what goes in is data. */
+export function TextField({ label, value, onChange, ...rest }: TextFieldProps) {
   return (
     <label className="flex min-w-0 grow flex-col gap-1.5">
       <span className="text-xs text-mute">{label}</span>

@@ -1,0 +1,321 @@
+import { BitField, ByteLayout, BytePatch, Calc, FieldTable, HexDump, MemoryMap, Pointers, Registers, Widget, WidgetBody } from '@/components/react/widget';
+
+### ByteLayout
+
+A run of bytes split into fields. For a header or a record, where the order and width of fields is the point.
+
+<Widget title="A record header" subtitle="Little endian. Outlined bytes change from file to file.">
+  <WidgetBody>
+    <ByteLayout
+      label="The four fields of a record header"
+      fields={[
+        { offset: 0, name: 'magic · u32', bytes: ['7f', '52', '45', '43'] },
+        { offset: 4, name: 'version · u16', bytes: ['02', '00'] },
+        { offset: 6, name: 'flags · u16', unknown: 2 },
+        { offset: 8, name: 'name', span: 'UTF-8, length-prefixed' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### BitField
+
+The bits of a byte or a register, split into named fields. For flags and packed values; for whole bytes use `ByteLayout`.
+
+<Widget title="The UART status register" subtitle="Read at 0x4000c018 while bytes are arriving." caption="Bits 11 to 8 count what is waiting, so one read says both that data is ready and how much.">
+  <WidgetBody>
+    <BitField
+      label="A 16-bit status register: four reserved bits, a 4-bit receive level, three error flags, three reserved bits, and the transmit-empty and receive-ready flags"
+      fields={[
+        { name: 'reserved', bits: 4, reserved: true },
+        { name: 'rx level', bits: 4, value: '0101', note: '5 bytes' },
+        { name: 'overrun', bits: 1, value: '0' },
+        { name: 'parity', bits: 1, value: '0' },
+        { name: 'framing', bits: 1, value: '0' },
+        { name: 'reserved', bits: 3, reserved: true },
+        { name: 'tx empty', bits: 1, value: '1' },
+        { name: 'rx ready', bits: 1, value: '1' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="The flags byte" subtitle="First byte of every packet. Outlined bits change per packet." caption="The version sits in the top two bits, so an old client can refuse a packet before reading anything else.">
+  <WidgetBody>
+    <BitField
+      label="A packet's flags byte: a 2-bit version, reliable, ordered and fragment flags, and a 3-bit channel"
+      fields={[
+        { name: 'version', bits: 2, value: '01' },
+        { name: 'reliable', bits: 1 },
+        { name: 'ordered', bits: 1 },
+        { name: 'fragment', bits: 1 },
+        { name: 'channel', bits: 3, note: '0 to 7' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### FieldTable
+
+The fields of a structure as rows. Next to a `ByteLayout` of the same structure when the fields need a word each; on its own for a structure too long to draw.
+
+<Widget title="The .kpak header" subtitle="16 bytes, little endian." caption="Nothing in the header says how long a name is: each entry carries its own length.">
+  <WidgetBody>
+    <FieldTable
+      label="The five fields of the archive header"
+      fields={[
+        { offset: '0x00', name: 'magic', type: 'char[4]', size: '4', note: 'Always KPAK.' },
+        { offset: '0x04', name: 'version', type: 'u16', size: '2', note: 'Format version, 2 today.' },
+        { offset: '0x06', name: 'flags', type: 'u16', size: '2', note: 'Bit 0 set when entries are compressed.' },
+        { offset: '0x08', name: 'entry count', type: 'u32', size: '4' },
+        { offset: '0x0c', name: 'index offset', type: 'u32', size: '4', note: 'Where the entries start, from the start of the file.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### HexDump
+
+Raw bytes as a dump, with the ranges the text talks about marked. For showing what a file really holds; once the fields are known, a `ByteLayout` or `FieldTable` says it more plainly.
+
+<Widget title="The start of a .kpak archive" subtitle="The first 48 bytes of textures.kpak." caption="The first name starts right after the 16-byte header, and nothing pads it: the next field starts at an odd offset.">
+  <WidgetBody>
+    <HexDump
+      label="Hex dump of the first 48 bytes of an archive, with the magic, the entry count and the first file name marked"
+      bytes="4b 50 41 4b 02 00 01 00 0c 00 00 00 10 00 00 00
+             10 74 65 78 74 75 72 65 73 2f 73 6b 79 2e 70 6e
+             67 00 10 00 00 8a 3f 00 00 5e 91 c2 07 00 0d 74"
+      marks={[
+        { from: 0x00, to: 0x03, name: 'magic' },
+        { from: 0x08, to: 0x0b, name: 'entry count' },
+        { from: 0x11, to: 0x20, name: 'first name' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### MemoryMap
+
+Regions in order, top to bottom: an address space, a stack frame, the sections of a file. For where things are and how big; not for anything that happens over time.
+
+<Widget title="A process's address space" subtitle="From /proc/self/maps, low addresses at the top." caption="The heap grows down the page and the stack grows up it, into the same gap.">
+  <WidgetBody>
+    <MemoryMap
+      label="A process's address space from low to high: the program, the heap, unmapped space, libc, more unmapped space, a guard page and the stack"
+      regions={[
+        { name: 'kpak', from: '0x555555554000', size: '32 KiB', note: 'Code and data from the file.' },
+        { name: 'heap', from: '0x55555555c000', size: '132 KiB', note: 'Moved with brk.' },
+        { name: 'unmapped', kind: 'free', weight: 3, from: '0x55555557d000' },
+        { name: 'libc.so.6', from: '0x7ffff7d80000', size: '2 MiB', note: 'Mapped at a random base.' },
+        { name: 'unmapped', kind: 'free', weight: 2, from: '0x7ffff7f80000' },
+        { name: 'guard page', kind: 'guard', from: '0x7ffffffdd000', size: '4 KiB', note: 'Faults on touch.' },
+        { name: 'stack', weight: 2, from: '0x7ffffffde000', to: '0x7ffffffff000', size: '132 KiB', note: "The main thread's stack." },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="The frame at the call to parse_name" subtitle="x86-64, built with stack protection. Low addresses at the top." caption="A write past the end of buf hits the canary before it reaches the return address.">
+  <WidgetBody>
+    <MemoryMap
+      label="A stack frame from rsp up: a 32-byte buffer, the canary, the saved rbp, the return address, then the caller's frame"
+      regions={[
+        { name: 'buf', from: 'rsp', size: '32', note: 'char[32], filled from the packet.', weight: 2 },
+        { name: 'canary', kind: 'guard', from: 'rbp-8', size: '8', note: 'Checked before ret.' },
+        { name: 'saved rbp', from: 'rbp', size: '8' },
+        { name: 'return address', from: 'rbp+8', size: '8', note: 'Where ret jumps.' },
+        { name: "caller's frame", kind: 'free', from: 'rbp+16' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### BytePatch
+
+The same bytes before and after a patch or a hook. For a change of a few bytes in place; for a change of meaning, a `Listing` of both versions says more.
+
+<Widget title="The hook on parse_name" subtitle="The function's first 8 bytes in memory." caption="The first instruction is exactly five bytes long, so the jump replaces it whole and nothing needs padding.">
+  <WidgetBody>
+    <BytePatch
+      label="Eight bytes before and after the hook: the first five change from mov [rsp+8], rbx to a jump to the hook, the other three stay"
+      offset="0x140012a40"
+      before={['48', '89', '5c', '24', '08', '57', '48', '83']}
+      after={['e9', 'bb', 'd5', '0e', '00', '57', '48', '83']}
+      note="jmp hook"
+    />
+  </WidgetBody>
+</Widget>
+
+### Registers
+
+The state of a machine at one moment, with the values the text talks about filled in. For registers at a crash, a struct at a breakpoint or variables at a line; not for memory itself, which is a `HexDump`.
+
+<Widget title="Registers at the crash" subtitle="SIGSEGV in the patched server, from gdb's info registers." caption="Six bytes of the request landed in rip, so the overflow reaches the return address. rsp still points into the buffer, where the rest of the payload waits.">
+  <WidgetBody>
+    <Registers
+      label="The x86-64 general registers and rip at the crash, with rip holding attacker bytes and rsp pointing inside the buffer"
+      registers={[
+        { name: 'rax', value: '0x0000000000000000' },
+        { name: 'rbx', value: '0x00007ffc8a3e1f48' },
+        { name: 'rcx', value: '0x00007f2c41d14a37' },
+        { name: 'rdx', value: '0x0000000000000200' },
+        { name: 'rsi', value: '0x00007ffc8a3e1c40' },
+        { name: 'rdi', value: '0x0000000000000005' },
+        { name: 'rbp', value: '0x4141414141414141' },
+        { name: 'rsp', value: '0x00007ffc8a3e1d58', note: 'inside buf', mark: 1 },
+        { name: 'r8', value: '0x0000000000000000' },
+        { name: 'r9', value: '0x00007f2c41e3b0c0' },
+        { name: 'r10', value: '0x0000000000000000' },
+        { name: 'r11', value: '0x0000000000000246' },
+        { name: 'r12', value: '0x0000000000000001' },
+        { name: 'r13', value: '0x0000000000000000' },
+        { name: 'r14', value: '0x000055d4e8a02d98' },
+        { name: 'r15', value: '0x00007f2c41f8a000' },
+        { name: 'rip', value: '0x0000414141414141', note: 'attacker bytes', mark: 0 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="A chunk header at the breakpoint" subtitle="parse_chunk(), stopped on the line after the header is read." caption="The length comes straight from the file. Nothing checks it before the copy two lines down.">
+  <WidgetBody>
+    <Registers
+      label="The fields of a chunk header at a breakpoint, with the length marked"
+      columns={1}
+      registers={[
+        { name: 'hdr->magic', value: '0x4b4e4843', note: '"CHNK"' },
+        { name: 'hdr->version', value: '3' },
+        { name: 'hdr->flags', value: '0x0001', note: 'compressed' },
+        { name: 'hdr->length', value: '0xfffffff0', note: 'from the file, unchecked', mark: 0 },
+        { name: 'hdr->data', value: '0x000055d4e8a04010' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Calc
+
+One calculation with its terms named. For how an address, an offset or a size comes about; not for a run of bytes, which is a `ByteLayout`.
+
+<Widget title="Finding the 38th entity" subtitle="Indexing the client's entity array, as the disassembly does it." caption="The stride, 0x90, is the first hint of how big an entity is: no symbol in the binary says so.">
+  <WidgetBody>
+    <Calc
+      label="The array base 0x55d4e8a01c00 plus index 37 times element size 0x90 equals the address 0x55d4e8a030d0"
+      parts={[
+        { value: '0x55d4e8a01c00', name: 'array base', type: 'Entity*' },
+        '+',
+        { value: '37', name: 'index', type: 'u32' },
+        '×',
+        { value: '0x90', name: 'element size', type: 'sizeof(Entity)' },
+        '=',
+        { value: '0x55d4e8a030d0', name: 'address', type: 'Entity*', mark: 0 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="A version in one word" subtitle="How the header packs 1.21.110 into its version field." caption="Minor gets the middle byte, so 1.21 and 1.22 are 0x100 apart however high the patch goes.">
+  <WidgetBody>
+    <Calc
+      label="Major 1 shifted left 16, or minor 21 shifted left 8, or patch 110, equals 0x0001156e"
+      parts={[
+        { value: '1', name: 'major', type: 'u8' },
+        '<<',
+        { value: '16' },
+        '|',
+        { value: '21', name: 'minor', type: 'u8', mark: 0 },
+        '<<',
+        { value: '8' },
+        '|',
+        { value: '110', name: 'patch', type: 'u8' },
+        '=',
+        { value: '0x0001156e', name: 'version', type: 'u32' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Pointers
+
+A few objects in memory and the pointers between them: a linked list, a vtable, a dangling pointer. For which object holds which address; for where things sit in an address space, use a `MemoryMap`, and for one struct's values at a breakpoint, `Registers`.
+
+<Widget title="A redirected vtable" subtitle="The session after the overflow, from gdb. Addresses on the heap start 0x55d4c3." caption="The real vtable is still there; nothing points at it any more. The next virtual call reads its target from the attacker's table.">
+  <WidgetBody>
+    <Pointers
+      label="A net::Session object whose overwritten _vptr points past the class's real vtable to a fake vtable in the packet buffer"
+      objects={[
+        {
+          id: 'session',
+          name: 'net::Session',
+          address: '0x55d4c3a1e2c0',
+          fields: [
+            { name: '_vptr', value: '0x55d4c3a1e250', to: 'fake', mark: 0 },
+            { name: 'fd', value: '7' },
+            { name: 'rx_len', value: '4096' },
+          ],
+        },
+        {
+          id: 'vtable',
+          name: 'vtable for net::Session',
+          address: '0x55d4c2e8bd48',
+          fields: [
+            { name: '~Session()', value: '0x55d4c2c1a3e0' },
+            { name: 'on_read()', value: '0x55d4c2c1a510' },
+            { name: 'close()', value: '0x55d4c2c1a6a8' },
+          ],
+        },
+        {
+          id: 'fake',
+          name: 'fake vtable',
+          address: '0x55d4c3a1e250',
+          fields: [
+            { name: '~Session()', value: '0x4141414141414141' },
+            { name: 'on_read()', value: '0x7f3e8c4f1d70' },
+            { name: 'close()', value: '0x4141414141414141' },
+          ],
+        },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="A sprite outlives its texture" subtitle="The heap after unloading a level, 64-byte chunks." caption="The packet landed where the texture was, so the sprite's next draw reads its pixels pointer from bytes the server sent.">
+  <WidgetBody>
+    <Pointers
+      label="A live gfx::Sprite whose tex pointer still points at a freed 64-byte gfx::Texture; a new net::Packet of the same size has been given the same address"
+      objects={[
+        {
+          id: 'sprite',
+          name: 'gfx::Sprite',
+          address: '0x5629f0a1c260',
+          fields: [
+            { name: 'tex', value: '0x5629f0a1c2a0', to: 'texture', mark: 0 },
+            { name: 'x', value: '120' },
+            { name: 'y', value: '48' },
+          ],
+        },
+        {
+          id: 'texture',
+          name: 'gfx::Texture',
+          address: '0x5629f0a1c2a0',
+          freed: true,
+          fields: [
+            { name: 'next', value: '0x0' },
+            { name: 'key', value: '0x5629f0a10010' },
+            { name: 'pixels', value: '0x5629f0a1d000' },
+          ],
+        },
+        {
+          id: 'packet',
+          name: 'net::Packet',
+          address: '0x5629f0a1c2a0',
+          fields: [
+            { name: 'len', value: '0x38' },
+            { name: 'type', value: '0x17' },
+            { name: 'body', value: '41 41 41 41 41 41 41 41' },
+          ],
+        },
+      ]}
+    />
+  </WidgetBody>
+</Widget>

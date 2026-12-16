@@ -1,0 +1,136 @@
+import { Envelope, Pinout, Timing, Widget, WidgetBody, Wiring } from '@/components/react/widget';
+
+### Envelope
+
+One thing wrapped in another, outermost first. For a packet inside its transports; not for regions side by side, which is a `MemoryMap`.
+
+<Widget title="A move on the wire" subtitle="One player input, outermost layer first." caption="The game's own data is 23 bytes; the two headers around it add 12.">
+  <WidgetBody>
+    <Envelope
+      label="A game packet inside a reliability layer inside a UDP datagram"
+      layers={[
+        { name: 'UDP datagram', header: '8 bytes', note: 'Ports, length and checksum.' },
+        { name: 'reliability layer', header: '4 bytes', note: 'Sequence number and acks.' },
+        { name: 'game packet', note: 'Position and facing, 23 bytes.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="One DNS query, captured" subtitle="Frame 12 of the capture, as the card saw it." caption="Three headers, 42 bytes, carry a 29-byte question.">
+  <WidgetBody>
+    <Envelope
+      label="A DNS query inside a UDP datagram inside an IPv4 packet inside an Ethernet frame"
+      layers={[
+        { name: 'Ethernet frame', header: '14 bytes', note: 'No preamble: the card strips it.' },
+        { name: 'IPv4 packet', header: '20 bytes', note: 'TTL 64, no options.' },
+        { name: 'UDP datagram', header: '8 bytes', note: 'Port 53 on the far end.' },
+        { name: 'DNS query', note: 'One question, an A record.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Timing
+
+Signals on wires, tick by tick. For a bus transfer or a handshake on pins; not for events seconds or days apart, which is a `Timeline`.
+
+<Widget title="One SPI byte each way" subtitle="Mode 0, most significant bit first. Numbers mark the bit being read." caption="Data only changes on a falling edge, so it is steady by the time the rising edge reads it.">
+  <WidgetBody>
+    <Timing
+      label="An SPI transfer: select goes low, eight clocks shift 0x9f out on MOSI and 0x3a in on MISO"
+      signals={[
+        { name: 'CS', wave: '10...............1' },
+        { name: 'SCLK', wave: '001010101010101010' },
+        { name: 'MOSI', wave: 'x0.1.0.1.0.1.0.1.x', values: ['1', '0', '0', '1', '1', '1', '1', '1'] },
+        { name: 'MISO', wave: 'x0.1.0.1.0.1.0.1.x', values: ['0', '0', '1', '1', '1', '0', '1', '0'] },
+      ]}
+      ticks={['', '', '7', '', '6', '', '5', '', '4', '', '3', '', '2', '', '1', '', '0', '']}
+    />
+  </WidgetBody>
+</Widget>
+
+### Pinout
+
+The pins of a part, placed round it as on the part itself. For a chip, a connector or a header; not for the bits of a register, which is a `BitField`.
+
+<Widget title="An 8-pin SPI flash" subtitle="SOIC-8, seen from above." caption="Write protect and hold are only for boards that need them; tied high, the chip is four wires and power.">
+  <WidgetBody>
+    <Pinout
+      label="The eight pins of an SPI flash chip"
+      name="SPI flash"
+      groups={['power', 'ground', 'bus']}
+      pins={[
+        { number: '1', name: 'CS', note: 'chip select, low', group: 2 },
+        { number: '2', name: 'DO', note: 'data out', group: 2 },
+        { number: '3', name: 'WP', note: 'write protect' },
+        { number: '4', name: 'GND', group: 1 },
+        { number: '5', name: 'DI', note: 'data in', group: 2 },
+        { number: '6', name: 'CLK', note: 'clock', group: 2 },
+        { number: '7', name: 'HOLD', note: 'pause the transfer' },
+        { number: '8', name: 'VCC', note: '2.7 to 3.6 V', group: 0 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="The debug header" subtitle="2 × 5 pins, 1.27 mm, looking at the board." caption="Two wires and ground are enough to debug; pin 7 is missing so the plug only fits one way.">
+  <WidgetBody>
+    <Pinout
+      label="The ten pins of an SWD debug header in two rows"
+      name="SWD header"
+      groups={['power', 'ground', 'debug']}
+      pins={[
+        { number: '1', name: 'VTREF', note: 'target voltage', group: 0 },
+        { number: '3', name: 'GND', group: 1 },
+        { number: '5', name: 'GND', group: 1 },
+        { number: '7', name: 'KEY', note: 'no pin' },
+        { number: '9', name: 'GND_DETECT', note: 'probe present', group: 1 },
+        { number: '10', name: 'nRESET', note: 'reset, low', group: 2 },
+        { number: '8', name: 'NC', note: 'not connected' },
+        { number: '6', name: 'SWO', note: 'trace out', group: 2 },
+        { number: '4', name: 'SWCLK', note: 'clock', group: 2 },
+        { number: '2', name: 'SWDIO', note: 'data', group: 2 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Wiring
+
+Which pin of one board goes to which pin of another, one wire per row. For hooking up a chip, a probe or a display; for the pins of a single part, use a `Pinout`.
+
+<Widget title="An ESP32 to an SPI flash" subtitle="Six wires on a breadboard, the flash on the second SPI bus." caption="Write protect and hold are tied high on the flash itself, so the bus needs only four lines.">
+  <WidgetBody>
+    <Wiring
+      label="Six wires from an ESP32 to an SPI flash chip: power, ground and four bus lines"
+      left="ESP32"
+      right="W25Q32 flash"
+      groups={['power', 'ground', 'bus']}
+      wires={[
+        { from: '3V3', to: 'VCC', group: 0 },
+        { from: 'GND', to: 'GND', group: 1 },
+        { from: 'GPIO18', to: 'CLK', group: 2 },
+        { from: 'GPIO23', to: 'DI', group: 2 },
+        { from: 'GPIO19', to: 'DO', group: 2 },
+        { from: 'GPIO5', to: 'CS', group: 2 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="A probe on the debug header" subtitle="Four wires from the probe to the board's 2 × 5 header." caption="Reset is optional, but without it a board that has locked up its debug pins can't be caught.">
+  <WidgetBody>
+    <Wiring
+      label="Four wires from a debug probe to a 2 by 5 SWD header"
+      left="Debug probe"
+      right="SWD header"
+      wires={[
+        { from: 'SWDIO', to: '2', note: 'data, both ways' },
+        { from: 'SWCLK', to: '4', note: 'clock from the probe' },
+        { from: 'nRESET', to: '10', note: 'held low to halt at reset' },
+        { from: 'GND', to: '3', note: 'any of 3, 5 or 9' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>

@@ -14,6 +14,7 @@ hero:
 
 import DrawCallChart from '@/components/react/posts/block-as-entities/DrawCallChart';
 import BoneBatcher from '@/components/react/posts/block-as-entities/BoneBatcher';
+import Note from '@/components/Note.astro';
 
 Java Edition has Flywheel. If you've ever seen the Create mod in action—machines, trains, entire structures moving as one cohesive unit—that's largely thanks to Flywheel. It batches all the individual block meshes into a single instanced draw, moves the whole thing as a group, and barely breaks a sweat at thousands of blocks. Bedrock currently has nothing like this. No runtime mesh generation, no custom shaders, and no instancing API. Every piece of visual geometry has to be declared in a resource pack before the pack is even distributed. So the question becomes: given those constraints, how many individually-textured blocks, varying in geometry, can you actually render as dynamic entities? Anndddd I spent about a week or two finding out.
 
@@ -22,7 +23,12 @@ Java Edition has Flywheel. If you've ever seen the Create mod in action—machin
 The most straightforward approach is one entity per block. Spawn an entity for each block, move them individually, done. This works up to a point. That point is roughly 130–200 entities before the client starts struggling noticeably. And this is a key distinction: the server is fine. Handling hundreds of entities server-side is not the issue. The problem is entirely client-side—RenderDragon, Bedrock's rendering engine, is CPU-bound, and each entity comes with its own draw call overhead. At 200 entities you're already pushing it; at 500 you're in deep trouble.
 
 Another idea that might cross your mind: entities can display held items, and items support custom geometry. Sounds clever, until you remember that items like doors render as flat 2D icons when held. That approach goes nowhere fast.
-_Interestingly items (no matter if laying on the floor, or in an entity's hand) are rendered all at once, so maybe with more work this option could be explored as well_
+
+<Note>
+
+Interestingly items (no matter if laying on the floor, or in an entity's hand) are rendered all at once, so maybe with more work this option could be explored as well
+
+</Note>
 
 ## One Entity, Many Blocks
 

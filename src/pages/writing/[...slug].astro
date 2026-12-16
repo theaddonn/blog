@@ -375,10 +375,15 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
       const tooWide = wrapper.scrollWidth > wrapper.clientWidth + 1;
       wrapper.toggleAttribute('data-stacked', tooWide && phone.matches);
     });
-    document.querySelectorAll<HTMLElement>('.prose > pre, .prose > .table-scroll').forEach((block) => {
+    document.querySelectorAll<HTMLElement>('.prose > pre, .prose > .table-scroll, .prose .widget .scrolls').forEach((block) => {
       // A stacked table is laid out to fit; a chip a few px over is not "scrolls sideways".
       const overflows = !block.hasAttribute("data-stacked") && block.scrollWidth > block.clientWidth + 1;
       block.toggleAttribute('data-overflows', overflows);
+      // A diagram that scrolls keeps its own name and role; it only becomes reachable by keyboard.
+      if (block.matches('.scrolls')) {
+        if (overflows) block.tabIndex = 0;
+        else block.removeAttribute('tabindex');
+      }
       if (block.matches('.table-scroll')) {
         // Focusable so arrow keys can scroll it; the table inside keeps its own semantics.
         if (overflows) {

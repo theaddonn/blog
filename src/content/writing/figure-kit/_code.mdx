@@ -1,0 +1,196 @@
+import { Blocks, Diff, Listing, SideBySide, Terminal, Tokens, Trace, Widget, WidgetBody } from '@/components/react/widget';
+
+### Listing
+
+Lines of disassembly, bytecode or a log, with the ones that matter marked and a note beside them. Keep it short: a dozen lines that make the point, not the whole function.
+
+<Widget title="The key check in parse_name" subtitle="Disassembly, x86-64." caption="One conditional jump decides everything: patch the je to two nops and every key unlocks.">
+  <WidgetBody>
+    <Listing
+      label="Disassembly of a function that calls check_key, tests the result, and only calls unlock_features when it passed"
+      lines={[
+        { addr: '140012a40', bytes: '48 89 5c 24 08', text: 'mov   [rsp+8], rbx' },
+        { addr: '140012a45', bytes: '57', text: 'push  rdi' },
+        { addr: '140012a46', bytes: '48 83 ec 20', text: 'sub   rsp, 0x20' },
+        { addr: '140012a4a', bytes: '8b f9', text: 'mov   edi, ecx' },
+        { addr: '140012a4c', bytes: 'e8 2f 91 ff ff', text: 'call  check_key', mark: 0, note: 'Returns 0 for a bad key.' },
+        { addr: '140012a51', bytes: '85 c0', text: 'test  eax, eax', mark: 0 },
+        { addr: '140012a53', bytes: '74 0e', text: 'je    0x140012a63', mark: 0, note: 'Taken when the key is bad.' },
+        { addr: '140012a55', bytes: '8b cf', text: 'mov   ecx, edi', mark: 1 },
+        { addr: '140012a57', bytes: 'e8 94 06 00 00', text: 'call  unlock_features', mark: 1, note: 'Only reached with a good key.' },
+        { addr: '140012a5c', bytes: 'b8 01 00 00 00', text: 'mov   eax, 1', mark: 1 },
+        { addr: '140012a61', bytes: 'eb 02', text: 'jmp   0x140012a65' },
+        { addr: '140012a63', bytes: '33 c0', text: 'xor   eax, eax' },
+        { addr: '140012a65', bytes: '48 8b 5c 24 30', text: 'mov   rbx, [rsp+0x30]' },
+        { addr: '140012a6a', bytes: '48 83 c4 20', text: 'add   rsp, 0x20' },
+        { addr: '140012a6e', bytes: '5f', text: 'pop   rdi' },
+        { addr: '140012a6f', bytes: 'c3', text: 'ret' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Diff
+
+What changed in a file. For a fix or a config change short enough to read whole; for a long change, show the few lines that matter.
+
+<Widget title="The bounds check on a name" subtitle="The fix for the out-of-bounds read, in the archive reader." caption="The old sum wrapped round for a length near 4 GiB and passed the check. Subtracting can't wrap, since pos never passes size.">
+  <WidgetBody>
+    <Diff
+      label="A patch to read_entry: the length check is rewritten to subtract instead of add, and a second check against the name buffer is added"
+      name="src/reader.c"
+      lines={[
+        { kind: 'same', number: 118, text: '    uint32_t len = read_u32(r);' },
+        { kind: 'remove', number: 119, text: '    if (r->pos + len > r->size)' },
+        { kind: 'add', number: 119, text: '    if (len > r->size - r->pos)' },
+        { kind: 'same', number: 120, text: '        return KPAK_ETRUNC;' },
+        { kind: 'add', number: 121, text: '    if (len >= sizeof e->name)' },
+        { kind: 'add', number: 122, text: '        return KPAK_ENAME;' },
+        { kind: 'same', number: 123, text: '    memcpy(e->name, r->buf + r->pos, len);' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### SideBySide
+
+The same thing in two forms, matched group by group: source and its assembly, assembly and its decompilation. For one form with notes use `Listing`; for a change to code, `Diff`.
+
+<Widget title="A bounds check, compiled" subtitle="gcc 14 at -O2, x86-64." caption="The whole check is one compare and one branch. The index is a size_t, so the branch is the unsigned jb: a huge index fails the check instead of reading behind the table.">
+  <WidgetBody>
+    <SideBySide
+      label="A five-line C function that returns t[i] when i is below n and -1 otherwise, beside its x86-64 in four matched groups; the bounds check is marked"
+      left="C"
+      right="x86-64"
+      groups={[
+        { left: ['int get(const int *t, size_t n, size_t i) {'], right: ['get:'] },
+        { left: ['    if (i >= n)'], right: ['    cmp   rdx, rsi', '    jb    .ok'], mark: 0, note: 'Unsigned: jb, not jl.' },
+        { left: ['        return -1;'], right: ['    mov   eax, -1', '    ret'] },
+        { left: ['    return t[i];', '}'], right: ['.ok:', '    mov   eax, [rdi+rdx*4]', '    ret'] },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="A table lookup, decompiled" subtitle="x86-64 from the binary beside what the decompiler made of it." caption="The & 0xff has no instruction of its own: movzx takes the low byte, which is the same mask.">
+  <WidgetBody>
+    <SideBySide
+      label="Seven lines of x86-64 beside a three-line decompiled C function that returns table[hash(key) & 0xff]; the register save has no C, and the lookup is marked"
+      left="x86-64"
+      right="decompiled"
+      groups={[
+        { left: ['lookup:'], right: ['void *lookup(char *key, void **table) {'] },
+        { left: ['    push  rbx', '    mov   rbx, rsi'], right: [], note: 'Keeps table across the call.' },
+        { left: ['    call  hash', '    movzx eax, al', '    mov   rax, [rbx+rax*8]'], right: ['    return table[hash(key) & 0xff];'], mark: 0 },
+        { left: ['    pop   rbx', '    ret'], right: ['}'] },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Terminal
+
+A command and what it printed. For output the text quotes or a tool's real behaviour; not for a script to copy, which belongs in a code block.
+
+<Widget title="Listing an archive" subtitle="The kpak tool from the repository, on the game's texture archive." caption="Each entry starts exactly where the one before it ends: nothing pads the files to a boundary.">
+  <WidgetBody>
+    <Terminal
+      label="kpak ls lists three entries with their offsets and sizes; kpak cat piped into xxd shows the third starts with a PNG signature"
+      lines={[
+        { run: 'kpak ls textures.kpak' },
+        { out: '  offset   size  name\n  0x00a0  16218  textures/sky.png\n  0x3ffa   4096  textures/stone.png\n  0x4ffa    512  textures/ui/cursor.png\n3 entries, 20826 bytes' },
+        { run: 'kpak cat textures.kpak textures/ui/cursor.png | xxd | head -1' },
+        { out: '00000000: 8950 4e47 0d0a 1a0a 0000 000d 4948 4452  .PNG........IHDR' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Tokens
+
+A string cut into named pieces: a URL, a crafted path, a line of source as its tokens, a command line. For bytes use `ByteLayout`; for a value worked out from parts, `Calc`.
+
+<Widget title="The request that read /etc/passwd" subtitle="The request line from the access log, cut where the server cut it." caption="The server checks the path for the /static/ prefix before it resolves the ../ pieces, so the check passes and three climbs leave the web root.">
+  <WidgetBody>
+    <Tokens
+      label="An HTTP request line: the method GET, the path /static/ followed by three ../ pieces and etc/passwd, the query v=2, and the version HTTP/1.1"
+      parts={[
+        { text: 'GET', name: 'method' },
+        ' ',
+        { text: '/static/', name: 'prefix' },
+        { text: '../', kind: 0 },
+        { text: '../', kind: 0 },
+        { text: '../', kind: 0 },
+        { text: 'etc/passwd', name: 'target' },
+        '?',
+        { text: 'v=2', name: 'query' },
+        ' ',
+        { text: 'HTTP/1.1', name: 'version' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="The tokens of one line" subtitle="What the lexer hands the parser for one line of a loop." caption="0x10 and 16 come out as the same token: the base is gone before the parser sees the line.">
+  <WidgetBody>
+    <Tokens
+      label="The line while (count >= 0x10) count -= 16; as ten tokens: a keyword, two identifiers, two numbers and five punctuation tokens"
+      kinds={['keyword', 'identifier', 'number']}
+      parts={[
+        { text: 'while', kind: 0 },
+        { text: '(' },
+        { text: 'count', kind: 1 },
+        { text: '>=' },
+        { text: '0x10', kind: 2, name: 'hex', note: '16' },
+        { text: ')' },
+        { text: 'count', kind: 1 },
+        { text: '-=' },
+        { text: '16', kind: 2, name: 'dec', note: '16' },
+        { text: ';' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Trace
+
+A stack machine's stack after each instruction. For bytecode a few steps long; for a longer run, show the steps that matter in a `Listing` instead.
+
+<Widget title="Evaluating 2 + 3 * 4" subtitle="The compiler's bytecode, run one instruction at a time. The top of the stack is uppermost." caption="Nothing in the machine knows about precedence: the compiler pushed 4 before emitting either operator, so mul runs first.">
+  <WidgetBody>
+    <Trace
+      label="Six steps: push 2, push 3 and push 4 fill the stack, mul leaves 2 and 12, add leaves 14, print empties it"
+      steps={[
+        { op: 'push 2', stack: ['2'] },
+        { op: 'push 3', stack: ['2', '3'] },
+        { op: 'push 4', stack: ['2', '3', '4'] },
+        { op: 'mul', stack: ['2', '12'], note: '3 × 4' },
+        { op: 'add', stack: ['14'], note: '2 + 12' },
+        { op: 'print', stack: [], note: 'writes 14' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Blocks
+
+The blocks of one small function and the jumps between them. For a loop or a branch the text walks through; not for a whole program, and not for more than four jumps.
+
+<Widget title="A linear search, compiled" subtitle="find(a, len, key) at -O2, x86-64. Falling through to the next block isn't drawn." caption="Finding the key leaves the loop early through hit; only a search that runs off the end reaches miss.">
+  <WidgetBody>
+    <Blocks
+      label="Four blocks: loop checks the index and jumps to miss at the end; body compares and jumps to hit when equal, otherwise back to loop"
+      blocks={[
+        { id: 'loop', title: 'loop', lines: ['cmp rcx, rdx', 'jae miss'] },
+        { id: 'body', title: 'body', lines: ['mov eax, [rdi+rcx*4]', 'cmp eax, esi', 'je  hit', 'inc rcx', 'jmp loop'] },
+        { id: 'hit', title: 'hit', lines: ['mov rax, rcx', 'ret'], mark: 0 },
+        { id: 'miss', title: 'miss', lines: ['mov rax, -1', 'ret'] },
+      ]}
+      jumps={[
+        { from: 'loop', to: 'miss', text: 'i ≥ len' },
+        { from: 'body', to: 'hit', text: 'found' },
+        { from: 'body', to: 'loop' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>

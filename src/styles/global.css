@@ -24,6 +24,23 @@
   /* The one accent, for links and small marks. */
   --accent: #6a45a8;
 
+  /* One colour per area of work, from pale gold to indigo: the order they run in across the top of
+     the home page. Keep in step with `domains` in src/data/domains.ts, `onLight` and `onDark` too.
+     The two palest would wash out on the light page; here they're a little deeper. */
+  --area-docs: #e8c35a;
+  --area-ai: #ecb043;
+  --area-automation: #f19a38;
+  --area-games: #ec773d;
+  --area-security: #e2574f;
+  --area-networking: #cc4273;
+  --area-compilers: #a03e95;
+  --area-os: #6946a9;
+  --area-embedded: #3c3f96;
+
+  /* The lightness (OKLCH) below which a colour takes white text, above which black. Pink (0.587)
+     is a tie between the two; here it goes white, with indigo and violet. */
+  --ink-flip: 0.6;
+
   /* Without an area, marks fall back to the accent. */
   --fill: var(--accent);
   --accent-ink: var(--accent);
@@ -61,31 +78,50 @@
   --line-strong: #46464c;
 
   --accent: #b9a2f5;
+
+  /* On the dark page the two palest area colours are themselves, and the two darkest, which would
+     all but vanish there, are lifted to read as dots. */
+  --area-docs: #f5d679;
+  --area-ai: #f3bb4c;
+  --area-os: #8466c9;
+  --area-embedded: #6c70cf;
+
+  /* Here the lifted indigo and violet (0.585) need black text, and pink goes with them. */
+  --ink-flip: 0.575;
 }
 
-/* One colour per area of work, from pale gold to indigo: the order they run in across the top of
-   the home page. Keep in step with `domains` in src/data/domains.ts, `onLight` and `onDark` too.
-   The two palest would wash out on the light page; here they're a little deeper. */
-[data-domain='docs'] { --fill: #e8c35a; }
-[data-domain='ai'] { --fill: #ecb043; }
-[data-domain='automation'] { --fill: #f19a38; }
-[data-domain='games'] { --fill: #ec773d; }
-[data-domain='security'] { --fill: #e2574f; }
-[data-domain='networking'] { --fill: #cc4273; }
-[data-domain='compilers'] { --fill: #a03e95; }
-[data-domain='os'] { --fill: #6946a9; }
-[data-domain='embedded'] { --fill: #3c3f96; }
-/* On the dark page the two palest are themselves, and the two darkest, which would all but vanish
-   there, are lifted to read as dots. */
-[data-theme='dark'] [data-domain='docs'], [data-theme='dark'][data-domain='docs'] { --fill: #f5d679; }
-[data-theme='dark'] [data-domain='ai'], [data-theme='dark'][data-domain='ai'] { --fill: #f3bb4c; }
-[data-theme='dark'] [data-domain='os'], [data-theme='dark'][data-domain='os'] { --fill: #8466c9; }
-[data-theme='dark'] [data-domain='embedded'], [data-theme='dark'][data-domain='embedded'] { --fill: #6c70cf; }
+/* Colours for things in a figure that need telling apart (batches, fields, steps), in order: five
+   of the area colours, the two ends of the palette first so that two things are as far apart as the
+   palette goes. Used through `series()` in src/components/react/widget/. Declared wherever the theme
+   is set, so they follow the area colours' dark values. */
+:root, [data-theme] {
+  --series-1: var(--area-embedded);
+  --series-2: var(--area-games);
+  --series-3: var(--area-networking);
+  --series-4: var(--area-os);
+  /* Gold. The palest of the palette washes out as a filled cell on the light page, so it is the
+     deeper gold next to it. */
+  --series-5: var(--area-ai);
+}
+/* On the dark page a gold glows by itself: the pale gold's light-page value sits with the other
+   four, where its own dark value would be a block brighter than the text around it. */
+[data-theme='dark'] { --series-5: #e8c35a; }
 
-/* Text on top of the area colour: near-black on the light ones, white on the dark ones (OKLCH lightness
+/* Anything that belongs to an area takes that area's colour as `--fill`. */
+[data-domain='docs'] { --fill: var(--area-docs); }
+[data-domain='ai'] { --fill: var(--area-ai); }
+[data-domain='automation'] { --fill: var(--area-automation); }
+[data-domain='games'] { --fill: var(--area-games); }
+[data-domain='security'] { --fill: var(--area-security); }
+[data-domain='networking'] { --fill: var(--area-networking); }
+[data-domain='compilers'] { --fill: var(--area-compilers); }
+[data-domain='os'] { --fill: var(--area-os); }
+[data-domain='embedded'] { --fill: var(--area-embedded); }
+
+/* Text on top of the area colour: black on the light ones, white on the dark ones (OKLCH lightness
    under 0.575). Keep the formula in step with `inkOn` in src/components/react/widget/colors.ts. */
 :root, [data-domain] {
-  --on-fill: oklch(from var(--fill) clamp(0.18, (0.575 - l) * 1000, 1) 0 0);
+  --on-fill: oklch(from var(--fill) clamp(0, (var(--ink-flip) - l) * 1000, 1) 0 0);
 }
 
 /* Text-safe and tinted variants of the area colour, per theme. */
@@ -839,8 +875,9 @@
 }
 
 /* Bytes with no fixed value in a byte layout figure. On the dark page the darker series colours are
-   lifted, or a 2px outline in indigo barely shows against the background. */
-.byte-outline { box-shadow: inset 0 0 0 2px var(--series); }
+   lifted, or a 2px outline in indigo barely shows against the background; on the light page the
+   palest (gold) is deepened a little for the same reason. */
+.byte-outline { box-shadow: inset 0 0 0 2px oklch(from var(--series) min(l, 0.74) c h); }
 [data-theme='dark'] .byte-outline { box-shadow: inset 0 0 0 2px oklch(from var(--series) max(l, 0.68) c h); }
 
 /* Tables */
@@ -856,6 +893,9 @@
 :is(.prose > pre, .prose > .table-scroll, .comment-body pre, .comment-table)[data-overflows] {
   box-shadow: inset -1px 0 0 var(--line-strong);
 }
+/* The same for a diagram wider than its figure (`.scrolls`). The line is outside the edge here:
+   a diagram's filled squares would cover one drawn inside. */
+.widget .scrolls[data-overflows] { box-shadow: 1px 0 0 var(--line-strong); }
 .prose :is(th, td) {
   /* Sideways in rem: headings are set smaller, and in em their text would start a pixel off the column's. */
   padding: 0.55em 0.8rem;
