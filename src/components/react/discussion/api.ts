@@ -54,6 +54,8 @@ export const shownCount = (comments: CommentData[]) => comments.filter((comment)
 interface PostData {
   me: Me | null;
   votes: Votes;
+  /** Readers so far, each counted once a day. */
+  views: number;
   comments: CommentData[];
 }
 
@@ -89,7 +91,7 @@ interface State {
 const INITIAL: State = { status: 'loading' };
 let state: State = INITIAL;
 const listeners = new Set<() => void>();
-let loading: Promise<void> | undefined;
+let loading: { post: string; done: Promise<void> } | undefined;
 
 function set(next: Partial<State>) {
   state = { ...state, ...next };
@@ -115,22 +117,33 @@ export function useDiscussion(post: string) {
 
 /** Fetches (again) everything for the post. Both islands ask; only one request goes out. */
 export function load(post: string) {
-  loading ??= (async () => {
-    try {
-      const [data, config] = await Promise.all([
-        api<PostData>(`posts/${post}`),
-        state.config ? Promise.resolve(state.config) : api<State['config']>('me'),
-      ]);
-      set({ status: 'ready', post, data, config });
-    } catch {
-      // What is already on the page stays, with whatever is being typed into it.
-      if (state.status === 'ready' && state.post === post) notice("couldn't refresh the comments");
-      else set({ status: 'error', post });
-    } finally {
-      loading = undefined;
-    }
-  })();
-  return loading;
+  if (loading?.post === post) return loading.done;
+  // A request for the post before this one may still be out; its answer is then no longer wanted.
+  const mine: NonNullable<typeof loading> = {
+    post,
+    done: fetchPost(post, () => loading === mine).finally(() => {
+      if (loading === mine) loading = undefined;
+    }),
+  };
+  loading = mine;
+  return mine.done;
+}
+
+async function fetchPost(post: string, wanted: () => boolean) {
+  try {
+    const [data, config, seen] = await Promise.all([
+      api<PostData>(`posts/${post}`),
+      state.config ? Promise.resolve(state.config) : api<State['config']>('me'),
+      // Arriving at a post is a view (a refresh of what's shown is not). Its answer is the count with this one in it.
+      state.post === post ? undefined : api<{ views: number }>(`posts/${post}/view`, { method: 'POST' }).catch(() => undefined),
+    ]);
+    if (wanted()) set({ status: 'ready', post, data: seen ? { ...data, views: seen.views } : data, config });
+  } catch {
+    if (!wanted()) return;
+    // What is already on the page stays, with whatever is being typed into it.
+    if (state.status === 'ready' && state.post === post) notice("couldn't refresh the comments");
+    else set({ status: 'error', post });
+  }
 }
 
 /** Changes the loaded data in place, for answers that come back from a write. */

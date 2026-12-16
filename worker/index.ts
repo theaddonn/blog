@@ -5,7 +5,7 @@
  */
 
 import { currentUser, oauthCallback, oauthStart, providers, publicUser, signOut, type User } from './auth';
-import { addComment, approveComment, banAuthor, deleteComment, editComment, getPost, heldComments, postStats, reportComment, voteComment, votePost } from './comments';
+import { addComment, approveComment, banAuthor, deleteComment, editComment, getPost, heldComments, postStats, reportComment, viewPost, voteComment, votePost } from './comments';
 import { HttpError, clientIp, json, safeDecode } from './http';
 
 type Handler = (context: { request: Request; env: Env; url: URL; me: () => Promise<User | null>; params: string[] }) => Promise<Response>;
@@ -26,6 +26,7 @@ const routes: [method: string, path: RegExp, handler: Handler][] = [
   ['GET', /^\/api\/posts$/, ({ env }) => postStats(env)],
   ['GET', /^\/api\/posts\/([^/]+)$/, async ({ request, env, me, params: [post] }) => getPost(request, env, post, await me())],
   ['POST', /^\/api\/posts\/([^/]+)\/vote$/, async ({ request, env, me, params: [post] }) => votePost(request, env, post, await me())],
+  ['POST', /^\/api\/posts\/([^/]+)\/view$/, async ({ request, env, me, params: [post] }) => viewPost(request, env, post, await me())],
   ['POST', /^\/api\/posts\/([^/]+)\/comments$/, async ({ request, env, me, params: [post] }) => addComment(request, env, post, await me())],
 
   ['PATCH', /^\/api\/comments\/([^/]+)$/, async ({ request, env, me, params: [id] }) => editComment(request, env, id, await me())],
@@ -49,8 +50,10 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const writes = request.method !== 'GET';
   // Writes only from the site's own pages (cookies are SameSite=Lax, this covers the rest of CSRF).
   if (writes && request.headers.get('origin') !== env.SITE_ORIGIN) throw new HttpError(403, 'Wrong origin.');
-  // Anything that writes to the database counts, including starting and finishing a sign-in.
-  if (writes || url.pathname.startsWith('/api/auth/')) {
+  // Anything that writes to the database counts, including starting and finishing a sign-in. Not a
+  // view: it happens on every visit, already counts once a day, and a school behind one address
+  // would otherwise use up the minute that its votes and comments need.
+  if ((writes && !url.pathname.endsWith('/view')) || url.pathname.startsWith('/api/auth/')) {
     const { success } = await env.WRITE_LIMIT.limit({ key: clientIp(request) });
     if (!success) throw new HttpError(429, 'Slow down a little. Try again in a minute.');
   }
