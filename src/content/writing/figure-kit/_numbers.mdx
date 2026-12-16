@@ -1,0 +1,260 @@
+import { BarChart, Columns, Facts, Grid, LineChart, PartsList, Split, Table, Widget, WidgetBody } from '@/components/react/widget';
+
+### BarChart
+
+Horizontal bars, one row per thing measured, split into parts when the parts matter. For a few measurements side by side; not for a change over time, which is a line.
+
+<Widget title="Compile time by stage" subtitle="One clean build of a 40k-line project, median of five runs." caption="Type checking and optimising take two thirds of the build. Parsing isn't worth touching.">
+  <WidgetBody>
+    <BarChart
+      label="Milliseconds spent in each stage of the compiler"
+      segments={['time']}
+      rows={[
+        { name: 'Lexing', values: [14] },
+        { name: 'Parsing', values: [38] },
+        { name: 'Name resolution', values: [26] },
+        { name: 'Type checking', values: [141] },
+        { name: 'Optimising', note: 'inlining and constant folding', values: [212] },
+        { name: 'Code generation', values: [87] },
+      ]}
+      ticks={[0, 50, 100, 150, 200, 250]}
+      format={(value) => `${value} ms`}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="Memory after loading a world" subtitle="Resident memory on a phone, the same world and seed." caption="The texture atlas shrank to a quarter. Nothing else moved.">
+  <WidgetBody>
+    <BarChart
+      label="Resident memory before and after the atlas fix, split into the texture atlas and everything else"
+      segments={['texture atlas', 'everything else']}
+      rows={[
+        { name: 'Before the fix', note: 'build 412 · one atlas per pack', values: [1412, 618] },
+        { name: 'After the fix', note: 'build 418 · one shared atlas', values: [356, 618] },
+      ]}
+      ticks={[0, 500, 1000, 1500, 2000, 2500]}
+      format={(value) => `${new Intl.NumberFormat('en-GB').format(value)} MB`}
+    />
+  </WidgetBody>
+</Widget>
+
+### LineChart
+
+How one to three things change along an ordered axis. For a trend across builds or versions; for one-off measurements side by side, use bars.
+
+<Widget title="Frame time across builds" subtitle="Median of 600 frames in the same scene, ten nightly builds." caption="Both steps down are on the phone and the desktop alike, so neither fix was specific to one GPU.">
+  <WidgetBody>
+    <LineChart
+      label="Frame time in milliseconds on a phone and a desktop across ten builds, both falling"
+      x={['#401', '#402', '#403', '#404', '#405', '#406', '#407', '#408', '#409', '#410']}
+      lines={[
+        { name: 'phone', values: [24.1, 23.8, 24.5, 24.2, 21.7, 21.9, 18.4, 18.2, 16.9, 16.6] },
+        { name: 'desktop', values: [9.8, 9.6, 9.9, 9.7, 9.0, 9.2, 7.7, 7.5, 7.1, 6.9] },
+      ]}
+      ticks={[0, 10, 20, 30]}
+      unit="ms"
+      marks={[
+        { at: '#405', name: 'batching' },
+        { at: '#407', name: 'shared atlas' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Columns
+
+How many fall in each bucket. For a distribution; for a few named measurements side by side, use bars.
+
+<Widget title="Packet sizes on a game server" subtitle="One minute of traffic, in 150-byte buckets by their upper end." caption="Two humps: acks and inputs at the small end, full snapshots at the MTU. Almost nothing in between.">
+  <WidgetBody>
+    <Columns
+      label="Packets per size bucket: 412 up to 150 bytes, falling to 9 around 1,200 bytes, and 388 at the 1,500-byte MTU"
+      bins={[
+        { name: '150', value: 412 },
+        { name: '300', value: 96 },
+        { name: '450', value: 58 },
+        { name: '600', value: 33 },
+        { name: '750', value: 21 },
+        { name: '900', value: 17 },
+        { name: '1050', value: 12 },
+        { name: '1200', value: 9 },
+        { name: '1350', value: 14 },
+        { name: '1500', value: 388 },
+      ]}
+      ticks={[0, 100, 200, 300, 400, 500]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Split
+
+One whole divided into its parts, with each part's share. For a frame budget or a file's sections; for several wholes side by side, use bars.
+
+<Widget title="Where one frame goes" subtitle="The median frame of a 30-second capture on a phone, at 60 Hz." caption="Submitting draws takes a third of the frame. The 4.5 ms left over is what the next feature can spend.">
+  <WidgetBody>
+    <Split
+      label="A 16.6 millisecond frame split into input, simulation, culling, draw submission, interface and idle time"
+      parts={[
+        { name: 'Input', value: 0.4 },
+        { name: 'Simulation', value: 3.1, note: 'entities, physics, scripts' },
+        { name: 'Culling', value: 1.2 },
+        { name: 'Draw submission', value: 5.8, note: '4,210 draw calls' },
+        { name: 'Interface', value: 1.6 },
+      ]}
+      total={16.6}
+      rest="idle until vsync"
+      format={(value) => `${value.toFixed(1)} ms`}
+    />
+  </WidgetBody>
+</Widget>
+
+### Grid
+
+A map of many small things of a few kinds, where the pattern is the point. For pages, tiles or an opcode space; to read the values themselves, use a hex dump or a table.
+
+<Widget title="The arena after a level load" subtitle="One square per 4 KiB page, 32 pages to a row." caption="Freed pages stay committed in small holes. Only the tail has gone back to the system.">
+  <WidgetBody>
+    <Grid
+      label="A 1 MiB arena as 256 pages: mostly in use, with holes of free committed pages, two guard pages, and the last 56 pages returned to the system"
+      rows={[
+        'g#######################-----###',
+        '####--###########-##############',
+        '############---###########--####',
+        '##-#####################--------',
+        '####-------####-----############',
+        'g########----------#####--------',
+        '####----........................',
+        '................................',
+      ]}
+      kinds={{
+        '#': { name: 'in use' },
+        '-': { name: 'free, still committed', look: 'outline' },
+        g: { name: 'guard page' },
+        '.': { name: 'returned to the system', look: 'empty' },
+      }}
+      rowLabels={['0x00000', '0x20000', '0x40000', '0x60000', '0x80000', '0xa0000', '0xc0000', '0xe0000']}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="The opcode space" subtitle="The first 64 opcodes of the bytecode, by high and low nibble." caption="Each kind of instruction has its own rows, so a disassembler can tell them apart from the high nibble alone.">
+  <WidgetBody>
+    <Grid
+      label="64 opcodes in four rows of sixteen: stack and locals, arithmetic, control flow, and unassigned slots at the end of each row"
+      rows={['ssssssssssss....', 'aaaaaaaaaaaaaa..', 'aaaaaa..........', 'jjjjjjjjjj......']}
+      kinds={{
+        s: { name: 'stack and locals' },
+        a: { name: 'arithmetic' },
+        j: { name: 'control flow' },
+        '.': { name: 'unassigned', look: 'empty' },
+      }}
+      columnLabels={['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'a', 'b', 'c', 'd', 'e', 'f']}
+      rowLabels={['0x00', '0x10', '0x20', '0x30']}
+    />
+  </WidgetBody>
+</Widget>
+
+### Table
+
+Rows and columns of numbers to read exactly. For the measurements behind a chart; when the shape matters more than the digits, draw the chart.
+
+<Widget title="Startup on four devices" subtitle="Cold and warm start in ms, peak memory in MB; median of ten launches." caption="The budget phone takes three times as long to start cold, but it is the warm start players see every day.">
+  <WidgetBody>
+    <Table
+      label="Cold start, warm start and peak memory on four devices"
+      columns={[{ name: 'device' }, { name: 'cold', numeric: true }, { name: 'warm', numeric: true }, { name: 'peak', numeric: true }]}
+      rows={[
+        ['iPhone 12', 1210, 388, 431],
+        ['Pixel 7', 1840, 612, 486],
+        ['Steam Deck', 2050, 540, 702],
+        ['Galaxy A14', 4310, 1402, 512],
+      ]}
+      notes={['A14 Bionic', 'Tensor G2', 'Van Gogh APU', 'Helio G80']}
+    />
+  </WidgetBody>
+</Widget>
+
+### Facts
+
+The fixed facts a write-up opens with, in one place: a vulnerability's versions and dates, a binary's hash, a build's parts. Not for anything with an order (that's a `Flow`) or anything compared across rows (a `Table`).
+
+<Widget title="CVE-2026-31842" subtitle="A path traversal in the Lumen launcher's pack importer." caption="The fix shipped five weeks before the advisory, so most installs had updated before anyone could read how.">
+  <WidgetBody>
+    <Facts
+      label="CVE-2026-31842: a path traversal in Lumen, fixed in 1.6.3"
+      facts={[
+        { name: 'identifier', value: 'CVE-2026-31842', href: 'https://example.com/advisories/CVE-2026-31842' },
+        { name: 'product', value: 'Lumen launcher', note: 'Windows, macOS and Linux builds' },
+        { name: 'affected', value: '1.4.0 to 1.6.2', note: 'every build since pack import was added' },
+        { name: 'fixed in', value: '1.6.3' },
+        { name: 'reported', value: '2 September 2026' },
+        { name: 'published', value: '14 October 2026' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="The target" subtitle="The engine library every function in this post comes from." caption="Check the hash before following along: every offset in the post moves with the build.">
+  <WidgetBody>
+    <Facts
+      label="voxelcore.dll, version 2.14.0.3117, x86_64, with its size and SHA-256"
+      facts={[
+        { name: 'file', value: 'voxelcore.dll' },
+        { name: 'version', value: '2.14.0.3117', note: 'shipped with the 12 November update' },
+        { name: 'architecture', value: 'x86_64, PE32+' },
+        { name: 'size', value: '4,812,288 bytes' },
+        { name: 'SHA-256', value: '9f2c41e07ab35d8c6e1f04b92d7a3c58e60b1f9d24c7a85e3b06d91f4ce27a03' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="The hallway weather station" subtitle="An e-paper display that wakes every ten minutes." caption="Asleep it draws almost nothing, so the battery, not the board, sets how often it charges.">
+  <WidgetBody>
+    <Facts
+      label="The weather station's parts, cost, build time and power draw"
+      columns={2}
+      facts={[
+        { name: 'board', value: 'ESP32-S3 Mini' },
+        { name: 'display', value: 'Waveshare e-paper', note: '2.9 inch, 296 × 128, black and white' },
+        { name: 'power', value: '1,200 mAh LiPo', note: '0.4 mA asleep, about ten months a charge' },
+        { name: 'cost', value: '£41', note: 'without the frame' },
+        { name: 'time', value: 'two weekends' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### PartsList
+
+What a hobby build is made of: each part, how many, what it cost, and the total. For the bill of materials; for a build's few headline facts (cost, time, power) use `Facts`, and for where the money went as shares, `Split`.
+
+<Widget title="What the weather station cost" subtitle="Prices paid in October, shipping left out." caption="The display is more than half the bill. The board that drives it costs less than the sensor.">
+  <WidgetBody>
+    <PartsList
+      label="Six parts of an e-paper weather station and their prices, 45.20 euros in all"
+      parts={[
+        { name: 'ESP32-C3 Mini', note: 'Wi-Fi, 5 µA in deep sleep', price: 4.9, href: 'https://example.com/esp32-c3-mini' },
+        { name: 'Waveshare 2.9 inch e-paper', note: '296 × 128, black and white', price: 24.5, href: 'https://example.com/waveshare-2in9' },
+        { name: 'BME280 sensor board', note: 'temperature, humidity and pressure', price: 6.2 },
+        { name: '1,200 mAh LiPo', price: 8.4 },
+        { name: 'JST-PH lead', note: 'battery and sensor', count: 2, price: 0.6 },
+        { name: 'Perfboard and wire', note: 'from the drawer' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="A rig for reading flash chips" subtitle="Bought for the router teardown." caption="The clip is the part that matters: without it the chip comes off the board to be read.">
+  <WidgetBody>
+    <PartsList
+      label="Three parts of a rig for reading a flash chip in place, 16.69 pounds in all"
+      currency="GBP"
+      parts={[
+        { name: 'USB logic analyser', note: '8 channels at 24 MHz', price: 9.99 },
+        { name: 'SOIC-8 test clip', note: 'reads the chip without desoldering it', price: 4.5 },
+        { name: 'Dupont leads', note: 'female to female, a pack of 40', price: 2.2 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>

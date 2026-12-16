@@ -1,69 +1,9 @@
-import { Annotated, BarChart, BeforeAfter, Frames, LineChart, Widget, WidgetBody } from '@/components/react/widget';
-import meshViewer from '../block-as-entities/part_visibility_is_a_hoax.png';
+import { Annotated, BeforeAfter, Clip, Frames, Pair, Widget, WidgetBody } from '@/components/react/widget';
 import drawCalls from '../block-as-entities/villager.png';
 import villager from '../block-as-entities/hero.jpg';
+import clip from './demo-clip.mp4';
+import meshViewer from '../block-as-entities/part_visibility_is_a_hoax.png';
 import forms from '../ddui-styling/thumb.jpg';
-
-### BarChart
-
-Horizontal bars, one row per thing measured, split into parts when the parts matter. For a few measurements side by side; not for a change over time, which is a line.
-
-<Widget title="Compile time by stage" subtitle="One clean build of a 40k-line project, median of five runs." caption="Type checking and optimising take two thirds of the build. Parsing isn't worth touching.">
-  <WidgetBody>
-    <BarChart
-      label="Milliseconds spent in each stage of the compiler"
-      segments={['time']}
-      rows={[
-        { name: 'Lexing', values: [14] },
-        { name: 'Parsing', values: [38] },
-        { name: 'Name resolution', values: [26] },
-        { name: 'Type checking', values: [141] },
-        { name: 'Optimising', note: 'inlining and constant folding', values: [212] },
-        { name: 'Code generation', values: [87] },
-      ]}
-      ticks={[0, 50, 100, 150, 200, 250]}
-      format={(value) => `${value} ms`}
-    />
-  </WidgetBody>
-</Widget>
-
-<Widget title="Memory after loading a world" subtitle="Resident memory on a phone, the same world and seed." caption="The texture atlas shrank to a quarter. Nothing else moved.">
-  <WidgetBody>
-    <BarChart
-      label="Resident memory before and after the atlas fix, split into the texture atlas and everything else"
-      segments={['texture atlas', 'everything else']}
-      rows={[
-        { name: 'Before the fix', note: 'build 412 · one atlas per pack', values: [1412, 618] },
-        { name: 'After the fix', note: 'build 418 · one shared atlas', values: [356, 618] },
-      ]}
-      ticks={[0, 500, 1000, 1500, 2000, 2500]}
-      format={(value) => `${new Intl.NumberFormat('en-GB').format(value)} MB`}
-    />
-  </WidgetBody>
-</Widget>
-
-### LineChart
-
-How one to three things change along an ordered axis. For a trend across builds or versions; for one-off measurements side by side, use bars.
-
-<Widget title="Frame time across builds" subtitle="Median of 600 frames in the same scene, ten nightly builds." caption="Both steps down are on the phone and the desktop alike, so neither fix was specific to one GPU.">
-  <WidgetBody>
-    <LineChart
-      label="Frame time in milliseconds on a phone and a desktop across ten builds, both falling"
-      x={['#401', '#402', '#403', '#404', '#405', '#406', '#407', '#408', '#409', '#410']}
-      lines={[
-        { name: 'phone', values: [24.1, 23.8, 24.5, 24.2, 21.7, 21.9, 18.4, 18.2, 16.9, 16.6] },
-        { name: 'desktop', values: [9.8, 9.6, 9.9, 9.7, 9.0, 9.2, 7.7, 7.5, 7.1, 6.9] },
-      ]}
-      ticks={[0, 10, 20, 30]}
-      unit="ms"
-      marks={[
-        { at: '#405', name: 'batching' },
-        { at: '#407', name: 'shared atlas' },
-      ]}
-    />
-  </WidgetBody>
-</Widget>
 
 ### Annotated
 
@@ -80,6 +20,22 @@ A picture with numbered marks and what each one is. For a screenshot or a photo 
         { x: 59, y: 72, name: 'Picked triangle', note: 'Its vertices all have w = 0.' },
         { x: 76, y: 82, name: 'Bounds', note: 'Taken from the output positions.' },
       ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Pair
+
+Two pictures of the same thing side by side. For before and after a fix, or expected against actual; when the difference is too small to see this way, use `BeforeAfter`.
+
+<Widget title="Batching the villager" subtitle="The same villager, before and after its layers were drawn as one." caption="The picture doesn't change. Only the number of draw calls behind it does.">
+  <WidgetBody>
+    <Pair
+      label="The villager drawn in four draw calls, against the same villager drawn in one"
+      left={drawCalls}
+      right={villager}
+      alt="A villager in a forest"
+      notes={['Four draw calls, one per layer.', 'One draw call for all four.']}
     />
   </WidgetBody>
 </Widget>
@@ -115,5 +71,15 @@ A few pictures in a row, numbered in order. For the passes of a frame or the sta
         { image: forms, name: 'Interface', note: 'Forms over the world.' },
       ]}
     />
+  </WidgetBody>
+</Widget>
+
+### Clip
+
+A short video with the browser's own controls. For something that moves, where a still can't show it; if one frame says it, use a picture.
+
+<Widget title="Draw calls, closer" subtitle="Three seconds, no sound." caption="The four layers only line up because each call uses the same bone transforms.">
+  <WidgetBody>
+    <Clip label="A slow push-in on four captures of the villager, one per draw call" src={clip} poster={drawCalls} />
   </WidgetBody>
 </Widget>

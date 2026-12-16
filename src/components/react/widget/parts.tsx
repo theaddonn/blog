@@ -81,11 +81,12 @@ const BAR_ROWS = { 1: 'min-h-7 sm:min-h-8', 2: 'min-h-14.75 sm:min-h-16.75', 3: 
  * A bar: a region, a layer, a share of a whole. As wide as it is given room, as tall as `rows`
  * cells, with its name at the left and, if there is one, a figure at the right. The looks are the
  * cell's: solid colour, an outline, a hairline box (`open`), or the same box with grey text (`empty`).
+ * `mono` is for names that are always identifiers (a struct's members), so `fd` isn't taken for a word.
  */
-export function Bar({ color, look = 'filled', rows = 1, name, data }: { color?: string; look?: Look; rows?: 1 | 2 | 3; name: string; data?: string }) {
+export function Bar({ color, look = 'filled', rows = 1, name, data, mono = false }: { color?: string; look?: Look; rows?: 1 | 2 | 3; name: string; data?: string; mono?: boolean }) {
   return (
     <span className={`flex min-w-0 items-center justify-between gap-3 px-2.5 font-medium ${BAR_ROWS[rows]} ${edgeOf(look, color)}`} style={fillOf(look, color)}>
-      <span className={`min-w-0 wrap-anywhere ${face(name)}`}>{name}</span>
+      <span className={`min-w-0 wrap-anywhere ${mono ? 'font-mono text-2xs' : face(name)}`}>{name}</span>
       {data && <span className="flex-none font-mono text-2xs tabular-nums">{data}</span>}
     </span>
   );

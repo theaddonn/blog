@@ -1,4 +1,4 @@
-import { DATA, Legend, LegendKey, QUIET, series, VALUE } from './parts';
+import { DATA, isCode, Legend, LegendKey, QUIET, series, VALUE } from './parts';
 
 /*
  * How one to three things change along an ordered axis: frame time across builds, file size across
@@ -84,7 +84,7 @@ export function LineChart({ label, x, lines, ticks, unit, marks = [] }: LineChar
                 // at its own, so their words can't meet. Near an end of the axis a word stays inside the plot.
                 const place = where < 15 ? '' : where > 85 ? '-translate-x-full' : marks.length === 1 ? '-translate-x-1/2' : order === 0 ? '-translate-x-full' : '';
                 return (
-                  <span key={mark.at} className={`absolute top-0 leading-4 whitespace-nowrap ${place}`} style={{ left: `${across(index)}%` }}>
+                  <span key={mark.at} className={`absolute top-0 leading-4 whitespace-nowrap ${place} ${isCode(mark.name) ? DATA : ''}`} style={{ left: `${across(index)}%` }}>
                     {mark.name}
                   </span>
                 );

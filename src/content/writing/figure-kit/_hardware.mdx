@@ -1,4 +1,4 @@
-import { Envelope, Pinout, States, Timing, Widget, WidgetBody } from '@/components/react/widget';
+import { Envelope, Pinout, Timing, Widget, WidgetBody, Wiring } from '@/components/react/widget';
 
 ### Envelope
 
@@ -26,67 +26,6 @@ One thing wrapped in another, outermost first. For a packet inside its transport
         { name: 'IPv4 packet', header: '20 bytes', note: 'TTL 64, no options.' },
         { name: 'UDP datagram', header: '8 bytes', note: 'Port 53 on the far end.' },
         { name: 'DNS query', note: 'One question, an A record.' },
-      ]}
-    />
-  </WidgetBody>
-</Widget>
-
-### States
-
-The states something can be in and what moves it between them. For a connection, a parser or a boot sequence; not for steps that always run in one order, which is a `Flow`.
-
-<Widget title="A game connection" subtitle="The client's side. Each row is one way out of a state." caption="Every state but closing can fall back to closed on its own; only closing waits to be told.">
-  <WidgetBody>
-    <States
-      label="The four states of a client connection and what moves it between them"
-      states={[
-        { name: 'closed', note: 'No socket open.', moves: [{ on: 'connect()', to: 'connecting' }] },
-        {
-          name: 'connecting',
-          note: 'Resends its hello every 500 ms.',
-          moves: [
-            { on: 'challenge answered', to: 'connected' },
-            { on: 'no reply in 5 s', to: 'closed' },
-          ],
-        },
-        {
-          name: 'connected',
-          note: 'A heartbeat every second.',
-          moves: [
-            { on: 'disconnect()', to: 'closing' },
-            { on: 'no packet in 10 s', to: 'closed' },
-          ],
-        },
-        { name: 'closing', note: 'Flushes reliable packets first.', moves: [{ on: 'all acked', to: 'closed' }] },
-      ]}
-    />
-  </WidgetBody>
-</Widget>
-
-<Widget title="A small tokenizer" subtitle="One character at a time." caption="An unclosed string is the only way to an error; everything else ends between tokens.">
-  <WidgetBody>
-    <States
-      label="The states of a tokenizer reading numbers and strings"
-      states={[
-        {
-          name: 'between tokens',
-          moves: [
-            { on: 'digit', to: 'in number' },
-            { on: 'quote', to: 'in string' },
-            { on: 'end of input', to: 'done' },
-          ],
-        },
-        { name: 'in number', note: 'Emits the number on the way out.', moves: [{ on: 'anything else', to: 'between tokens' }] },
-        {
-          name: 'in string',
-          note: 'Keeps where it began.',
-          moves: [
-            { on: 'quote', to: 'between tokens' },
-            { on: 'end of input', to: 'error' },
-          ],
-        },
-        { name: 'done', moves: [] },
-        { name: 'error', note: 'Reports that line and column.', moves: [] },
       ]}
     />
   </WidgetBody>
@@ -152,6 +91,45 @@ The pins of a part, placed round it as on the part itself. For a chip, a connect
         { number: '6', name: 'SWO', note: 'trace out', group: 2 },
         { number: '4', name: 'SWCLK', note: 'clock', group: 2 },
         { number: '2', name: 'SWDIO', note: 'data', group: 2 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Wiring
+
+Which pin of one board goes to which pin of another, one wire per row. For hooking up a chip, a probe or a display; for the pins of a single part, use a `Pinout`.
+
+<Widget title="An ESP32 to an SPI flash" subtitle="Six wires on a breadboard, the flash on the second SPI bus." caption="Write protect and hold are tied high on the flash itself, so the bus needs only four lines.">
+  <WidgetBody>
+    <Wiring
+      label="Six wires from an ESP32 to an SPI flash chip: power, ground and four bus lines"
+      left="ESP32"
+      right="W25Q32 flash"
+      groups={['power', 'ground', 'bus']}
+      wires={[
+        { from: '3V3', to: 'VCC', group: 0 },
+        { from: 'GND', to: 'GND', group: 1 },
+        { from: 'GPIO18', to: 'CLK', group: 2 },
+        { from: 'GPIO23', to: 'DI', group: 2 },
+        { from: 'GPIO19', to: 'DO', group: 2 },
+        { from: 'GPIO5', to: 'CS', group: 2 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="A probe on the debug header" subtitle="Four wires from the probe to the board's 2 × 5 header." caption="Reset is optional, but without it a board that has locked up its debug pins can't be caught.">
+  <WidgetBody>
+    <Wiring
+      label="Four wires from a debug probe to a 2 by 5 SWD header"
+      left="Debug probe"
+      right="SWD header"
+      wires={[
+        { from: 'SWDIO', to: '2', note: 'data, both ways' },
+        { from: 'SWCLK', to: '4', note: 'clock from the probe' },
+        { from: 'nRESET', to: '10', note: 'held low to halt at reset' },
+        { from: 'GND', to: '3', note: 'any of 3, 5 or 9' },
       ]}
     />
   </WidgetBody>

@@ -37,6 +37,10 @@
   --area-os: #6946a9;
   --area-embedded: #3c3f96;
 
+  /* The lightness (OKLCH) below which a colour takes white text, above which black. Pink (0.587)
+     is a tie between the two; here it goes white, with indigo and violet. */
+  --ink-flip: 0.6;
+
   /* Without an area, marks fall back to the accent. */
   --fill: var(--accent);
   --accent-ink: var(--accent);
@@ -81,6 +85,9 @@
   --area-ai: #f3bb4c;
   --area-os: #8466c9;
   --area-embedded: #6c70cf;
+
+  /* Here the lifted indigo and violet (0.585) need black text, and pink goes with them. */
+  --ink-flip: 0.575;
 }
 
 /* Colours for things in a figure that need telling apart (batches, fields, steps), in order: five
@@ -92,8 +99,13 @@
   --series-2: var(--area-games);
   --series-3: var(--area-networking);
   --series-4: var(--area-os);
-  --series-5: var(--area-docs);
+  /* Gold. The palest of the palette washes out as a filled cell on the light page, so it is the
+     deeper gold next to it. */
+  --series-5: var(--area-ai);
 }
+/* On the dark page a gold glows by itself: the pale gold's light-page value sits with the other
+   four, where its own dark value would be a block brighter than the text around it. */
+[data-theme='dark'] { --series-5: #e8c35a; }
 
 /* Anything that belongs to an area takes that area's colour as `--fill`. */
 [data-domain='docs'] { --fill: var(--area-docs); }
@@ -109,7 +121,7 @@
 /* Text on top of the area colour: black on the light ones, white on the dark ones (OKLCH lightness
    under 0.575). Keep the formula in step with `inkOn` in src/components/react/widget/colors.ts. */
 :root, [data-domain] {
-  --on-fill: oklch(from var(--fill) clamp(0, (0.575 - l) * 1000, 1) 0 0);
+  --on-fill: oklch(from var(--fill) clamp(0, (var(--ink-flip) - l) * 1000, 1) 0 0);
 }
 
 /* Text-safe and tinted variants of the area colour, per theme. */

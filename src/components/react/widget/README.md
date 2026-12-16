@@ -25,16 +25,21 @@ Import all of these from `@/components/react/widget`.
 | A few bytes before and after a patch or a hook | `BytePatch` |
 | A machine's state at one moment: registers at a crash, a struct at a breakpoint | `Registers` |
 | One calculation with its terms named: an address, an offset, a packed value | `Calc` |
+| A few objects and the pointers between them: a vtable, a free list, a dangling pointer | `Pointers` |
 | **Code and programs** | |
 | Disassembly, bytecode or a log with notes on some lines | `Listing` (code with nothing to point at stays a fenced code block) |
 | A change to code | `Diff` |
+| The same thing in two forms, matched group by group: source and its assembly, assembly and its decompilation | `SideBySide` |
 | A command and what it printed | `Terminal` |
+| A string cut into named pieces: a URL, a payload, a line's tokens, a command line | `Tokens` |
 | A stack machine or an interpreter, step by step | `Trace` |
 | A small function's blocks and the jumps between them | `Blocks` |
 | **Order and structure** | |
 | Steps in order, each with where it happens | `Flow` |
 | Messages between two to four parties: a handshake, a request and its reply | `Sequence` |
+| The steps of two or three threads in the order they ran: a race, a check and a later use | `Interleaving` |
 | Dated events | `Timeline` |
+| Things that last, on one axis: an object's lifetime, what each thread is doing, the versions a bug affects | `Spans` |
 | A hierarchy: a syntax tree, a folder, a call tree | `Tree` |
 | The parts of a system and what sits on what (the block diagram) | `Layers` |
 | States and what moves between them | `States` |
@@ -52,6 +57,7 @@ Import all of these from `@/components/react/widget`.
 | Many small things of a few kinds, in rows: pages, opcodes, slots | `Grid` |
 | Rows of values to be read exactly | `Table` (the post's own table, in a frame) |
 | The fixed facts a write-up opens with: an advisory, a target, a build | `Facts` |
+| A build's parts, how many of each, what they cost and the total | `PartsList` |
 | Two or three headline numbers under a figure | `Readouts` |
 | **Pictures and video** | |
 | A screenshot or photo with parts pointed at | `Annotated` |

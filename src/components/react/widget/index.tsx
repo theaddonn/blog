@@ -22,18 +22,23 @@ export { HexDump, type HexMark } from './HexDump';
 export { MemoryMap, type MemoryRegion } from './MemoryMap';
 export { Registers, type Register } from './Registers';
 export { Calc, type CalcPart, type CalcTerm } from './Calc';
+export { Pointers, type PointerField, type PointerObject } from './Pointers';
 
 // Code and programs as they run.
 export { Listing, type ListingLine } from './Listing';
 export { Diff, type DiffLine } from './Diff';
+export { SideBySide, type MatchedGroup } from './SideBySide';
 export { Terminal, type TerminalLine } from './Terminal';
+export { Tokens, type TokenPart, type TokenPiece } from './Tokens';
 export { Trace, type TraceStep } from './Trace';
 export { Blocks, type Block, type Jump } from './Blocks';
 
 // Order and structure.
 export { Flow, type FlowStep } from './Flow';
 export { Sequence, type SequenceMessage } from './Sequence';
+export { Interleaving, type InterleavedStep } from './Interleaving';
 export { Timeline, type TimelineEvent } from './Timeline';
+export { Spans, type Span, type SpanRow } from './Spans';
 export { Tree, type TreeNode } from './Tree';
 export { Layers, type Layer, type LayerPart } from './Layers';
 export { States, type State, type StateMove } from './States';
@@ -53,6 +58,7 @@ export { Split, type SplitPart } from './Split';
 export { Grid, type GridKind } from './Grid';
 export { Table, type TableColumn } from './Table';
 export { Facts, type Fact } from './Facts';
+export { PartsList, type BuildPart } from './PartsList';
 
 // Pictures and video.
 export { Annotated, type Mark, type Picture } from './Annotated';

@@ -1,4 +1,22 @@
-import { Legend, LegendKey, Matrix, Sequence, series, Timeline, Tree, Widget, WidgetBody } from '@/components/react/widget';
+import { Flow, Interleaving, Layers, Legend, LegendKey, Matrix, Sequence, series, Spans, States, Timeline, Tree, Widget, WidgetBody } from '@/components/react/widget';
+
+### Flow
+
+A few steps in order, top to bottom. For a pipeline whose stages have names that don't fit side by side.
+
+<Widget title="From source to a running program" caption="Only the last step happens on the device.">
+  <WidgetBody>
+    <Flow
+      label="Four steps from source to a running program"
+      steps={[
+        { label: 'source', names: ['main.lang'] },
+        { label: 'front end', names: ['Lexer', 'Parser'], note: 'Text to a syntax tree.' },
+        { label: 'back end', names: ['Emitter'], note: 'Tree to bytecode.' },
+        { label: 'on the device', names: ['vm_run()'] },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
 
 ### Sequence
 
@@ -46,6 +64,124 @@ Messages between two to four parties, in order. For a handshake or a call throug
         { from: 3, to: 2, text: '93.184.215.14', note: 'TTL 3600', reply: true },
         { from: 2, to: 1, text: '93.184.215.14', reply: true },
         { from: 1, to: 0, text: '0', note: 'the list in *res', reply: true },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Interleaving
+
+The steps of two or three threads in the order they really ran: a race, a time-of-check to time-of-use bug. For messages passed between parties use `Sequence`.
+
+<Widget title="A lost deposit" subtitle="Two workers on one account with no lock, in the order they ran." caption="Both workers read 100 before either wrote, so the second store overwrites the first: the balance ends at 80, not 130.">
+  <WidgetBody>
+    <Interleaving
+      label="Two workers race on one balance: both read 100, the first stores 150, the second stores 80 from its stale read"
+      threads={['worker 1', 'worker 2']}
+      watch="balance"
+      steps={[
+        { thread: 0, text: 'bal = load(acct)', value: '100' },
+        { thread: 1, text: 'bal = load(acct)', value: '100' },
+        { thread: 0, text: 'store(acct, bal + 50)', note: 'A deposit of 50.', value: '150', mark: 0 },
+        { thread: 1, text: 'store(acct, bal - 20)', note: 'A withdrawal of 20, from the stale 100.', value: '80', mark: 0 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="Checked, then swapped" subtitle="A setuid report tool writing to a path the user chose." caption="The check and the open name the same path, not the same file. Opening with O_NOFOLLOW, or checking the open descriptor, closes the gap.">
+  <WidgetBody>
+    <Interleaving
+      label="A setuid program checks that the user may write out, the path /tmp/out; the attacker replaces it with a link to /etc/passwd, and the program opens and writes through the link as root"
+      threads={['setuid program', 'attacker']}
+      watch="/tmp/out"
+      steps={[
+        { thread: 1, text: 'touch /tmp/out', value: 'file, uid 1000' },
+        { thread: 0, text: 'access(out, W_OK)', note: 'Passes: the user owns it.', value: 'file, uid 1000' },
+        { thread: 1, text: 'ln -sf /etc/passwd /tmp/out', note: 'Between the check and the use.', value: '→ /etc/passwd', mark: 0 },
+        { thread: 0, text: 'open(out, O_WRONLY)', note: 'Follows the link, as root.', value: '→ /etc/passwd', mark: 0 },
+        { thread: 0, text: 'write(fd, report, n)', value: '→ /etc/passwd' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Timeline
+
+Things that happened, in order and dated. For a format's versions or an investigation; not for steps a program takes, which is a `Flow`.
+
+<Widget title="Two years of the atlas format" subtitle="Every version that shipped." caption="Only the two marked versions broke old readers. The rest added fields at the end.">
+  <WidgetBody>
+    <Legend>
+      <LegendKey color={series(0)}>breaks old readers</LegendKey>
+    </Legend>
+    <Timeline
+      label="Five versions of the atlas format from January 2025 to December 2026"
+      events={[
+        { when: '2025-01 · v1', title: 'First release', note: 'A fixed 64-byte header and one atlas per file.' },
+        { when: '2025-06 · v2', title: 'Compressed pages', note: 'Pages may be LZ4 compressed, flagged in bit 0.' },
+        { when: '2025-11 · v3', title: 'Header of any length', note: 'Its length is stored at offset 4.', mark: 0 },
+        { when: '2026-04 · v3.1', title: 'Named regions', note: 'A string table after the pages.' },
+        { when: '2026-12 · v4', title: 'Little endian only', note: 'The byte-order flag is gone.', mark: 0 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="A week with one crash" subtitle="From the first report to the fix." caption="Two of the five days went to making the crash happen on demand.">
+  <WidgetBody>
+    <Timeline
+      label="Five days from a crash report to a fix"
+      events={[
+        { when: 'Mon 7 Dec', title: 'The report arrives', note: 'One GPU vendor, and only after a world reload.' },
+        { when: 'Tue 8 Dec', title: 'Reproduced', note: 'Twenty reloads with the debug layer on.' },
+        { when: 'Wed 9 Dec', title: 'A frame captured', note: 'A draw reads a buffer freed one frame earlier.' },
+        { when: 'Thu 10 Dec', title: 'The free found', note: 'The chunk cache drops its buffers on reload without waiting for the fence.' },
+        { when: 'Fri 11 Dec', title: 'Fixed', note: 'Freed buffers now wait two frames before reuse.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Spans
+
+Things that last, on one shared axis: lifetimes, what each thread does over a frame, which versions a bug affects. For dated events use `Timeline`; for levels on wires, `Timing`.
+
+<Widget title="The session, used after its free" subtitle="From the ASan trace of one request, in µs since it arrived." caption="The packet buffer gets the session's 96 bytes 6 µs after the free, so the call through the stale pointer jumps to whatever the packet put there.">
+  <WidgetBody>
+    <Spans
+      label="Lifetimes during one request: the session lives from 2 to 24 µs and is freed; the pointer to it stays valid until 24 and dangles until it is used at 42; a packet buffer takes the same memory from 30 µs"
+      ticks={[0, 10, 20, 30, 40, 50, 60]}
+      unit="µs"
+      rows={[
+        { name: 'session', spans: [{ from: 2, to: 24, text: '96 bytes' }] },
+        {
+          name: 'req->sess',
+          spans: [
+            { from: 6, to: 24, text: 'valid' },
+            { from: 24, to: 40, text: 'dangling', look: 'outline' },
+            { from: 42, to: 42, text: 'on_close()', kind: 1 },
+          ],
+        },
+        { name: 'packet buffer', spans: [{ from: 30, to: 60, text: 'the same 96 bytes', kind: 1 }] },
+      ]}
+      marks={[{ at: 24, name: 'free()' }]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="Where the pack importer bug ships" subtitle="Lumen releases, by version. Every product builds the same importer." caption="The pack tool took the importer in 1.5.0 and missed the fix in 1.6.3, so its latest release is still affected.">
+  <WidgetBody>
+    <Spans
+      label="Four products across versions 1.3.0 to 1.7.0: the launcher and the server are affected from 1.4.0 and fixed in 1.6.3, the web viewer is affected from 1.5.0 and fixed in 1.6.3, the pack tool is affected from 1.5.0 on"
+      ticks={[0, 1, 2, 3, 4]}
+      tickNames={['1.3.0', '1.4.0', '1.5.0', '1.6.3', '1.7.0']}
+      kinds={['affected', 'fixed']}
+      rows={[
+        { name: 'launcher', spans: [{ from: 1, to: 3 }, { from: 3, to: 4, kind: 1 }] },
+        { name: 'dedicated server', spans: [{ from: 1, to: 3 }, { from: 3, to: 4, kind: 1 }] },
+        { name: 'web viewer', spans: [{ from: 2, to: 3 }, { from: 3, to: 4, kind: 1 }] },
+        { name: 'pack tool', spans: [{ from: 2, to: 4 }] },
       ]}
     />
   </WidgetBody>
@@ -101,38 +237,94 @@ A hierarchy, one node per row. For a syntax tree, a call tree, a folder or a ske
   </WidgetBody>
 </Widget>
 
-### Timeline
+### Layers
 
-Things that happened, in order and dated. For a format's versions or an investigation; not for steps a program takes, which is a `Flow`.
+The parts of a system and what sits on what, top layer first. For a stack of software or a request's path through services; not for regions of one address space, which is a `MemoryMap`.
 
-<Widget title="Two years of the atlas format" subtitle="Every version that shipped." caption="Only the two marked versions broke old readers. The rest added fields at the end.">
+<Widget title="Where the renderer sits" subtitle="The client of a voxel game, from scripts down to the GPU driver." caption="Scripts never reach the renderer directly: everything they draw goes through the script API as an entity.">
   <WidgetBody>
-    <Legend>
-      <LegendKey color={series(0)}>breaks old readers</LegendKey>
-    </Legend>
-    <Timeline
-      label="Five versions of the atlas format from January 2025 to December 2026"
-      events={[
-        { when: '2025-01 · v1', title: 'First release', note: 'A fixed 64-byte header and one atlas per file.' },
-        { when: '2025-06 · v2', title: 'Compressed pages', note: 'Pages may be LZ4 compressed, flagged in bit 0.' },
-        { when: '2025-11 · v3', title: 'Header of any length', note: 'Its length is stored at offset 4.', mark: 0 },
-        { when: '2026-04 · v3.1', title: 'Named regions', note: 'A string table after the pages.' },
-        { when: '2026-12 · v4', title: 'Little endian only', note: 'The byte-order flag is gone.', mark: 0 },
+    <Layers
+      label="The layers of a game client: scripts on the engine, the engine on Vulkan, Vulkan on the GPU driver"
+      layers={[
+        { name: 'scripts', parts: [{ name: 'add-ons', data: '38 files' }, { name: 'UI screens', data: '12' }], below: 'the script API' },
+        { name: 'engine', parts: [{ name: 'entities' }, { name: 'renderer', mark: 0 }, { name: 'audio' }, { name: 'networking' }] },
+        { name: 'graphics API', parts: [{ name: 'Vulkan', data: '1.3' }] },
+        { name: 'GPU driver', parts: [{ name: 'Mesa RADV', data: '24.2' }] },
       ]}
     />
   </WidgetBody>
 </Widget>
 
-<Widget title="A week with one crash" subtitle="From the first report to the fix." caption="Two of the five days went to making the crash happen on demand.">
+<Widget title="Two caches before the database" subtitle="One page request, from the browser to the data." caption="A hit in either cache ends the request there. Only a miss in both wakes the worker.">
   <WidgetBody>
-    <Timeline
-      label="Five days from a crash report to a fix"
-      events={[
-        { when: 'Mon 7 Dec', title: 'The report arrives', note: 'One GPU vendor, and only after a world reload.' },
-        { when: 'Tue 8 Dec', title: 'Reproduced', note: 'Twenty reloads with the debug layer on.' },
-        { when: 'Wed 9 Dec', title: 'A frame captured', note: 'A draw reads a buffer freed one frame earlier.' },
-        { when: 'Thu 10 Dec', title: 'The free found', note: 'The chunk cache drops its buffers on reload without waiting for the fence.' },
-        { when: 'Fri 11 Dec', title: 'Fixed', note: 'Freed buffers now wait two frames before reuse.' },
+    <Layers
+      label="A page request through the browser, the edge, a worker and the database, with a cache in the browser and one at the edge"
+      layers={[
+        { name: 'browser', parts: [{ name: 'page' }, { name: 'HTTP cache', mark: 0, data: '5 min' }], below: 'the network' },
+        { name: 'edge', parts: [{ name: 'TLS' }, { name: 'cache', mark: 1, data: '94% hits' }] },
+        { name: 'worker', parts: [{ name: 'router' }, { name: 'render', data: '18 ms' }] },
+        { name: 'database', parts: [{ name: 'posts', data: '2 MB' }, { name: 'comments', data: '14 MB' }] },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### States
+
+The states something can be in and what moves it between them. For a connection, a parser or a boot sequence; not for steps that always run in one order, which is a `Flow`.
+
+<Widget title="A game connection" subtitle="The client's side. Each row is one way out of a state." caption="Every state but closing can fall back to closed on its own; only closing waits to be told.">
+  <WidgetBody>
+    <States
+      label="The four states of a client connection and what moves it between them"
+      states={[
+        { name: 'closed', note: 'No socket open.', moves: [{ on: 'connect()', to: 'connecting' }] },
+        {
+          name: 'connecting',
+          note: 'Resends its hello every 500 ms.',
+          moves: [
+            { on: 'challenge answered', to: 'connected' },
+            { on: 'no reply in 5 s', to: 'closed' },
+          ],
+        },
+        {
+          name: 'connected',
+          note: 'A heartbeat every second.',
+          moves: [
+            { on: 'disconnect()', to: 'closing' },
+            { on: 'no packet in 10 s', to: 'closed' },
+          ],
+        },
+        { name: 'closing', note: 'Flushes reliable packets first.', moves: [{ on: 'all acked', to: 'closed' }] },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Widget title="A small tokenizer" subtitle="One character at a time." caption="An unclosed string is the only way to an error; everything else ends between tokens.">
+  <WidgetBody>
+    <States
+      label="The states of a tokenizer reading numbers and strings"
+      states={[
+        {
+          name: 'between tokens',
+          moves: [
+            { on: 'digit', to: 'in number' },
+            { on: 'quote', to: 'in string' },
+            { on: 'end of input', to: 'done' },
+          ],
+        },
+        { name: 'in number', note: 'Emits the number on the way out.', moves: [{ on: 'anything else', to: 'between tokens' }] },
+        {
+          name: 'in string',
+          note: 'Keeps where it began.',
+          moves: [
+            { on: 'quote', to: 'between tokens' },
+            { on: 'end of input', to: 'error' },
+          ],
+        },
+        { name: 'done', moves: [] },
+        { name: 'error', note: 'Reports that line and column.', moves: [] },
       ]}
     />
   </WidgetBody>
