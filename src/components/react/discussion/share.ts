@@ -5,15 +5,54 @@ import { notice } from '@/lib/notice';
 /** The page's own address, without what a visit adds to it. */
 export const pageUrl = () => document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? location.href.split('#')[0]!;
 
+/* Firefox on Android never settles a share (the system doesn't tell it how the sheet closed), and it
+   allows one share at a time per `navigator`, so every later share on the page is refused with an
+   InvalidStateError. An iframe of the page's own origin has a `navigator` of its own and, if it is
+   there when the tap lands, the tap's permission to open a sheet. So while a share is pending one
+   empty frame is kept ready, and a refused share goes through it. Each frame is good for one share. */
+let spare: HTMLIFrameElement | undefined;
+let used: HTMLIFrameElement | undefined;
+
+function readySpare() {
+  if (spare?.isConnected) return; // a page change takes the frame with the old <body>
+  spare = document.createElement('iframe');
+  spare.hidden = true;
+  spare.tabIndex = -1;
+  spare.setAttribute('aria-hidden', 'true');
+  document.body.append(spare);
+}
+
+/** Opens the system's share sheet. Settles when the browser says how it went, which Firefox never does. */
+async function openSheet(data: ShareData) {
+  const frame = spare?.isConnected ? spare : undefined; // only a frame that was there for the tap will do
+  try {
+    const sheet = navigator.share(data);
+    readySpare();
+    await sheet;
+  } catch (error) {
+    const through = frame?.contentWindow?.navigator;
+    if (!(error instanceof DOMException && error.name === 'InvalidStateError') || !through || !('share' in through)) throw error;
+    used?.remove(); // the frame of the share before this one; its sheet is long closed
+    used = frame;
+    spare = undefined;
+    const sheet = through.share(data);
+    readySpare();
+    await sheet;
+  }
+  // The browser does report back (Chrome, Safari): nothing is stuck, so no frame is needed.
+  spare?.remove();
+  used?.remove();
+  spare = used = undefined;
+}
+
 /** The system's share sheet on a phone; elsewhere the link is copied. */
 export async function shareLink(url: string, title = document.title) {
-  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+  if ('share' in navigator && matchMedia('(pointer: coarse)').matches) {
     try {
-      await navigator.share({ title, url });
+      await openSheet({ title, url });
       return;
     } catch (error) {
-      // Closing the sheet is an answer. Anything else is the sheet not opening, so copy the link instead:
-      // Firefox on Android never settles a share that went to an app, and refuses every one after it.
+      // Closing the sheet is an answer. Anything else is the sheet not opening, so copy the link instead.
       if (error instanceof DOMException && error.name === 'AbortError') return;
     }
   }
