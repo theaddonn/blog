@@ -20,7 +20,7 @@ The comment UI is in `src/components/react/discussion/`. Type-check the Worker w
 - Each account can post 5 comments per 10 minutes and 40 per day. Each IP can make 20 writes a minute.
 - A comment starts with its author's upvote, like Reddit, and the author can take it back or change it. New accounts can vote on other people's comments once one of their own has been approved.
 - Votes on posts work without signing in: once per account, or once per IP (per /64 on IPv6) for people who aren't signed in. IPs are stored only as a salted hash. Posts and comments both show a score (ups minus downs). The author also sees the split, on hover.
-- A post's views count each reader (an IP and a browser) once a day, when the page's script asks (so crawlers that only fetch the HTML don't count). The site author's own reading, and anything that calls itself a bot, isn't counted. Views don't use up the per-IP write limit. A count under 10 isn't shown. The hash that remembers a reader covers one post on one day and is deleted the day after.
+- A post's views count each reader (an IP and a browser) once a day, when the page's script asks (so crawlers that only fetch the HTML don't count). The site author's own reading, and anything that calls itself a bot, isn't counted. Views don't use up the per-IP write limit. The hash that remembers a reader covers one post on one day and is deleted the day after.
 - Comments are capped at 4000 characters and 80 lines. Long ones are folded with "Read more".
 
 The GitHub account in `ADMIN_GITHUB_ID` is the site author. Signed in as that account, every post shows the comments waiting for approval, with approve, remove and ban buttons on each comment.
