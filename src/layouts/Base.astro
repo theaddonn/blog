@@ -116,11 +116,14 @@ const commands = {
         // Used by the toggle in the header and by the search menu.
         window.__toggleTheme = () => {
           const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+          let switching = false;
           const swap = () => {
             try {
               localStorage.setItem('theme', next);
             } catch {}
             root.dataset.theme = next;
+            // Set with the theme, in one restyle: no link or button runs its own colour fade ("Switching theme").
+            if (switching) root.dataset.themeFlip = '';
           };
           // Where the browser can, the new theme spreads out from the theme button ("Switching theme" in global.css).
           if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return swap();
@@ -130,7 +133,11 @@ const commands = {
             root.style.setProperty('--theme-y', `${button.top + button.height / 2}px`);
           }
           root.dataset.themeSwitch = '';
-          document.startViewTransition(swap).finished.finally(() => delete root.dataset.themeSwitch);
+          switching = true;
+          document.startViewTransition(swap).finished.finally(() => {
+            delete root.dataset.themeSwitch;
+            delete root.dataset.themeFlip;
+          });
         };
       })();
     </script>

@@ -1013,6 +1013,23 @@ html[data-theme-switch]::view-transition-new(root) {
   from { --theme-reach: 0px; }
   to { --theme-reach: calc(125vmax + 180px); }
 }
+/* While the theme flips, nothing fades its own colours: about 120 links and buttons would each run
+   their hover fade, and the page under the front would be redrawn for every frame of it. */
+html[data-theme-flip] *, html[data-theme-flip] *::before, html[data-theme-flip] *::after { transition: none !important; }
+/* Firefox on a touch screen gets a plain circle instead of the dots. Firefox draws a mask on the
+   processor, every frame, and a phone shows about a quarter of the frames; a clip costs it nothing. */
+@supports (-moz-appearance: none) {
+  @media (pointer: coarse) {
+    html[data-theme-switch]::view-transition-new(root) {
+      animation-name: theme-circle;
+      mask-image: none;
+    }
+  }
+}
+@keyframes theme-circle {
+  from { clip-path: circle(0px at var(--theme-x, calc(100% - 2rem)) var(--theme-y, 1.75rem)); }
+  to { clip-path: circle(calc(125vmax + 180px) at var(--theme-x, calc(100% - 2rem)) var(--theme-y, 1.75rem)); }
+}
 
 /* In the base layer, where !important outranks every other layer and unlayered rule. */
 @layer base {
