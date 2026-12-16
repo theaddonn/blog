@@ -1,0 +1,130 @@
+---
+title: Bedrock Is Quietly Building Texture Shifts
+description: A new shifts.json file showed up in 1.26.70 while I was updating my add-on parser. It seems to belong to a half-built system that fades block textures over time, very likely for the Sift.
+date: 2026-12-16
+kind: post
+domain: security
+tags: [reverse-engineering, add-ons, rendering]
+testedOn: 1.26.70, BDS 1.26.71.1, BDS Preview 1.27.0.22
+draft: false
+hero:
+  image: ./hero.jpg
+  alt: The same spot in the Sift from Minecraft Dungeons II during its three tides, Thrive, Flow and Endure, with the sky and the leaves changing colour.
+  href: https://minecraft.wiki/w/File:Spicewood_Wellspring_tides.png
+  position: 50% 50%
+  thumb: ./thumb.jpg
+---
+
+import { Matrix, Sequence, Widget, WidgetBody } from '@/components/react/widget';
+import Note from '@/components/Note.astro';
+
+I was bumping `bedrock_addon`, the add-on parser in [bedrock-rs](https://github.com/bedrock-crustaceans/bedrock-rs), from 1.26.60 to 1.26.70 when a document type popped up that I had never seen before. It's called `shifts.json`, and nothing in vanilla uses it. So naturally I went digging, and it turned out to be the visible tip of something more interesting.
+
+Everything here is based on 1.26.70, plus a look at the 1.26.71 server and the 27.0.22 preview server. None of it is live yet, so treat it as a peek at work in progress. It's all in very rapid development too, so expect a lot of this to look quite different in a month or so.
+
+## The file
+
+`shifts.json` sits at the root of a behavior pack. It lists named collections, and each collection is an ordered list of steps.
+
+```json
+{
+  "format_version": "1.26.20",
+  "minecraft:shifts": {
+    "collections": [
+      { "collection": "mypack:seasons", "steps": ["summer", "fall", "winter", "spring"] }
+    ]
+  }
+}
+```
+
+That's the whole schema. Every field is required, the collection needs a namespace, and `minecraft:` is reserved for vanilla packs. If two packs define the same collection, the higher priority pack wins and the content log tells you about it. I ran a few broken packs through a dedicated server to check all of this, and resource packs are ignored entirely.
+
+The steps are just names. On its own the file does nothing at all, which is what made me curious.
+
+## What a shift is
+
+The names make sense once you look at the client. Bedrock has had a texture shift renderer for a while now, longer than the server half has existed. A shift fades a block's texture from one atlas texture to another over a number of game ticks. It happens on the GPU in its own terrain layers, so no blocks change, no chunks get rebuilt and nothing has to be ticked.
+
+The shader boils down to this.
+
+```glsl
+off   = 1.0 - noise * noiseSpread;
+alpha = 1.0 - clamp((off - progress) / localShiftLength, 0.0, 1.0);
+color = mix(texture(atlas, uv + fromCell), texture(atlas, uv + toCell), alpha);
+```
+
+`progress` comes from the server. `noise` is a per-block value meant to make blocks turn one after another instead of all at once, like leaves going brown across a forest. In 1.26.70 that noise is hardwired to zero, so for now everything would fade in lockstep.
+
+On the resource pack side the textures for each step come from `textures/shift_textures.json`, which maps a material to a collection and gives every step a texture, a fade length and noise settings. The material name is the texture name a block already uses in `material_instances`, so a block opts in without any new block format.
+
+## Who pulls the strings
+
+The server tells clients what to do with a single packet, `ClientboundTextureShiftPacket` (id 336). It has four actions.
+
+<Widget title="One collection, one fade" subtitle="What the server sends for a single collection.">
+  <WidgetBody>
+    <Sequence
+      label="The server initializes a collection on join, starts a shift, pauses it and resyncs it"
+      lanes={['server', 'client']}
+      messages={[
+        { from: 0, to: 1, text: 'Initialize', note: 'collection, all steps, the current step' },
+        { from: 0, to: 1, text: 'Start', note: 'from summer to fall over N ticks' },
+        { from: 1, to: 1, text: 'progress = ticks / total', note: 'every game tick' },
+        { from: 0, to: 1, text: 'SetEnabled', note: 'pause or resume the fade' },
+        { from: 0, to: 1, text: 'Sync', note: 'fix drift' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+Though the interesting bit is who sends it. Around 1.26.70 there's a `ServerTimeline` with a builder that has `withPeriod`, `addPhase`, `addTimeMarker`, `addAttributeLayerTrack` and `withTextureShift(collection)`. A timeline runs on a world clock, splits it into phases, and the phases are the steps of the collection. When a transition between phases starts, every player gets a `Start`. If you join halfway through a fade, you get the progress so far, and when the clock is paused the fade pauses too.
+
+The same timeline also drives environment attribute tracks, which is lighting, fog and sky. So one clock can change how the world looks and how the blocks look at the same time.
+
+## None of it is switched on
+
+As of today the whole thing is dark.
+
+- The server loads `shifts.json` into a registry that nothing reads.
+- Nothing in the shipping game sends the packet, and the client's handler for it is a single `ret`.
+- The code that would build the shift materials on the client is an empty stub.
+- `ServerTimeline` and the `shift_textures.json` parser aren't in the shipping game at all.
+
+It is moving though. The 27.0.22 preview adds a second packet, `ClientboundShiftCollectionsPacket` (id 369), that sends the collections to clients "before texture shift initialization", and the old packet lost its step list. That is the server registry finally getting a path to the client.
+
+<Widget title="Where each piece stands" subtitle="Present in the build, or not. A stub counts as partly.">
+  <WidgetBody>
+    <Matrix
+      label="Texture shift pieces across 1.26.60, 1.26.70 and the 27.0.22 preview"
+      mono="columns"
+      columns={['1.26.60', '1.26.70', '27.0.22']}
+      rows={[
+        { name: 'Shift renderer and shaders', cells: ['yes', 'yes', 'yes'] },
+        { name: 'Shift packet (336)', cells: ['partial', 'partial', 'partial'] },
+        { name: 'shifts.json loader', cells: ['no', 'yes', 'yes'] },
+        { name: 'Collections packet (369)', cells: ['no', 'no', 'yes'] },
+        { name: 'Timeline that sends shifts', cells: ['no', 'no', 'no'] },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+## So what's it for
+
+Seasons is the textbook example. The examples I could find use `summer`, `fall`, `winter` and `spring`, and the default timing for the per-block noise is 4800 ticks, so these fades are meant to be slow. The world clock docs even use a seasons clock as their example.
+
+I'd say it's very likely for the Sift though. I suck at Dungeons II, so I never really paid attention to the tides while playing, but a friend pointed me to the [wiki page on them](https://minecraft.wiki/w/Dungeons_II:Sift_Tides). The Sift loops through three tides, Thrive, Flow and Endure, and then starts over. Each tide changes which mobs spawn and what music plays, and the colours of the whole place shift with it, the sky most of all. That's the picture at the top. A looping clock with three phases, a lighting track for the sky and blocks that fade between looks per phase is a really good description of `ServerTimeline`. Even the name fits.
+
+<Note>
+There's no hard link yet. No build so far contains anything Sift related, and every "sift" string in the binaries belongs to Community Sift, the chat moderation service. One may dream though.
+</Note>
+
+## Will creators get it
+
+I really hope so. You can already make blocks change over time with flipbook textures, think campfires or sea lanterns. But a flipbook just loops on its own timer, it's out of sync between players, and every block using that texture shows the same frame. For anything more, like a block that changes its look on a schedule and stays that way, you're back to permutations for every look plus scripts or random ticks swapping them out across loaded chunks. That's a lot of block updates and chunk rebuilds for what is a visual change. A shift is one clock, one packet and a GPU fade, synced for everyone, including players who join late. Seasonal maps, cursed biomes, day and night block variants, all of that would get so much simpler.
+
+The server side even looks ready for it. User packs can already ship `shifts.json` with their own namespace, without any experiment, and the pack priority rules are there.
+
+But it also looks surprising next to everything else Mojang has been shipping for blocks lately. New block features land as components in the block's own JSON, next to `minecraft:geometry` and `minecraft:material_instances`. If this was meant for creators I'd have expected something like a shift component on the block. Instead it gets its own root file in the behavior pack and another one in the resource pack, and that texture file is a beta format that only accepts vanilla packs. That reads more like plumbing for vanilla content than something designed with us in mind.
+
+So maybe it stays a vanilla only thing for the Sift and never opens up. That would be a real loss, because the hard part, the renderer and the networking, is already done.
