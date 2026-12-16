@@ -8,8 +8,14 @@ export const pageUrl = () => document.querySelector<HTMLLinkElement>('link[rel="
 /** The system's share sheet on a phone; elsewhere the link is copied. */
 export async function shareLink(url: string, title = document.title) {
   if (navigator.share && matchMedia('(pointer: coarse)').matches) {
-    await navigator.share({ title, url }).catch(() => undefined);
-    return;
+    try {
+      await navigator.share({ title, url });
+      return;
+    } catch (error) {
+      // Closing the sheet is an answer. Anything else is the sheet not opening, so copy the link instead:
+      // Firefox on Android never settles a share that went to an app, and refuses every one after it.
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
   }
   try {
     await navigator.clipboard.writeText(url);
