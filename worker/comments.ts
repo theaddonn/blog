@@ -95,12 +95,12 @@ const postViews = async (env: Env, post: string) =>
 
 /**
  * Counts someone opening a post: once a day for each reader (an IP and a browser), so a
- * reload or coming back to it in the evening isn't a second view. The author's own reading isn't counted.
+ * reload or coming back to it in the evening isn't a second view.
  */
-export async function viewPost(request: Request, env: Env, post: string, me: User | null) {
+export async function viewPost(request: Request, env: Env, post: string) {
   await checkPost(env, post);
   const browser = request.headers.get('user-agent') ?? 'bot';
-  if (me?.role !== 'admin' && !NOT_A_READER.test(browser)) {
+  if (!NOT_A_READER.test(browser)) {
     const day = Math.floor(Date.now() / DAY);
     // The browser is part of it, so the people behind one address (a school, a phone network) aren't one reader.
     const reader = await hmac(env.IP_SALT, `${day}:${post}:${clientIp(request)}:${browser}`);

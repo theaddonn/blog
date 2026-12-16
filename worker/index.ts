@@ -26,7 +26,7 @@ const routes: [method: string, path: RegExp, handler: Handler][] = [
   ['GET', /^\/api\/posts$/, ({ env }) => postStats(env)],
   ['GET', /^\/api\/posts\/([^/]+)$/, async ({ request, env, me, params: [post] }) => getPost(request, env, post, await me())],
   ['POST', /^\/api\/posts\/([^/]+)\/vote$/, async ({ request, env, me, params: [post] }) => votePost(request, env, post, await me())],
-  ['POST', /^\/api\/posts\/([^/]+)\/view$/, async ({ request, env, me, params: [post] }) => viewPost(request, env, post, await me())],
+  ['POST', /^\/api\/posts\/([^/]+)\/view$/, ({ request, env, params: [post] }) => viewPost(request, env, post)],
   ['POST', /^\/api\/posts\/([^/]+)\/comments$/, async ({ request, env, me, params: [post] }) => addComment(request, env, post, await me())],
 
   ['PATCH', /^\/api\/comments\/([^/]+)$/, async ({ request, env, me, params: [id] }) => editComment(request, env, id, await me())],
