@@ -5,7 +5,7 @@
  */
 
 import { currentUser, oauthCallback, oauthStart, providers, publicUser, signOut, type User } from './auth';
-import { addComment, approveComment, banAuthor, deleteComment, editComment, getPost, heldComments, postStats, reportComment, viewPost, voteComment, votePost } from './comments';
+import { addComment, approveComment, banAuthor, countView, deleteComment, editComment, getPost, heldComments, postStats, reportComment, viewPost, voteComment, votePost } from './comments';
 import { HttpError, clientIp, json, safeDecode } from './http';
 
 type Handler = (context: { request: Request; env: Env; url: URL; me: () => Promise<User | null>; params: string[] }) => Promise<Response>;
@@ -65,15 +65,26 @@ async function handle(request: Request, env: Env): Promise<Response> {
   return response;
 }
 
+/** Not a browser someone is reading in: crawlers, link previews, feed readers, command-line tools. */
+const FETCHES_ONLY = /^(?!Mozilla\/)|bot\b|crawl|spider|preview|externalhit|embed|slack|whatsapp|telegram|headless/i;
+
 /**
  * A page from the static build. No app says which theme its reader uses, but Discord says who it
  * is when it fetches a page, and nearly everyone there reads on a dark ground: it is pointed at the
  * dark version of the page's share card (src/lib/og/). Everyone else gets the page as built.
  */
-async function page(request: Request, env: Env): Promise<Response> {
+async function page(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const response = await env.ASSETS.fetch(request);
-  const fromDiscord = /Discordbot/i.test(request.headers.get('user-agent') ?? '');
-  if (!fromDiscord || !response.headers.get('content-type')?.includes('text/html')) return response;
+  const agent = request.headers.get('user-agent') ?? '';
+  const html = response.headers.get('content-type')?.includes('text/html');
+  // A browser reports its own view from the page's script (so a link fetched ahead on hover isn't
+  // one). What only fetches the page, a crawler or an app drawing a preview of the link, is counted here.
+  const post = new URL(request.url).pathname.match(/^\/writing\/([a-z0-9-]+)\/?$/)?.[1];
+  if (post && html && response.ok && request.method === 'GET' && FETCHES_ONLY.test(agent)) {
+    ctx.waitUntil(countView(request, env, post).catch((error) => console.error(error)));
+  }
+  const fromDiscord = /Discordbot/i.test(agent);
+  if (!fromDiscord || !html) return response;
   return new HTMLRewriter()
     .on('meta[property="og:image"], meta[name="twitter:image"]', {
       element(meta) {
@@ -85,9 +96,9 @@ async function page(request: Request, env: Env): Promise<Response> {
 }
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
-    if (!url.pathname.startsWith('/api/')) return page(request, env);
+    if (!url.pathname.startsWith('/api/')) return page(request, env, ctx);
     try {
       return await handle(request, env);
     } catch (error) {

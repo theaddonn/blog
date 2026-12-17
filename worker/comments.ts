@@ -86,32 +86,37 @@ export async function postStats(env: Env) {
   return json({ posts });
 }
 
-const DAY = 24 * 60 * 60 * 1000;
-/** Crawlers that run the page's scripts, and browsers driven by a program. */
-const NOT_A_READER = /bot\b|crawl|spider|preview|headless|lighthouse|pingdom|monitor/i;
+/** How long until the same reader opening the same post is a new view. */
+const VIEW_AGAIN_AFTER = 12 * 60 * MINUTE;
 
 const postViews = async (env: Env, post: string) =>
   (await env.DB.prepare('SELECT views FROM post_views WHERE post = ?').bind(post).first<number>('views')) ?? 0;
 
 /**
- * Counts someone opening a post: once a day for each reader (an IP and a browser), so a
- * reload or coming back to it in the evening isn't a second view.
+ * Counts one opening of a post. The same reader (an IP and a browser, so the people behind one
+ * address aren't one reader) counts again after 12 hours; a reload before that doesn't. Crawlers and
+ * the apps that fetch a link to show a preview of it count like anyone else.
  */
+export async function countView(request: Request, env: Env, post: string) {
+  const now = Date.now();
+  const reader = await hmac(env.IP_SALT, `${post}:${clientIp(request)}:${request.headers.get('user-agent') ?? ''}`);
+  const mark = await env.DB.prepare(
+    `INSERT INTO post_view_marks (reader, seen_at) VALUES (?1, ?2)
+     ON CONFLICT (reader) DO UPDATE SET seen_at = excluded.seen_at WHERE post_view_marks.seen_at <= ?3`,
+  )
+    .bind(reader, now, now - VIEW_AGAIN_AFTER)
+    .run();
+  if (!mark.meta.changes) return;
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO post_views (post, views) VALUES (?, 1) ON CONFLICT (post) DO UPDATE SET views = views + 1').bind(post),
+    env.DB.prepare('DELETE FROM post_view_marks WHERE seen_at < ?').bind(now - VIEW_AGAIN_AFTER),
+  ]);
+}
+
+/** A browser saying it has opened a post. Answers with the count, this view included. */
 export async function viewPost(request: Request, env: Env, post: string) {
   await checkPost(env, post);
-  const browser = request.headers.get('user-agent') ?? 'bot';
-  if (!NOT_A_READER.test(browser)) {
-    const day = Math.floor(Date.now() / DAY);
-    // The browser is part of it, so the people behind one address (a school, a phone network) aren't one reader.
-    const reader = await hmac(env.IP_SALT, `${day}:${post}:${clientIp(request)}:${browser}`);
-    const mark = await env.DB.prepare('INSERT OR IGNORE INTO post_view_marks (reader, day) VALUES (?, ?)').bind(reader, day).run();
-    if (mark.meta.changes) {
-      await env.DB.batch([
-        env.DB.prepare('INSERT INTO post_views (post, views) VALUES (?, 1) ON CONFLICT (post) DO UPDATE SET views = views + 1').bind(post),
-        env.DB.prepare('DELETE FROM post_view_marks WHERE day < ?').bind(day),
-      ]);
-    }
-  }
+  await countView(request, env, post);
   return json({ views: await postViews(env, post) });
 }
 

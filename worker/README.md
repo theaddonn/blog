@@ -1,6 +1,6 @@
 # The Worker
 
-The site is static, but a few things need a server: signing in, comments, votes and view counts. They live in a Cloudflare Worker, configured in `wrangler.jsonc` at the root of the repo. `/api/*` runs the Worker. Pages pass through it too, for one reason: when Discord fetches a page, it is pointed at the dark version of that page's share card. Everything else is served straight from `dist/`.
+The site is static, but a few things need a server: signing in, comments, votes and view counts. They live in a Cloudflare Worker, configured in `wrangler.jsonc` at the root of the repo. `/api/*` runs the Worker. Pages pass through it too, for two reasons: when Discord fetches a page, it is pointed at the dark version of that page's share card, and a crawler or link preview fetching a post is counted as a view. Everything else is served straight from `dist/`.
 
 | File | What it is |
 | --- | --- |
@@ -20,7 +20,7 @@ The comment UI is in `src/components/react/discussion/`. Type-check the Worker w
 - Each account can post 5 comments per 10 minutes and 40 per day. Each IP can make 20 writes a minute.
 - A comment starts with its author's upvote, like Reddit, and the author can take it back or change it. New accounts can vote on other people's comments once one of their own has been approved.
 - Votes on posts work without signing in: once per account, or once per IP (per /64 on IPv6) for people who aren't signed in. IPs are stored only as a salted hash. Posts and comments both show a score (ups minus downs). The author also sees the split, on hover.
-- A post's views count each reader (an IP and a browser) once a day, when the page's script asks (so crawlers that only fetch the HTML don't count). Anything that calls itself a bot isn't counted; the site author's own reading is. Views don't use up the per-IP write limit. The hash that remembers a reader covers one post on one day and is deleted the day after.
+- A post's views count each reader (an IP and a browser) again 12 hours after their last counted view. A browser is counted when the page's script asks; crawlers and apps that fetch a link to preview it (Discord, Slack) are counted when they fetch the page. Views don't use up the per-IP write limit. The hash that remembers a reader covers one post and is deleted 12 hours after its view.
 - Comments are capped at 4000 characters and 80 lines. Long ones are folded with "Read more".
 
 The GitHub account in `ADMIN_GITHUB_ID` is the site author. Signed in as that account, every post shows the comments waiting for approval, with approve, remove and ban buttons on each comment.
