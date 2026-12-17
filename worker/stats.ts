@@ -312,6 +312,10 @@ const EVENTS: Record<string, RegExp> = {
   // A heading's id.
   toc: /^[\p{L}\p{N}_-]{1,80}$/u,
   anchor: /^[\p{L}\p{N}_-]{1,80}$/u,
+  // What was typed into the site's search when it was closed: it led to a result, was left with results showing, or matched nothing.
+  search: /^[\p{L}\p{N} .,:;'’()\-–/+#%&_]{1,60}$/u,
+  'search-left': /^[\p{L}\p{N} .,:;'’()\-–/+#%&_]{1,60}$/u,
+  'search-none': /^[\p{L}\p{N} .,:;'’()\-–/+#%&_]{1,60}$/u,
   // Which figure of the post, and its caption.
   figure: /^\d{1,3}( [\p{L}\p{N} .,:;'’()\-–/+#%&]{0,80})?$/u,
 };
@@ -433,16 +437,16 @@ const sha = (value: string) => crypto.subtle.digest('SHA-256', new TextEncoder()
 
 /** The author signed in, or a program holding the token (so the numbers can be read without a browser). */
 async function allowed(request: Request, env: Env, me: () => Promise<User | null>) {
+  // To anyone else this address answers as one that doesn't exist, whatever they sent.
+  const nothing = new HttpError(404, 'Not found.');
   const given = request.headers.get('authorization')?.match(/^Bearer (.{20,200})$/)?.[1];
   if (given && env.STATS_TOKEN && env.STATS_TOKEN.length >= 32) {
     // Compared as hashes, in constant time, so the answer's timing says nothing about the token.
     const [a, b] = await Promise.all([sha(given), sha(env.STATS_TOKEN)]);
     if (crypto.subtle.timingSafeEqual(a, b)) return;
-    throw new HttpError(403, 'Not for you.');
+    throw nothing;
   }
-  const user = await me();
-  if (!user) throw new HttpError(401, 'Sign in first.');
-  if (user.role !== 'admin') throw new HttpError(403, 'Only the author of the site can see this.');
+  if ((await me())?.role !== 'admin') throw nothing;
 }
 
 const DURATIONS = ['under 10 s', '10 to 30 s', '30 to 60 s', '1 to 3 min', '3 to 10 min', 'over 10 min'];

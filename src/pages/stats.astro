@@ -29,6 +29,8 @@ const origin = new URL(href('/'), Astro.site).href.replace(/\/$/, '');
 ---
 
 <Base title="Stats" noindex>
+  {/* Not a page anyone reads: the statistics leave it out (src/lib/stats/track.ts). */}
+  <span data-untracked hidden></span>
   <PageHeader title="Stats" />
   <section class="container-page mt-6 pb-16">
     <Stats posts={posts} origin={origin} base={href('/')} client:only="react" />

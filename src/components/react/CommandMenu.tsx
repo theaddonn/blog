@@ -23,6 +23,7 @@ import { ResultRow } from './search/ResultRow';
 import { ScopeTabs } from './search/ScopeTabs';
 import { useCommands } from './search/useCommands';
 import { useMenuShortcuts } from './search/useMenuShortcuts';
+import { track } from '@/lib/stats/track';
 import { useRecent } from './search/useRecent';
 import { useSearchIndex } from './search/useSearchIndex';
 import { showArea } from '@/lib/events';
@@ -103,14 +104,29 @@ export default function CommandMenu({ indexUrl, homeUrl, rssUrl, email, links }:
     list.current?.scrollTo({ top: 0 });
   }, [query, scope, docs]);
 
+  // What was searched for goes to the statistics once, when the menu is done with: the words as they
+  // stood then, and whether they led anywhere. What nobody finds is what is worth writing.
+  const noted = useRef(false);
+  const note = (outcome: 'search' | 'search-left' | 'search-none') => {
+    const words = query.replace(/[^\p{L}\p{N} .,:;'’()\-–/+#%&_]/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 60);
+    if (words && !noted.current) track(outcome, words);
+    noted.current = true;
+  };
+
   const close = () => {
+    if (searching) note(ranked.length ? 'search-left' : 'search-none');
+    noted.current = false;
     setOpen(false);
     setQuery('');
     setScope('all');
   };
 
   const openResult = (result: Result) => {
-    if (result.kind === 'action') return run(result.action);
+    note('search');
+    if (result.kind === 'action') {
+      noted.current = false;
+      return run(result.action);
+    }
     // A section is remembered as its post, since Recent lists whole posts.
     remember(result.kind === 'section' ? result.doc.key : result.key);
     close();

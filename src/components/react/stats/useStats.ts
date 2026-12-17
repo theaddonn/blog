@@ -68,7 +68,8 @@ export function useStats(initial: Query) {
 
     fetch(`/api/stats?${params}`, { signal: controller.signal, headers: { accept: 'application/json' } })
       .then(async (response) => {
-        if (response.status === 401) return setStatus({ kind: 'signed-out' });
+        // To anyone but the author the numbers answer as an address that doesn't exist: the sign-in has run out.
+        if (response.status === 404 || response.status === 401) return setStatus({ kind: 'signed-out' });
         if (response.status === 403) return setStatus({ kind: 'forbidden' });
         if (response.status === 429) throw new Error('too many requests this minute. wait a moment, then try again.');
         if (!response.ok) throw new Error(`the server answered ${response.status}.`);
