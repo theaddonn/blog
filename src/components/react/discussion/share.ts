@@ -1,6 +1,7 @@
 /** Handing a link on, and asking someone to sign in: shared by the post's bar and the comments. */
 
 import { notice } from '@/lib/notice';
+import { track } from '@/lib/stats/track';
 
 /** The page's own address, without what a visit adds to it. */
 export const pageUrl = () => document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href ?? location.href.split('#')[0]!;
@@ -46,9 +47,23 @@ async function openSheet(data: ShareData) {
 }
 
 /** The system's share sheet on a phone; elsewhere the link is copied. */
-export async function shareLink(url: string, title = document.title) {
+/**
+ * The link as it is handed on: tagged, so the statistics can tell a visit that followed a shared
+ * link from one that was typed. The page takes the tag off its address again on arrival.
+ */
+function tagged(link: string) {
+  const url = new URL(link);
+  url.searchParams.set('s', 'share');
+  return url.href;
+}
+
+export async function shareLink(link: string, title = document.title) {
+  const url = tagged(link);
+  const what = link.includes('#') ? 'comments' : 'post';
   if ('share' in navigator && matchMedia('(pointer: coarse)').matches) {
     try {
+      // Counted when the sheet is asked for: Firefox never says how it closed.
+      track('share', `sheet ${what}`);
       await openSheet({ title, url });
       return;
     } catch (error) {
@@ -58,6 +73,7 @@ export async function shareLink(url: string, title = document.title) {
   }
   try {
     await navigator.clipboard.writeText(url);
+    track('share', `copy ${what}`);
     notice('link copied');
   } catch {
     notice("couldn't copy the link");

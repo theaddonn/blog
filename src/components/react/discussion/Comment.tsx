@@ -8,6 +8,7 @@
  * in, that something failed, all go through a short notice (src/lib/notice.ts).
  */
 
+import { track } from '@/lib/stats/track';
 import { useRef, useState, useSyncExternalStore, type RefObject } from 'react';
 import { DropdownMenu } from 'radix-ui';
 import { MessageSquare, MoreHorizontal } from 'lucide-react';
@@ -119,6 +120,7 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
 
   async function reply(body: string) {
     const created = await api<CommentData>(`posts/${thread.post}/comments`, { body: { body, parent: comment.id } });
+    track('comment', 'reply');
     update((data) => ({ ...data, comments: [...data.comments, created] }));
     thread.open(null);
     thread.arrive(created.id);

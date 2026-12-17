@@ -1,0 +1,405 @@
+/** What sits in the folds under the overview: everything else the API answers with, one area each. */
+
+import type { Stats } from '@/lib/stats/types';
+import { ChartOrTable, Histogram, localWeek, WeekGrid, weekRows } from './charts';
+import { countryName, dec, duration, languageName, localDate, localTime, num, pct } from './format';
+import { arrival, className, EVENT_GROUPS, kindName } from './labels';
+import { BarList, DataTable, type BarRow } from './tables';
+import type { PostInfo } from './Stats';
+
+/** Every total, with what it counts. */
+export function AllNumbers({ data }: { data: Stats }) {
+  const t = data.totals;
+  const facts: [string, string, string][] = [
+    ['views', num(t.views), 'pages opened by people'],
+    ['visits', num(t.visits), 'arrivals from outside the site'],
+    [
+      'visitors',
+      num(t.visitors),
+      'different people, as far as can be told: an id is a hash of network address and browser, so people on one network with identical phones can merge into one',
+    ],
+    [
+      'returning visitors',
+      `${num(t.returning)} of ${num(t.visitors)} · ${pct(t.returning, t.visitors)}`,
+      'seen on two or more days. An id lasts 30 days and all ids start over on fixed 30-day boundaries, so this undercounts',
+    ],
+    ['opened more than one different page', `${num(t.multi)} · ${pct(t.multi, t.visitors)}`, 'of visitors'],
+    ['views per visitor', dec(t.visitors ? t.views / t.visitors : 0), 'on average'],
+    ['post views', num(t.postViews), 'views of posts, not other pages'],
+    ['time on a post', duration(t.seconds), 'average, of views that stayed at all'],
+    ['readings', num(t.postReads), 'post views that began a reading: not a reload or a step back'],
+    ['depth', `${Math.round(t.depth)}%`, 'average furthest point of the text, over readings'],
+    ['read to the end', `${num(t.finished)} · ${pct(t.finished, t.postReads)}`, 'of readings'],
+    ['left within 10 s', `${num(t.glances)} · ${pct(t.glances, t.postReads)}`, 'of readings'],
+    ['reading time', duration(t.secondsTotal), 'all of it added up'],
+    ['machine fetches', num(t.machines), 'crawlers, previews, feed readers, tools'],
+    ['missing pages', num(t.missing), 'requests for pages that don’t exist'],
+  ];
+  return (
+    <dl className="stats-numbers">
+      {facts.map(([label, value, note]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd className="stats-numbers-value mono">{value}</dd>
+          <dd className="stats-numbers-note">{note}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Every post with every column. Picking a row's title shows that post's detail. */
+export function PostsTable({ data, posts, onPick }: { data: Stats; posts: Map<string, PostInfo>; onPick: (post: string) => void }) {
+  type Row = Stats['posts'][number];
+  const count = (key: keyof Row, label: string, hint?: string) => ({
+    key,
+    label,
+    hint,
+    num: true,
+    render: (row: Row) => num(row[key] as number),
+    sort: (row: Row) => row[key] as number,
+  });
+  const reading = (row: Row) => (posts.get(row.post)?.minutes ?? 0) * 60;
+
+  return (
+    <DataTable
+      caption="Every post, every column"
+      rows={data.posts}
+      rowKey={(row) => row.post}
+      initialSort="views"
+      limit={50}
+      columns={[
+        {
+          key: 'post',
+          label: 'post',
+          sticky: true,
+          sort: (row) => posts.get(row.post)?.title ?? row.post,
+          render: (row) => {
+            const info = posts.get(row.post);
+            return info ? (
+              <button type="button" className="stats-pick" onClick={() => onPick(row.post)}>
+                {info.title}
+              </button>
+            ) : (
+              row.post
+            );
+          },
+        },
+        count('views', 'views'),
+        count('visitors', 'visitors'),
+        count('entries', 'entries', 'arrivals from outside that landed on this post'),
+        {
+          key: 'seconds',
+          label: 'avg time',
+          hint: 'average time, and that as a share of the post’s reading time',
+          num: true,
+          sort: (row) => row.seconds,
+          render: (row) => (
+            <>
+              {duration(row.seconds)}
+              {reading(row) > 0 && <span className="text-mute"> · {pct(row.seconds, reading(row))}</span>}
+            </>
+          ),
+        },
+        { key: 'depth', label: 'depth', num: true, sort: (row) => row.depth, render: (row) => `${Math.round(row.depth)}%` },
+        count('reads', 'readings', 'views that began a reading: not a reload or a step back'),
+        { key: 'finished', label: 'finished', hint: 'of readings', num: true, sort: (row) => (row.reads ? row.finished / row.reads : 0), render: (row) => pct(row.finished, row.reads) },
+        { key: 'glances', label: 'left in 10 s', hint: 'of readings', num: true, sort: (row) => (row.reads ? row.glances / row.reads : 0), render: (row) => pct(row.glances, row.reads) },
+        count('shares', 'shares'),
+        count('out', 'links out', 'links followed out of the post'),
+        count('copies', 'copies'),
+        count('score', 'score'),
+        count('comments', 'comments'),
+        count('counter', 'counter', 'the public view count, since counting began'),
+        count('previews', 'previews', 'link previews in chats and social sites'),
+        count('ai', 'ai'),
+        count('search', 'search'),
+        count('markdown', 'markdown', 'Markdown copies fetched'),
+      ]}
+    />
+  );
+}
+
+/** Who the people were, as far as their browsers say. */
+export function Audience({ data }: { data: Stats }) {
+  const total = data.totals.views;
+  const rows = (list: Stats['countries'], name: (label: string) => { label: string; note?: string } = (label) => ({ label })): BarRow[] =>
+    list.map((row) => ({ key: row.label, ...name(row.label), value: row.views, extra: [row.visitors] }));
+  const lists: [string, string, BarRow[]][] = [
+    ['countries', 'country', rows(data.countries, (code) => ({ label: countryName(code), note: code }))],
+    ['devices', 'device', rows(data.devices)],
+    ['systems', 'system', rows(data.os)],
+    ['browsers', 'browser', rows(data.browsers)],
+    ['screen widths', 'width', rows(data.widths)],
+    ['theme', 'theme', rows(data.themes)],
+    ['languages', 'language', rows(data.languages, (code) => ({ label: languageName(code), note: code }))],
+  ];
+  return (
+    <div className="stats-columns">
+      {lists.map(([title, one, list]) => (
+        <section key={title} className="stats-block" aria-label={title}>
+          <h3 className="stats-subheading">{title}</h3>
+          <BarList caption={title} head={[one, 'views', 'visitors']} rows={list} total={total} />
+        </section>
+      ))}
+    </div>
+  );
+}
+
+/** How long post views lasted, and when in the week people read. */
+export function Engagement({ data }: { data: Stats }) {
+  const local = localWeek(data.week);
+  return (
+    <div className="stats-pair">
+      <section className="stats-block" aria-labelledby="stats-durations">
+        <h3 id="stats-durations" className="stats-subheading">
+          how long post views lasted
+        </h3>
+        <ChartOrTable
+          label="how long post views lasted"
+          chart={<Histogram buckets={data.durations} />}
+          table={
+            <BarList caption="How long post views lasted" head={['how long', 'views']} limit={10} rows={data.durations.map((b) => ({ key: b.label, label: b.label, value: b.views }))} />
+          }
+        />
+      </section>
+      <section className="stats-block" aria-labelledby="stats-week">
+        <h3 id="stats-week" className="stats-subheading">
+          when <span className="stats-heading-note">views by hour of the week</span>
+        </h3>
+        <ChartOrTable
+          label="views by hour of the week"
+          chart={<WeekGrid week={data.week} />}
+          table={
+            <div className="stats-scroll" tabIndex={0} role="region" aria-label="Views by hour of the week, your time">
+              <table className="stats-table stats-table-tight">
+                <thead>
+                  <tr>
+                    <th scope="col">day</th>
+                    {Array.from({ length: 24 }, (_, hour) => (
+                      <th key={hour} scope="col" className="num mono">
+                        {String(hour).padStart(2, '0')}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {weekRows.map(({ day, name }) => (
+                    <tr key={day}>
+                      <th scope="row">{name}</th>
+                      {Array.from({ length: 24 }, (_, hour) => (
+                        <td key={hour} className="num mono">
+                          {num(local[day * 24 + hour]!)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          }
+        />
+      </section>
+    </div>
+  );
+}
+
+/** What people did on the pages, grouped by kind, with the details each kind keeps. */
+export function Interactions({ data }: { data: Stats }) {
+  const named = new Set(EVENT_GROUPS.map((group) => group.name));
+  const others = [...new Set(data.events.map((event) => event.name))].filter((name) => !named.has(name));
+  const groups = [...EVENT_GROUPS, ...others.map((name) => ({ name, title: name, detail: 'detail' }))]
+    .map((group) => ({ ...group, rows: data.events.filter((event) => event.name === group.name) }))
+    .filter((group) => group.rows.length > 0);
+
+  if (groups.length === 0) return <p className="stats-none">nothing yet</p>;
+  return (
+    <div className="stats-columns">
+      {groups.map((group) => {
+        const total = group.rows.reduce((sum, row) => sum + row.count, 0);
+        return (
+          <section key={group.name} className="stats-block" aria-label={group.title}>
+            <h3 className="stats-subheading">
+              {group.title} <span className="stats-heading-note mono">{num(total)}</span>
+            </h3>
+            <BarList
+              caption={group.title}
+              head={[group.detail, 'times']}
+              rows={group.rows.map((row, index) => ({
+                key: `${row.detail}|${index}`,
+                // Free text from the page; shown as text, never as a link.
+                label: <span className="stats-free">{row.detail || '(none)'}</span>,
+                value: row.count,
+              }))}
+            />
+          </section>
+        );
+      })}
+    </div>
+  );
+}
+
+const path = (value: string) => <span className="stats-path mono">{value}</span>;
+
+/** Every page, and how people moved from one to the next. */
+export function Paths({ data }: { data: Stats }) {
+  const moves = data.flows.reduce((sum, flow) => sum + flow.count, 0);
+  return (
+    <div className="stats-stack">
+      <section className="stats-block" aria-labelledby="stats-pages">
+        <h3 id="stats-pages" className="stats-subheading">
+          pages
+        </h3>
+        <DataTable
+          caption="Every page"
+          rows={data.pages}
+          rowKey={(row) => row.path}
+          initialSort="views"
+          columns={[
+            { key: 'path', label: 'path', wrap: true, render: (row) => path(row.path), sort: (row) => row.path },
+            { key: 'views', label: 'views', num: true, render: (row) => num(row.views), sort: (row) => row.views },
+            { key: 'share', label: 'share', num: true, render: (row) => pct(row.views, data.totals.views) },
+            { key: 'visitors', label: 'visitors', num: true, render: (row) => num(row.visitors), sort: (row) => row.visitors },
+            { key: 'entries', label: 'entries', num: true, render: (row) => num(row.entries), sort: (row) => row.entries },
+            { key: 'seconds', label: 'avg time', num: true, render: (row) => duration(row.seconds), sort: (row) => row.seconds },
+          ]}
+        />
+      </section>
+      <section className="stats-block" aria-labelledby="stats-flows">
+        <h3 id="stats-flows" className="stats-subheading">
+          page to page
+        </h3>
+        <DataTable
+          caption="From one page to the next, inside the site"
+          rows={data.flows}
+          rowKey={(row) => `${row.from}→${row.to}`}
+          initialSort="count"
+          columns={[
+            { key: 'from', label: 'from', wrap: true, render: (row) => path(row.from), sort: (row) => row.from },
+            { key: 'to', label: 'to', wrap: true, render: (row) => path(row.to), sort: (row) => row.to },
+            { key: 'count', label: 'times', num: true, render: (row) => num(row.count), sort: (row) => row.count },
+            { key: 'share', label: 'share', num: true, render: (row) => pct(row.count, moves) },
+          ]}
+        />
+      </section>
+    </div>
+  );
+}
+
+/** Each kind of machine with the names inside it, and what they fetched. */
+export function Machines({ data }: { data: Stats }) {
+  const total = data.totals.machines;
+  // One scale for every group, so the biggest name anywhere is the one full bar.
+  const largest = Math.max(1, ...data.machines.flatMap((group) => group.agents.map((agent) => agent.fetches)));
+  return (
+    <div className="stats-pair">
+      <section className="stats-block" aria-labelledby="stats-classes">
+        <h3 id="stats-classes" className="stats-subheading">
+          who <span className="stats-heading-note">share of machine fetches</span>
+        </h3>
+        <div className="stats-stack-tight">
+          {data.machines.map((group) => (
+            <div key={group.class}>
+              <p className="stats-class">
+                <span>{className(group.class)}</span>
+                <span className="mono">{num(group.fetches)}</span>
+                <span className="mono text-mute">{pct(group.fetches, total)}</span>
+              </p>
+              <BarList
+                caption={className(group.class)}
+                head={['name', 'fetches']}
+                bare
+                max={largest}
+                tone="mute"
+                total={total}
+                limit={8}
+                rows={group.agents.map((agent) => ({ key: agent.agent, label: agent.agent, value: agent.fetches }))}
+              />
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="stats-block" aria-labelledby="stats-kinds">
+        <h3 id="stats-kinds" className="stats-subheading">
+          what they fetched
+        </h3>
+        <BarList
+          caption="What machines fetched"
+          head={['what', 'fetches']}
+          tone="mute"
+          total={total}
+          rows={data.kinds.map((kind) => ({ key: kind.kind, label: kindName(kind.kind), value: kind.fetches }))}
+        />
+      </section>
+    </div>
+  );
+}
+
+/** Requests for pages that don't exist: broken links in, and scanners. */
+export function Missing({ data }: { data: Stats }) {
+  const total = data.missing.reduce((sum, row) => sum + row.count, 0);
+  return (
+    <DataTable
+      caption="Requests for pages that don't exist"
+      rows={data.missing}
+      rowKey={(row) => row.path}
+      initialSort="count"
+      columns={[
+        { key: 'path', label: 'path', wrap: true, render: (row) => path(row.path), sort: (row) => row.path },
+        { key: 'count', label: 'requests', num: true, render: (row) => num(row.count), sort: (row) => row.count },
+        { key: 'share', label: 'share', num: true, render: (row) => pct(row.count, total) },
+        { key: 'people', label: 'by people', num: true, render: (row) => num(row.people), sort: (row) => row.people },
+      ]}
+    />
+  );
+}
+
+type Hit = Stats['recent'][number];
+
+function who(row: Hit): string {
+  if (row.class !== 'person') return [className(row.class), row.agent].filter(Boolean).join(' · ');
+  const parts = [row.device, row.os, row.browser, row.country].filter(Boolean);
+  // A person fetching the feed or a Markdown copy: no browser to describe.
+  return parts.length ? parts.join(' · ') : row.agent ? `person · ${row.agent}` : 'person';
+}
+
+/** The latest requests, newest first. */
+export function Recent({ data }: { data: Stats }) {
+  const today = localDate(Date.now());
+  return (
+    <DataTable
+      caption="The latest requests"
+      rows={data.recent}
+      rowKey={(row, index) => `${row.at}|${index}`}
+      limit={25}
+      rowClass={(row) => (row.own ? 'stats-own' : row.class !== 'person' ? 'stats-machine' : undefined)}
+      columns={[
+        {
+          key: 'at',
+          label: 'when',
+          num: false,
+          render: (row) => (
+            <span className="mono">
+              {localDate(row.at) === today ? '' : `${localDate(row.at).slice(5)} `}
+              {localTime(row.at)}
+            </span>
+          ),
+        },
+        { key: 'path', label: 'path', wrap: true, render: (row) => <>{path(row.path)}{row.kind !== 'page' && <span className="stats-note"> {kindName(row.kind)}</span>}</> },
+        {
+          key: 'who',
+          label: 'who',
+          render: (row) => (
+            <>
+              {who(row)}
+              {row.own ? <span className="stats-you">you</span> : null}
+            </>
+          ),
+        },
+        { key: 'arrival', label: 'arrived', render: (row) => arrival(row) },
+        { key: 'seconds', label: 'time', num: true, render: (row) => (row.class === 'person' && row.kind === 'page' ? duration(row.seconds) : '') },
+        { key: 'depth', label: 'depth', num: true, render: (row) => (row.class === 'person' && row.kind === 'page' ? `${Math.round(row.depth)}%` : '') },
+      ]}
+    />
+  );
+}

@@ -11,6 +11,7 @@
  * `#comment-<id>`).
  */
 
+import { track } from '@/lib/stats/track';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { notice } from '@/lib/notice';
 import { api, load, loaded, shownCount, update, useDiscussion, type CommentData, type Me } from './api';
@@ -194,6 +195,7 @@ function NewComment({ post, me, onSent }: { post: string; me: Me; onSent: (id: s
 
   async function send(body: string) {
     const comment = await api<CommentData>(`posts/${post}/comments`, { body: { body } });
+    track('comment', 'new');
     update((data) => ({ ...data, comments: [...data.comments, comment] }));
     onSent(comment.id);
   }

@@ -7,6 +7,7 @@
 import { currentUser, oauthCallback, oauthStart, providers, publicUser, signOut, type User } from './auth';
 import { addComment, approveComment, banAuthor, countView, deleteComment, editComment, getPost, heldComments, postStats, reportComment, viewPost, voteComment, votePost } from './comments';
 import { HttpError, clientIp, json, safeDecode } from './http';
+import { classify, logFetch, recordHit, stats, updateHit, type Kind } from './stats';
 
 type Handler = (context: { request: Request; env: Env; url: URL; me: () => Promise<User | null>; params: string[] }) => Promise<Response>;
 
@@ -36,6 +37,11 @@ const routes: [method: string, path: RegExp, handler: Handler][] = [
   ['POST', /^\/api\/comments\/([^/]+)\/approve$/, async ({ env, me, params: [id] }) => approveComment(env, id, await me())],
   ['POST', /^\/api\/comments\/([^/]+)\/ban$/, async ({ env, me, params: [id] }) => banAuthor(env, id, await me())],
   ['GET', /^\/api\/held$/, async ({ env, me }) => heldComments(env, await me())],
+
+  // Statistics for the author: a page reporting its own view, adding to it, and the numbers themselves.
+  ['POST', /^\/api\/hit$/, ({ request, env, me }) => recordHit(request, env, me)],
+  ['POST', /^\/api\/hit\/([^/]+)$/, ({ request, env, params: [id] }) => updateHit(request, env, id ?? '')],
+  ['GET', /^\/api\/stats$/, ({ request, env, url, me }) => stats(request, env, url, me)],
 ];
 
 async function handle(request: Request, env: Env): Promise<Response> {
@@ -50,10 +56,15 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const writes = request.method !== 'GET';
   // Writes only from the site's own pages (cookies are SameSite=Lax, this covers the rest of CSRF).
   if (writes && request.headers.get('origin') !== env.SITE_ORIGIN) throw new HttpError(403, 'Wrong origin.');
-  // Anything that writes to the database counts, including starting and finishing a sign-in. Not a
-  // view: it happens on every visit, already counts once a day, and a school behind one address
-  // would otherwise use up the minute that its votes and comments need.
-  if ((writes && !url.pathname.endsWith('/view')) || url.pathname.startsWith('/api/auth/')) {
+  if (/^\/api\/(hit|stats)(\/|$)/.test(url.pathname)) {
+    // The statistics have a limit of their own: reading a page mustn't use up the minute that votes
+    // and comments need, and guessing at the token mustn't be free.
+    const { success } = await env.STATS_LIMIT.limit({ key: clientIp(request) });
+    if (!success) throw new HttpError(429, 'Slow down a little.');
+  } else if ((writes && !url.pathname.endsWith('/view')) || url.pathname.startsWith('/api/auth/')) {
+    // Anything that writes to the database counts, including starting and finishing a sign-in. Not a
+    // view: it happens on every visit, already counts once in 12 hours, and a school behind one
+    // address would otherwise use up the minute that its votes and comments need.
     const { success } = await env.WRITE_LIMIT.limit({ key: clientIp(request) });
     if (!success) throw new HttpError(429, 'Slow down a little. Try again in a minute.');
   }
@@ -62,29 +73,40 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const me = () => (user ??= currentUser(request, env));
   const response = await route.handler({ request, env, url, me, params: route.params!.slice(1).map((param) => safeDecode(param) ?? '') });
   response.headers.set('cache-control', 'no-store');
+  // An answer is what its content type says it is, never something a browser may guess at.
+  response.headers.set('x-content-type-options', 'nosniff');
   return response;
 }
 
-/** Not a browser someone is reading in: crawlers, link previews, feed readers, command-line tools. */
-const FETCHES_ONLY = /^(?!Mozilla\/)|bot\b|crawl|spider|preview|externalhit|embed|slack|whatsapp|telegram|headless/i;
+/** What a path outside /api is, for the statistics. */
+function kindOf(path: string, response: Response): Kind | undefined {
+  if (path === '/rss.xml') return 'feed';
+  if (path === '/llms.txt' || path === '/llms-full.txt') return 'llms';
+  if (path.endsWith('.md')) return response.ok ? 'markdown' : undefined;
+  if (!response.headers.get('content-type')?.includes('text/html')) return undefined;
+  return response.status === 404 ? 'missing' : response.ok ? 'page' : undefined;
+}
 
 /**
- * A page from the static build. No app says which theme its reader uses, but Discord says who it
- * is when it fetches a page, and nearly everyone there reads on a dark ground: it is pointed at the
- * dark version of the page's share card (src/lib/og/). Everyone else gets the page as built.
+ * A page (or the feed, or a post's Markdown) from the static build. Two things happen on the way.
+ * What only fetches, a crawler or an app drawing a preview of a link, is counted and logged here; a
+ * browser reports its own view from the page's script, so a link fetched ahead on hover isn't one.
+ * And no app says which theme its reader uses, but Discord says who it is, and nearly everyone there
+ * reads on a dark ground: it is pointed at the dark version of the page's share card (src/lib/og/).
  */
 async function page(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const response = await env.ASSETS.fetch(request);
-  const agent = request.headers.get('user-agent') ?? '';
-  const html = response.headers.get('content-type')?.includes('text/html');
-  // A browser reports its own view from the page's script (so a link fetched ahead on hover isn't
-  // one). What only fetches the page, a crawler or an app drawing a preview of the link, is counted here.
-  const post = new URL(request.url).pathname.match(/^\/writing\/([a-z0-9-]+)\/?$/)?.[1];
-  if (post && html && response.ok && request.method === 'GET' && FETCHES_ONLY.test(agent)) {
-    ctx.waitUntil(countView(request, env, post).catch((error) => console.error(error)));
+  const url = new URL(request.url);
+  // No further than a user-agent can sensibly be long: the patterns it is matched against are many.
+  const agent = (request.headers.get('user-agent') ?? '').slice(0, 512);
+  const kind = request.method === 'GET' ? kindOf(url.pathname, response) : undefined;
+  if (kind) {
+    const quietly = (work: Promise<unknown>) => ctx.waitUntil(work.catch((error) => console.error(error)));
+    const post = kind === 'page' ? url.pathname.match(/^\/writing\/([a-z0-9-]+)\/?$/)?.[1] : undefined;
+    if (post && classify(agent).class !== 'person') quietly(countView(request, env, post));
+    quietly(logFetch(request, env, kind, url));
   }
-  const fromDiscord = /Discordbot/i.test(agent);
-  if (!fromDiscord || !html) return response;
+  if (kind !== 'page' || !/Discordbot/i.test(agent)) return response;
   return new HTMLRewriter()
     .on('meta[property="og:image"], meta[name="twitter:image"]', {
       element(meta) {

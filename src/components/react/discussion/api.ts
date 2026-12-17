@@ -5,6 +5,7 @@
 
 import { useEffect, useSyncExternalStore } from 'react';
 import { notice } from '@/lib/notice';
+import { statsOff } from '@/lib/stats/track';
 
 export interface Me {
   id: string;
@@ -135,7 +136,8 @@ async function fetchPost(post: string, wanted: () => boolean) {
       api<PostData>(`posts/${post}`),
       state.config ? Promise.resolve(state.config) : api<State['config']>('me'),
       // Arriving at a post is a view (a refresh of what's shown is not). Its answer is the count with this one in it.
-      state.post === post ? undefined : api<{ views: number }>(`posts/${post}/view`, { method: 'POST' }).catch(() => undefined),
+      // Not from a browser that has asked not to be counted (the switch on /privacy).
+      state.post === post || statsOff() ? undefined : api<{ views: number }>(`posts/${post}/view`, { method: 'POST' }).catch(() => undefined),
     ]);
     if (wanted()) set({ status: 'ready', post, data: seen ? { ...data, views: seen.views } : data, config });
   } catch {

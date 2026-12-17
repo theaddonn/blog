@@ -2,7 +2,11 @@
 import { profiles, site } from '@/data/site';
 import { href } from '@/lib/site';
 
-const links = [...profiles.map(({ label, url }) => ({ label: label.toLowerCase(), url })), { label: 'rss', url: href('/rss.xml') }];
+const links = [
+  ...profiles.map(({ label, url }) => ({ label: label.toLowerCase(), url })),
+  { label: 'rss', url: href('/rss.xml') },
+  { label: 'privacy', url: href('/privacy') },
+];
 // Profiles on other sites open in a new tab and are marked as mine; the feed is just a link.
 const isProfile = (url: string) => url.startsWith('http');
 ---

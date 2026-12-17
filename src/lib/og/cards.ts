@@ -17,6 +17,8 @@ export async function getCards(): Promise<Record<string, Card>> {
     writing: { title: pages.writing.title },
     about: { title: pages.about.title },
     404: { title: pages.notFound.title },
+    privacy: { title: 'Privacy' },
+    stats: { title: 'Stats' },
     ...posts,
   };
 }

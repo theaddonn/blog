@@ -32,6 +32,8 @@ export default defineConfig({
     react(),
     mdx(),
     sitemap({
+      // The statistics page is the author's own; search engines have no use for it.
+      filter: (page) => !new URL(page).pathname.startsWith('/stats'),
       // A post says when it last changed; the home page and the writing index change with the newest.
       serialize(item) {
         const path = new URL(item.url).pathname;
