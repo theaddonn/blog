@@ -4,7 +4,7 @@
  * read the same to a screen reader as they look, and both show their first rows with "show all".
  */
 
-import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { num, pct } from './format';
 
 /** The first rows of a long list, and the button that shows the rest. */
@@ -31,6 +31,8 @@ export interface BarRow {
   extra?: (number | string)[];
   /** Nothing counted: the row stays (so a list keeps its order) but is set quietly. */
   quiet?: boolean;
+  /** A row of machines among people's rows draws its bar in grey. */
+  tone?: 'accent' | 'mute';
   /** Marks a row the reader can act on (a post that can be picked). */
   onPick?: () => void;
   pickLabel?: string;
@@ -51,10 +53,12 @@ interface BarListProps {
   tone?: 'accent' | 'mute';
   /** The value a full bar stands for, when several lists are compared; the list's largest by default. */
   max?: number;
+  /** The extra columns are left out on a phone, where they'd squeeze the label (a visitors count beside views). */
+  wideExtras?: boolean;
 }
 
 /** A breakdown: label, a bar for its share, the count, and its percentage of the whole. */
-export function BarList({ rows, caption, head, total, limit = 6, tone = 'accent', bare = false, max: shared }: BarListProps) {
+export function BarList({ rows, caption, head, total, limit = 6, tone = 'accent', bare = false, max: shared, wideExtras = false }: BarListProps) {
   const whole = total ?? rows.reduce((sum, row) => sum + row.value, 0);
   const max = Math.max(1, shared ?? 0, ...rows.map((row) => row.value));
   // A lone row's bar would always be full and say nothing; its share is in the number.
@@ -70,12 +74,15 @@ export function BarList({ rows, caption, head, total, limit = 6, tone = 'accent'
         <caption className="sr-only">{caption}</caption>
         <thead>
           <tr>
-            <th scope="col">{labelHead}</th>
+            {/* The heading above already names the rows; the word is for screen readers. */}
+            <th scope="col">
+              <span className="sr-only">{labelHead}</span>
+            </th>
             <th scope="col" className="num">
               {valueHead}
             </th>
             {extraHeads.map((name) => (
-              <th scope="col" key={name} className="num">
+              <th scope="col" key={name} className={wideExtras ? 'num wide' : 'num'}>
                 {name}
               </th>
             ))}
@@ -86,7 +93,7 @@ export function BarList({ rows, caption, head, total, limit = 6, tone = 'accent'
         </thead>
         <tbody>
           {rows.slice(0, shown).map((row) => (
-            <tr key={row.key} className={row.quiet ? 'stats-quiet' : undefined}>
+            <tr key={row.key} className={row.quiet ? 'stats-quiet' : undefined} data-tone={row.tone}>
               <th scope="row">
                 <span className="stats-list-label">
                   {row.onPick ? (
@@ -99,11 +106,11 @@ export function BarList({ rows, caption, head, total, limit = 6, tone = 'accent'
                   {row.note && <span className="stats-note mono">{row.note}</span>}
                 </span>
                 {/* The share as a bar; the number beside it says the same, so the bar is hidden from screen readers. */}
-                {bars && <span className="stats-bar" aria-hidden="true" style={{ width: `${(row.value / max) * 100}%` }} />}
+                {bars && <span className="stats-bar" aria-hidden="true" style={{ '--share': `${(row.value / max) * 100}%` } as CSSProperties} />}
               </th>
               <td className="num mono">{num(row.value)}</td>
               {row.extra?.map((value, index) => (
-                <td key={index} className="num mono">
+                <td key={index} className={wideExtras ? 'num mono wide' : 'num mono'}>
                   {typeof value === 'number' ? num(value) : value}
                 </td>
               ))}
@@ -130,6 +137,8 @@ export interface Column<T> {
   sticky?: boolean;
   /** Long text that may wrap (paths); everything else stays on one line. */
   wrap?: boolean;
+  /** Left out on a phone: the least needed numbers, so the text keeps its room. */
+  wide?: boolean;
 }
 
 interface DataTableProps<T> {
@@ -208,16 +217,19 @@ export function DataTable<T>({ rows, columns, rowKey, caption, limit = 8, initia
                   <th
                     key={c.key}
                     scope="col"
-                    className={[c.num && 'num', c.sticky && 'sticky'].filter(Boolean).join(' ') || undefined}
+                    className={[c.num && 'num', c.sticky && 'sticky', c.wrap && 'wrap', c.wide && 'wide'].filter(Boolean).join(' ') || undefined}
                     aria-sort={active ? (sort!.down ? 'descending' : 'ascending') : undefined}
                     title={c.hint}
                   >
                     {c.sort ? (
                       <button type="button" className="sort-btn" aria-pressed={active} onClick={() => pick(c)}>
                         {c.label}
-                        <span className="stats-arrow" aria-hidden="true">
-                          {active ? (sort!.down ? '↓' : '↑') : ''}
-                        </span>
+                        {/* Only on the sorted column, so every other heading ends where its numbers end. */}
+                        {active && (
+                          <span className="stats-arrow" aria-hidden="true">
+                            {sort!.down ? '↓' : '↑'}
+                          </span>
+                        )}
                       </button>
                     ) : (
                       c.label
@@ -231,7 +243,7 @@ export function DataTable<T>({ rows, columns, rowKey, caption, limit = 8, initia
             {sorted.slice(0, shown).map((row, index) => (
               <tr key={rowKey(row, index)} className={rowClass?.(row)}>
                 {columns.map((c, at) => {
-                  const className = [c.num && 'num mono', c.sticky && 'sticky', c.wrap && 'wrap'].filter(Boolean).join(' ') || undefined;
+                  const className = [c.num && 'num mono', c.sticky && 'sticky', c.wrap && 'wrap', c.wide && 'wide'].filter(Boolean).join(' ') || undefined;
                   return at === 0 ? (
                     <th key={c.key} scope="row" className={className}>
                       {c.render(row)}
@@ -251,5 +263,20 @@ export function DataTable<T>({ rows, columns, rowKey, caption, limit = 8, initia
       {cut && !moved && <p className="stats-scroll-hint">more columns to the right →</p>}
       {more}
     </div>
+  );
+}
+
+/** A path, allowed to break after each slash rather than inside a word. Plain text either way. */
+export function Path({ value }: { value: string }) {
+  const parts = value.split(/(?<=\/)/);
+  return (
+    <span className="stats-path mono">
+      {parts.map((part, index) => (
+        <span key={index}>
+          {part}
+          {index < parts.length - 1 && <wbr />}
+        </span>
+      ))}
+    </span>
   );
 }

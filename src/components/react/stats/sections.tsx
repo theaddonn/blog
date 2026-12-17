@@ -4,7 +4,7 @@ import type { Stats } from '@/lib/stats/types';
 import { ChartOrTable, Histogram, localWeek, WeekGrid, weekRows } from './charts';
 import { countryName, dec, duration, languageName, localDate, localTime, num, pct } from './format';
 import { arrival, className, EVENT_GROUPS, kindName } from './labels';
-import { BarList, DataTable, type BarRow } from './tables';
+import { BarList, DataTable, Path, type BarRow } from './tables';
 import type { PostInfo } from './Stats';
 
 /** Every total, with what it counts. */
@@ -91,15 +91,18 @@ export function PostsTable({ data, posts, onPick }: { data: Stats; posts: Map<st
         {
           key: 'seconds',
           label: 'avg time',
-          hint: 'average time, and that as a share of the post’s reading time',
+          hint: 'average time on the post, of the views that stayed at all',
           num: true,
           sort: (row) => row.seconds,
-          render: (row) => (
-            <>
-              {duration(row.seconds)}
-              {reading(row) > 0 && <span className="text-mute"> · {pct(row.seconds, reading(row))}</span>}
-            </>
-          ),
+          render: (row) => duration(row.seconds),
+        },
+        {
+          key: 'pace',
+          label: 'of reading time',
+          hint: 'the average time as a share of how long the post takes to read',
+          num: true,
+          sort: (row) => (reading(row) > 0 ? row.seconds / reading(row) : 0),
+          render: (row) => (reading(row) > 0 ? pct(row.seconds, reading(row)) : '–'),
         },
         { key: 'depth', label: 'depth', num: true, sort: (row) => row.depth, render: (row) => `${Math.round(row.depth)}%` },
         count('reads', 'readings', 'views that began a reading: not a reload or a step back'),
@@ -139,7 +142,7 @@ export function Audience({ data }: { data: Stats }) {
       {lists.map(([title, one, list]) => (
         <section key={title} className="stats-block" aria-label={title}>
           <h3 className="stats-subheading">{title}</h3>
-          <BarList caption={title} head={[one, 'views', 'visitors']} rows={list} total={total} />
+          <BarList caption={title} head={[one, 'views', 'visitors']} rows={list} total={total} wideExtras />
         </section>
       ))}
     </div>
@@ -239,7 +242,7 @@ export function Interactions({ data }: { data: Stats }) {
   );
 }
 
-const path = (value: string) => <span className="stats-path mono">{value}</span>;
+const path = (value: string) => <Path value={value} />;
 
 /** Every page, and how people moved from one to the next. */
 export function Paths({ data }: { data: Stats }) {
@@ -258,9 +261,9 @@ export function Paths({ data }: { data: Stats }) {
           columns={[
             { key: 'path', label: 'path', wrap: true, render: (row) => path(row.path), sort: (row) => row.path },
             { key: 'views', label: 'views', num: true, render: (row) => num(row.views), sort: (row) => row.views },
-            { key: 'share', label: 'share', num: true, render: (row) => pct(row.views, data.totals.views) },
-            { key: 'visitors', label: 'visitors', num: true, render: (row) => num(row.visitors), sort: (row) => row.visitors },
-            { key: 'entries', label: 'entries', num: true, render: (row) => num(row.entries), sort: (row) => row.entries },
+            { key: 'share', label: 'share', num: true, wide: true, render: (row) => pct(row.views, data.totals.views) },
+            { key: 'visitors', label: 'visitors', num: true, wide: true, render: (row) => num(row.visitors), sort: (row) => row.visitors },
+            { key: 'entries', label: 'entries', num: true, wide: true, render: (row) => num(row.entries), sort: (row) => row.entries },
             { key: 'seconds', label: 'avg time', num: true, render: (row) => duration(row.seconds), sort: (row) => row.seconds },
           ]}
         />
@@ -275,8 +278,22 @@ export function Paths({ data }: { data: Stats }) {
           rowKey={(row) => `${row.from}→${row.to}`}
           initialSort="count"
           columns={[
-            { key: 'from', label: 'from', wrap: true, render: (row) => path(row.from), sort: (row) => row.from },
-            { key: 'to', label: 'to', wrap: true, render: (row) => path(row.to), sort: (row) => row.to },
+            {
+              key: 'from',
+              label: 'from, then to',
+              wrap: true,
+              sort: (row) => row.from,
+              // One cell, two lines: two path columns side by side leave neither room on a phone.
+              render: (row) => (
+                <span className="stats-move">
+                  {path(row.from)}
+                  <span>
+                    <span className="text-mute" aria-label="to">→ </span>
+                    {path(row.to)}
+                  </span>
+                </span>
+              ),
+            },
             { key: 'count', label: 'times', num: true, render: (row) => num(row.count), sort: (row) => row.count },
             { key: 'share', label: 'share', num: true, render: (row) => pct(row.count, moves) },
           ]}
@@ -300,11 +317,12 @@ export function Machines({ data }: { data: Stats }) {
         <div className="stats-stack-tight">
           {data.machines.map((group) => (
             <div key={group.class}>
-              <p className="stats-class">
-                <span>{className(group.class)}</span>
-                <span className="mono">{num(group.fetches)}</span>
-                <span className="mono text-mute">{pct(group.fetches, total)}</span>
-              </p>
+              <h4 className="stats-subheading">
+                {className(group.class)}
+                <span className="stats-heading-note mono">
+                  {num(group.fetches)} · {pct(group.fetches, total)}
+                </span>
+              </h4>
               <BarList
                 caption={className(group.class)}
                 head={['name', 'fetches']}
@@ -347,7 +365,7 @@ export function Missing({ data }: { data: Stats }) {
       columns={[
         { key: 'path', label: 'path', wrap: true, render: (row) => path(row.path), sort: (row) => row.path },
         { key: 'count', label: 'requests', num: true, render: (row) => num(row.count), sort: (row) => row.count },
-        { key: 'share', label: 'share', num: true, render: (row) => pct(row.count, total) },
+        { key: 'share', label: 'share', num: true, wide: true, render: (row) => pct(row.count, total) },
         { key: 'people', label: 'by people', num: true, render: (row) => num(row.people), sort: (row) => row.people },
       ]}
     />
@@ -385,20 +403,28 @@ export function Recent({ data }: { data: Stats }) {
             </span>
           ),
         },
-        { key: 'path', label: 'path', wrap: true, render: (row) => <>{path(row.path)}{row.kind !== 'page' && <span className="stats-note"> {kindName(row.kind)}</span>}</> },
         {
-          key: 'who',
-          label: 'who',
-          render: (row) => (
-            <>
-              {who(row)}
-              {row.own ? <span className="stats-you">you</span> : null}
-            </>
-          ),
+          key: 'path',
+          label: 'what, who, and how they came',
+          wrap: true,
+          // One text column, like a line in a log: the path, and under it who fetched it and how they came.
+          render: (row) => {
+            const how = arrival(row);
+            return (
+              <>
+                {path(row.path)}
+                {row.kind !== 'page' && <span className="stats-note"> {kindName(row.kind)}</span>}
+                <span className="stats-sub">
+                  {who(row)}
+                  {how && ` · ${how}`}
+                  {row.own ? <span className="stats-you"> · you</span> : null}
+                </span>
+              </>
+            );
+          },
         },
-        { key: 'arrival', label: 'arrived', render: (row) => arrival(row) },
         { key: 'seconds', label: 'time', num: true, render: (row) => (row.class === 'person' && row.kind === 'page' ? duration(row.seconds) : '') },
-        { key: 'depth', label: 'depth', num: true, render: (row) => (row.class === 'person' && row.kind === 'page' ? `${Math.round(row.depth)}%` : '') },
+        { key: 'depth', label: 'depth', num: true, wide: true, render: (row) => (row.class === 'person' && row.kind === 'page' ? `${Math.round(row.depth)}%` : '') },
       ]}
     />
   );

@@ -5,16 +5,14 @@ import PageHeader from '@/components/PageHeader.astro';
 import { site } from '@/data/site';
 
 const title = 'Privacy';
-const description =
-  'What this site keeps when you read it, vote or comment: its own cookieless statistics, a sign-in for comments, and nothing from advertisers or trackers.';
+const description = 'What this site keeps when you read it, vote or comment: its own cookieless statistics and a sign-in for comments. No ads, no trackers.';
 const changed = '2026-12-17';
 ---
 
 <Base title={title} description={description}>
   <PageHeader title={title}>
-    No ads, no trackers from anyone else, and no cookies unless you sign in to comment. I keep my own statistics on which
-    pages get read, without storing your IP address, and you can switch them off <a href="#statistics" class="text-link">below</a>.
-    If you sign in with GitHub or Discord, your name and picture are kept so your comments can show them.
+    No ads, no outside trackers, and no cookies unless you sign in to comment. The site keeps its own statistics without
+    storing your IP address, and you can switch them off below.
     <p slot="below" class="mono mt-4 text-mute">last changed <time datetime={changed}>{changed}</time></p>
   </PageHeader>
 
@@ -22,144 +20,111 @@ const changed = '2026-12-17';
     <div class="prose mt-7">
       <h2 id="who">Who</h2>
       <p>
-        This is my personal site. I’m Lucy ({site.handle}), and I’m the one responsible for what is described here. For
-        anything on this page, write to <a href={`mailto:${site.email}`}>{site.email}</a>.
+        I’m Lucy ({site.handle}). This is my personal site and I’m responsible for it. Write to{' '}
+        <a href={`mailto:${site.email}`}>{site.email}</a>.
+      </p>
+
+      <h2 id="statistics">Statistics</h2>
+      <p>The site counts what gets read, so I know what is worth writing and what is broken.</p>
+
+      {/* The one thing on this page to act on, set as a row of its own: what it does on the left, the switch on the right. */}
+      <div class="count-row">
+        {/* The state is beside the name, not in it: the switch already says which way it is. */}
+        <span><span id="stats-switch-label">count my visits</span> <span class="count-state" data-stats-state aria-hidden="true">on</span></span>
+        <button type="button" role="switch" aria-checked="true" aria-labelledby="stats-switch-label" class="switch" data-stats-switch disabled>
+          <span class="switch-knob" aria-hidden="true"></span>
+        </button>
+      </div>
+      <p class="count-note">
+        Off stops the statistics and the view count from this browser, at once. A browser that sends the Global Privacy
+        Control signal counts as off.
+        <span data-stats-note hidden></span>
+        <noscript>With JavaScript off, nothing is sent at all.</noscript>
+      </p>
+
+      <p>For each page opened, it records:</p>
+      <ul>
+        <li>the page and the time</li>
+        <li>
+          how you got here: a tag on the link (<InlineCode>?s=discord</InlineCode>), or the name of the site or app you came from
+        </li>
+        <li>device type, system, browser, country, language, theme and window width</li>
+        <li>how long the page was in use and how far you scrolled; on a post, for each section</li>
+        <li>what you did: sharing, voting, copying, following a link out, using a figure, searching (and what for)</li>
+      </ul>
+      <p>
+        It stores no IP address and sets no cookie. Visitors are told apart by a hash of IP address and browser with a
+        random salt, which is replaced every 30 days. Rows are deleted after 400 days. Crawlers and link previews are logged
+        by name.
+      </p>
+
+      <h2 id="counts">Votes and view counts</h2>
+      <p>
+        Voting on a post without an account stores a salted hash of your IP address with the vote, so each visitor counts
+        once; it goes when the vote is taken back. A post’s view count keeps a similar hash for 12 hours, so a reload
+        doesn’t count twice.
+      </p>
+
+      <h2 id="comments">Comments</h2>
+      <p>
+        Commenting needs a GitHub or Discord sign-in. The site keeps your account’s id, name, username and picture address,
+        and what you write and how you vote, until you delete it or ask me to. A brand-new account’s first comment waits
+        for approval. The cookie <InlineCode>sid</InlineCode> keeps you
+        signed in for 30 days; <InlineCode>oauth</InlineCode> lasts ten minutes while you sign in.
+      </p>
+      <p>
+        Comments are public. Pictures load from GitHub’s or Discord’s servers, which then see your IP address (their
+        policies: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>,{' '}
+        <a href="https://discord.com/privacy">Discord</a>). You can delete a comment from its menu; email me to have your
+        account removed.
       </p>
 
       <h2 id="hosting">Hosting</h2>
       <p>
-        Cloudflare serves the site and runs its small server (a Worker) and its database (D1). To deliver a page, Cloudflare
-        sees your IP address and what your browser sends with the request, as any host does. It handles this for me under its
-        data processing agreement. Cloudflare is a US company; transfers to the US are covered by the EU–US Data Privacy
-        Framework, under which it is certified, and by the EU’s standard contractual clauses in that agreement.
-      </p>
-      <p>
-        The server’s own log only holds errors, without your address; it keeps no line for each request. Fonts and
-        scripts come from this site itself; the only thing loaded from other servers is commenters’ pictures (see{' '}
-        <a href="#comments">comments</a>).
-      </p>
-      <p>
-        The legal basis is my legitimate interest in delivering the site and keeping it working (Art. 6(1)(f) GDPR).
-      </p>
-
-      <h2 id="statistics">Statistics</h2>
-      <p>
-        The site counts what gets read, so I know what is worth writing and what is broken. It uses no cookies and nothing
-        stored in your browser for this. For each page you open, it keeps:
-      </p>
-      <ul>
-        <li>the time and the page</li>
-        <li>
-          how you arrived: the tag on the link (like <InlineCode>?s=discord</InlineCode>), the name of the site or app you came from
-          (never the full address), or the page on this site you came from
-        </li>
-        <li>device type, operating system and browser family</li>
-        <li>your country, which Cloudflare works out from the IP address</li>
-        <li>your browser’s language, light or dark theme, and window width (to the nearest 50 pixels)</li>
-        <li>how many seconds the page was in use, how far down you scrolled, and on a post, the time under each heading</li>
-        <li>
-          what you did on the page: sharing, voting, copying text or code, following a link out (where it goes), using a
-          figure, and what you typed into the site’s search
-        </li>
-      </ul>
-      <p>
-        No IP address and no user-agent string is stored. To tell different visitors apart, it stores a hash of your IP
-        address and browser with a random salt. The salt changes every 30 days and the old one is deleted. From then on the
-        hash can’t be worked back to an address, and your later visits get a different one. (The database’s own backups
-        can hold a deleted salt for up to 30 more days.) Rows are deleted after 400 days.
-      </p>
-      <p>
-        Crawlers, link previews and feed readers are logged by their name (Googlebot, Discord, Feedly and so on), with the
-        country but no address.
-      </p>
-      <p>
-        The legal basis is my legitimate interest in knowing how the site is read (Art. 6(1)(f) GDPR). You can object at
-        any time with this switch. It stores <InlineCode>no-stats</InlineCode> in this browser, and then the site sends no statistics
-        from it, starting at once. It only applies to this browser. A browser that sends the Global Privacy Control signal
-        is treated as if the switch were off already.
-      </p>
-      <div class="stats-switch">
-        <button type="button" role="switch" aria-checked="true" aria-labelledby="stats-switch-label" class="switch" data-stats-switch disabled>
-          <span class="switch-knob" aria-hidden="true"></span>
-        </button>
-        <span id="stats-switch-label">statistics for this browser: <strong data-stats-state>on</strong></span>
-        <p class="text-sm text-mute" data-stats-note hidden></p>
-        <noscript><p class="text-sm text-mute">With JavaScript off, no statistics are sent at all.</p></noscript>
-      </div>
-
-      <h2 id="counts">View counts and votes</h2>
-      <p>
-        Each post shows how often it has been read. So that a reload doesn’t count twice, a hash of the post, your IP
-        address and browser is kept for 12 hours. The switch above turns this off too.
-      </p>
-      <p>
-        You can vote on a post without signing in. A salted hash of your IP address is stored with the vote so you can only
-        vote once. It stays as long as the vote does; taking the vote back deletes it.
-      </p>
-      <p>The legal basis is my legitimate interest in honest counts (Art. 6(1)(f) GDPR).</p>
-
-      <h2 id="comments">Comments and signing in</h2>
-      <p>
-        You only need to sign in to comment. When you sign in with GitHub or Discord, it tells the site your account’s id,
-        name, picture address and, for GitHub, your username. The site also checks how old the account is, so a brand new
-        one has its first comment approved by hand. It keeps your account, your comments, and your votes and reports on
-        comments.
-      </p>
-      <p>
-        A cookie called <InlineCode>sid</InlineCode> keeps you signed in for 30 days, or until you sign out. While you sign in, a
-        second cookie (<InlineCode>oauth</InlineCode>) holds the sign-in for 10 minutes.
-      </p>
-      <p>
-        Comments are public, with your name and picture. The pictures load from GitHub’s and Discord’s servers, so when
-        comments are shown, those servers see your IP address. For what GitHub and Discord do with your data, see their
-        own <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>{' '}
-        and <a href="https://discord.com/privacy">Discord</a> privacy policies.
-      </p>
-      <p>
-        You can delete your own comments from their menu; the text is removed. To have your account and everything you
-        wrote removed, email me.
-      </p>
-      <p>
-        The legal basis is providing the comments you signed in for (Art. 6(1)(b) GDPR), and for moderation, my
-        legitimate interest in keeping them free of spam and abuse (Art. 6(1)(f) GDPR).
-      </p>
-
-      <h2 id="limits">Rate limits</h2>
-      <p>
-        To stop floods of votes, comments or fake page views, the server counts requests per IP address for a minute at a
-        time. The count is held by Cloudflare and never written to the database. The legal basis is my legitimate interest
-        in keeping the site safe (Art. 6(1)(f) GDPR).
+        Cloudflare hosts the site, its server and its database. It sees IP addresses to deliver pages and to limit floods of
+        requests, and handles them for me under its data processing agreement. It is a US company; transfers are covered by
+        the EU–US Data Privacy Framework and standard contractual clauses.
       </p>
 
       <h2 id="browser">In your browser</h2>
-      <p>The site keeps a few things in your browser so its features work. None of them is sent anywhere.</p>
-      <ul>
-        <li><InlineCode>theme</InlineCode>: light or dark, if you picked one</li>
-        <li><InlineCode>search-recent</InlineCode>: the last few things you opened from search</li>
-        <li><InlineCode>no-stats</InlineCode>: if you switched the statistics off</li>
-        <li>comment drafts, until the tab is closed</li>
-        <li><InlineCode>dots-in</InlineCode>: that the dots on the front page have already come in on this visit</li>
-      </ul>
+      <p>
+        Kept locally and never sent: your theme and a few display settings, recent searches, unsent comment drafts, and the
+        switch above.
+      </p>
 
       <h2 id="rights">Your rights</h2>
       <p>
-        You can ask what I have about you, and have it corrected, deleted or handed over, or object to how it’s used. Email
-        me. The statistics are kept so they can’t be traced to a person, so I usually can’t find yours, but the switch
-        above stops them. You can also complain to a data protection authority, for example the one where you live.
+        Statistics, counts, votes and hosting rest on my legitimate interest in running the site and knowing how it is read
+        (Art. 6(1)(f) GDPR); comments on providing what you signed in for (Art. 6(1)(b)). You can ask for a copy of your
+        data, have it corrected or deleted, or object to its use: email me. You can also complain to a data protection
+        authority.
       </p>
     </div>
   </div>
 </Base>
 
 <style>
-  .stats-switch {
+  /* A row like the bar under a post's title: hairlines above and below, the label at one end and the switch at the other. */
+  .count-row {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.5rem 1rem;
+    justify-content: space-between;
+    gap: 1rem;
+    min-height: 3.25rem;
+    margin-top: 1.25rem;
+    border-block: 1px solid var(--line);
+    color: var(--ink);
   }
-  .stats-switch p {
-    margin: 0;
+  .count-state {
+    margin-left: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: var(--text-xs);
+    color: var(--mute);
+  }
+  .count-note {
+    margin-top: 0.6rem;
+    font-size: var(--text-sm);
+    color: var(--mute);
   }
   /* A switch that shows which way it is: filled and to the right when on, hollow and to the left when off. */
   .switch {
@@ -223,7 +188,7 @@ const changed = '2026-12-17';
       if (off === null) {
         button.disabled = true;
         note.hidden = false;
-        note.textContent = 'This browser blocks site storage, so the switch can’t be saved here.';
+        note.textContent = ' This browser blocks site storage, so the switch can’t be saved here.';
         return;
       }
       button.disabled = false;
