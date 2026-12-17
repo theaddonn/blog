@@ -158,5 +158,9 @@ const commands = {
     <CommandMenu client:idle {...commands} transition:persist="command-menu" />
     {/* Short notices ("link copied"), filled by src/lib/notice.ts. In the page before its text, so screen readers read it out. */}
     <div id="notices" role="status" aria-live="polite" transition:persist="notices"></div>
+    {/* The site's own statistics: what is read, and how far. Nothing is stored in the browser for it (see /privacy). */}
+    <script>
+      import '@/lib/stats/track';
+    </script>
   </body>
 </html>

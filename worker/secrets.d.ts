@@ -6,6 +6,8 @@ interface Env {
   DISCORD_CLIENT_ID: string;
   DISCORD_CLIENT_SECRET: string;
   IP_SALT: string;
+  /** Lets a program read /api/stats without signing in. Optional: without it only the author's sign-in works. */
+  STATS_TOKEN?: string;
   /** Local only: skip checking that a post exists, as dist/ may be older than the posts. */
   SKIP_POST_CHECK: string;
 }

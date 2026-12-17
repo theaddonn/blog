@@ -1,0 +1,55 @@
+---
+/**
+ * The author's view of who reads what. The numbers come from /api/stats after load, behind the
+ * author's sign-in; the page itself only knows the posts, so it can name them and their sections.
+ */
+import { render } from 'astro:content';
+import Base from '@/layouts/Base.astro';
+import PageHeader from '@/components/PageHeader.astro';
+import Stats from '@/components/react/stats/Stats';
+import { getWriting, href, isoDate, readingMinutes } from '@/lib/site';
+import '@/styles/stats.css';
+
+const posts = await Promise.all(
+  (await getWriting()).map(async (entry) => {
+    const { headings } = await render(entry);
+    return {
+      id: entry.id,
+      title: entry.data.title,
+      date: isoDate(entry.data.date),
+      minutes: readingMinutes(entry.body),
+      // Named as in the post's contents list: a trailing "(Verified …)" is left out there too.
+      headings: headings
+        .filter((heading) => heading.depth === 2)
+        .map(({ slug, text }) => ({ slug, text: text.replace(/\s*\(verified[^)]*\)$/i, '') })),
+    };
+  }),
+);
+const origin = new URL(href('/'), Astro.site).href.replace(/\/$/, '');
+---
+
+<Base title="Stats" noindex>
+  <PageHeader title="Stats" />
+  <section class="container-page mt-6 pb-16">
+    <Stats posts={posts} origin={origin} base={href('/')} client:only="react" />
+  </section>
+</Base>
+
+<script>
+  import { isStatsPath, loadedInFull } from '@/components/react/stats/page';
+
+  // The statistics page has stricter rules for what may load than the rest of the site, and the
+  // browser fixes those rules when a page is loaded in full. So going to or from it is always a
+  // full load, never the router swapping the page in place.
+  document.addEventListener('astro:before-preparation', (event) => {
+    const here = (url: URL) => isStatsPath(url.pathname);
+    if (here(event.from) !== here(event.to)) {
+      event.preventDefault();
+      location.href = event.to.href;
+    }
+  });
+
+  // The listener above only exists once this page has run, so arriving here from another page (a
+  // link, or the back button) is still a swap. That is caught here, and the page loaded again in full.
+  if (!loadedInFull()) location.reload();
+</script>

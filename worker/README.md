@@ -7,6 +7,7 @@ The site is static, but a few things need a server: signing in, comments, votes 
 | `index.ts` | Routes, the origin check on writes and the per-IP rate limit. |
 | `auth.ts` | GitHub and Discord sign-in (OAuth in a popup) and sessions. |
 | `comments.ts` | Comments, replies, votes, views, reports and moderation, with the spam rules. |
+| `stats.ts` | Statistics for the author: what was opened, by whom, from where, and how far it was read. |
 | `migrations/` | The D1 database schema. Add a new numbered file to change it. Never edit one that has been applied. |
 
 The comment UI is in `src/components/react/discussion/`. Type-check the Worker with `pnpm types && tsc -p worker` (the first part generates the binding types from `wrangler.jsonc`).
@@ -25,6 +26,32 @@ The comment UI is in `src/components/react/discussion/`. Type-check the Worker w
 
 The GitHub account in `ADMIN_GITHUB_ID` is the site author. Signed in as that account, every post shows the comments waiting for approval, with approve, remove and ban buttons on each comment.
 
+## Statistics
+
+The author's dashboard is at `/stats` (sign in with the GitHub account in `ADMIN_GITHUB_ID`). The same numbers are at `GET /api/stats?days=30`, as JSON or, with `&format=md`, as a page of Markdown; `&post=<slug>` narrows them to one post and adds how far its readers got, and `&own=1` includes the author's own visits. A program reads them with `Authorization: Bearer $STATS_TOKEN`.
+
+Where the rows come from:
+
+- A browser reports its own page view from the page's script (`src/lib/stats/track.ts`, `POST /api/hit`), then adds to it (`POST /api/hit/<id>`): seconds in use, how far down the text it got, seconds under each heading of a post, and what was done (a share, a link followed out, a figure used).
+- What only fetches (a crawler, a link preview, a feed reader, a script) is logged by the Worker when it fetches a page, the feed, a post's Markdown or `llms.txt`, under its class (`ai`, `search`, `preview`, `feed`, `seo`, `monitor`, `tool`, `automated`, `bot`) and its name.
+- A link can say where it was posted: `?s=discord` (or `utm_source`, `ref`). The page reads the tag and takes it off its address. The share button adds `?s=share`.
+
+What is kept, and what isn't (`/privacy` tells readers the same):
+
+- No IP address and no user-agent string. From them only: country, device type, operating system and browser family. The window's width is kept to the nearest 50 pixels.
+- To count different people, a hash of IP and browser with a random salt. The salt changes every 30 days and the old one is deleted, so a hash can't be tied to an address afterwards, or to the same person in the next period.
+- No cookie and nothing in the browser's storage. `localStorage['no-stats'] = '1'` (the switch on `/privacy`) turns the reporting off for that browser, and the public view count with it; so does a browser's Global Privacy Control signal.
+- Rows are deleted after 400 days.
+
+Everything a browser or a crawler sends is checked and cut to size before it is stored, and it is only ever shown as text (in the Markdown report, as `code`, so it can't be markup or pass for an instruction). An event has to be one of a fixed set of names with a detail of the right shape (`EVENTS` in `stats.ts`); a view takes 40 events and 60 reports. Reports have their own per-IP limit (`STATS_LIMIT`), so reading can't use up the limit for votes and comments, and there is a ceiling on the rows a day may add, so a flood can't use up the database's writes.
+
+How some numbers are counted:
+
+- A visitor's id is the same for 30 days at most, and all ids start over on fixed 30-day boundaries. Returning visitors are therefore undercounted, and so are people behind one address with identical phones.
+- Seconds are counted while the page is showing and something has moved in the last minute.
+- Depth is how far down the text someone got by reading on a screen at a time. A jump to the comments, or a reload that comes back up at the end, doesn't count as having read it.
+- "Read to the end", "left within 10 seconds" and average depth are counted over views that began a reading: not reloads, and not steps back to a page.
+
 ## Running it locally
 
 ```sh
@@ -42,6 +69,7 @@ GITHUB_CLIENT_ID=...
 GITHUB_CLIENT_SECRET=...
 DISCORD_CLIENT_ID=...
 DISCORD_CLIENT_SECRET=...
+STATS_TOKEN=...            # any long random string, to read /api/stats without signing in
 ```
 
 Sign-in only works locally if the OAuth app allows `http://localhost:4321/api/auth/<github|discord>/callback`. A GitHub OAuth app takes only one callback URL, so local testing needs a second GitHub app.
@@ -52,6 +80,6 @@ Sign-in only works locally if the OAuth app allows `http://localhost:4321/api/au
 pnpm run deploy   # build, apply new migrations to the live database, deploy
 ```
 
-Secrets are set once with `wrangler secret put <NAME>`: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET` and `IP_SALT` (any long random string; changing it resets who has voted).
+Secrets are set once with `wrangler secret put <NAME>`: `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET`, `DISCORD_CLIENT_ID`, `DISCORD_CLIENT_SECRET`, `IP_SALT` (any long random string; changing it resets who has voted) and `STATS_TOKEN` (any long random string; lets a program read the statistics).
 
 Look at the live database with `wrangler d1 execute theaddonn-site --remote --command "SELECT ..."`.

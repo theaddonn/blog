@@ -8,6 +8,7 @@
 import { Eye, Forward, MessageCircle } from 'lucide-react';
 import { compact } from '@/lib/format';
 import { notice } from '@/lib/notice';
+import { track } from '@/lib/stats/track';
 import { api, shownCount, update, useDiscussion, type Votes } from './api';
 import { pageUrl, shareLink } from './share';
 import { VoteControl } from './VoteControl';
@@ -56,6 +57,7 @@ export function PostVotes({ post }: { post: string }) {
   async function vote(value: 1 | -1) {
     const before = votes!;
     const next = before.mine === value ? 0 : value;
+    track('vote', next === 0 ? 'taken back' : next === 1 ? 'up' : 'down');
     // Show it straight away; put it back if the server says no.
     update((current) => ({ ...current, votes: { ...before, mine: next, score: before.score - before.mine + next } }));
     try {

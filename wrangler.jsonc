@@ -11,9 +11,10 @@
     "directory": "./dist",
     "binding": "ASSETS",
     "not_found_handling": "404-page",
-    // The API, and the pages (so Discord can be given the dark share card; see worker/index.ts).
+    // The API, and the pages, the feed and the text for agents: Discord is given the dark share card, and
+    // what crawlers and previews fetch is counted (see worker/index.ts).
     // Everything else is served straight from dist/ without running the Worker.
-    "run_worker_first": ["/api/*", "/", "/about", "/about/", "/writing", "/writing/*"],
+    "run_worker_first": ["/api/*", "/", "/about", "/about/", "/privacy", "/privacy/", "/writing", "/writing/*", "/rss.xml", "/llms.txt", "/llms-full.txt"],
   },
   "routes": [
     { "pattern": "theaddonn.dev", "custom_domain": true },
@@ -27,12 +28,17 @@
     },
   ],
   // Per-IP limits on anything that writes. Periods can only be 10 or 60 seconds.
-  "ratelimits": [{ "name": "WRITE_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } }],
+  "ratelimits": [
+    { "name": "WRITE_LIMIT", "namespace_id": "1001", "simple": { "limit": 20, "period": 60 } },
+    // Page views reported for the statistics, and reads of them.
+    { "name": "STATS_LIMIT", "namespace_id": "1002", "simple": { "limit": 90, "period": 60 } },
+  ],
   "vars": {
     "SITE_ORIGIN": "https://theaddonn.dev",
     "ADMIN_GITHUB_ID": "127942625",
   },
   // Secrets, set with `wrangler secret put`: GITHUB_CLIENT_ID, GITHUB_CLIENT_SECRET, DISCORD_CLIENT_ID,
-  // DISCORD_CLIENT_SECRET, IP_SALT.
-  "observability": { "enabled": true },
+  // DISCORD_CLIENT_SECRET, IP_SALT, STATS_TOKEN.
+  // Errors the Worker logs itself are kept; a line for every request, with its headers, is not.
+  "observability": { "enabled": true, "logs": { "invocation_logs": false } },
 }
