@@ -94,9 +94,64 @@ function kindOf(path: string, response: Response): Kind | undefined {
  * And no app says which theme its reader uses, but Discord says who it is, and nearly everyone there
  * reads on a dark ground: it is pointed at the dark version of the page's share card (src/lib/og/).
  */
+/** The site's author, signed in. Only a request that carries a session costs a look at it. */
+async function isAuthor(request: Request, env: Env) {
+  if (!/(^|;\s*)sid=/.test(request.headers.get('cookie') ?? '')) return false;
+  try {
+    return (await currentUser(request, env))?.role === 'admin';
+  } catch {
+    return false;
+  }
+}
+
+/** The same request, asking for the page whatever the browser already holds: a page that is added to has to arrive whole. */
+function afresh(request: Request) {
+  const headers = new Headers(request.headers);
+  headers.delete('if-none-match');
+  headers.delete('if-modified-since');
+  return new Request(request, { headers });
+}
+
+/**
+ * What the author gets and nobody else does: a link to the statistics in the header and the footer,
+ * and on a post a link to that post's. Added here, on the way out, so nothing about it is in the
+ * pages or the scripts that everyone is sent.
+ */
+function forAuthor(response: Response, post: string | undefined) {
+  const link = (address: string, classes: string, words = 'stats') => `<a href="${address}" data-astro-reload class="${classes}">${words}</a>`;
+  const headers = new Headers(response.headers);
+  headers.set('cache-control', 'private, no-store');
+  headers.delete('etag');
+  headers.delete('last-modified');
+  let page = new HTMLRewriter()
+    .on('header nav[aria-label="Main"]', {
+      element(nav) {
+        // Not on a phone, where the header has no room left; the footer has it there.
+        nav.append(link('/stats/', 'nav-link hit inline-flex h-11 items-center text-sm text-mute transition-colors hover:text-ink max-sm:hidden', '<span>stats</span>'), { html: true });
+      },
+    })
+    .on('footer ul', {
+      element(list) {
+        list.append(`<li>${link('/stats/', 'link tap')}</li>`, { html: true });
+      },
+    });
+  if (post) {
+    page = page.on('article .post-meta .meta-row', {
+      element(row) {
+        row.append(`<span class="meta-item">${link(`/stats/?post=${post}`, 'link')}</span>`, { html: true });
+      },
+    });
+  }
+  return page.transform(new Response(response.body, { status: response.status, headers }));
+}
+
 async function page(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-  const response = await env.ASSETS.fetch(request);
   const url = new URL(request.url);
+  const author = await isAuthor(request, env);
+  // The statistics page is there for its author. To anyone else the address has no page.
+  const hidden = /^\/stats(\/|\.|$)/.test(url.pathname) && !author;
+  const asked = hidden ? new Request(new URL('/-/no-such-page', url), { headers: request.headers }) : author ? afresh(request) : request;
+  const response = await env.ASSETS.fetch(asked);
   // No further than a user-agent can sensibly be long: the patterns it is matched against are many.
   const agent = (request.headers.get('user-agent') ?? '').slice(0, 512);
   const kind = request.method === 'GET' ? kindOf(url.pathname, response) : undefined;
@@ -106,6 +161,7 @@ async function page(request: Request, env: Env, ctx: ExecutionContext): Promise<
     if (post && classify(agent).class !== 'person') quietly(countView(request, env, post));
     quietly(logFetch(request, env, kind, url));
   }
+  if (author && response.headers.get('content-type')?.includes('text/html')) return forAuthor(response, kind === 'page' ? url.pathname.match(/^\/writing\/([a-z0-9-]+)\/?$/)?.[1] : undefined);
   if (kind !== 'page' || !/Discordbot/i.test(agent)) return response;
   return new HTMLRewriter()
     .on('meta[property="og:image"], meta[name="twitter:image"]', {

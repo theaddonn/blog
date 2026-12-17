@@ -132,6 +132,9 @@ export const EVENT_GROUPS: { name: string; title: string; detail: string }[] = [
   { name: 'vote', title: 'votes', detail: 'which way' },
   { name: 'comment', title: 'comments written', detail: 'kind' },
   { name: 'theme', title: 'theme switches', detail: 'which' },
+  { name: 'search-none', title: 'searches that found nothing', detail: 'searched for' },
+  { name: 'search-left', title: 'searches left without opening a result', detail: 'searched for' },
+  { name: 'search', title: 'searches that opened a result', detail: 'searched for' },
 ];
 
 /** How a recent row arrived, as words. */

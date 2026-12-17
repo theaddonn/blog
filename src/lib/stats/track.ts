@@ -110,8 +110,8 @@ function begin() {
     history.replaceState(history.state, '', url);
   }
 
-  // The statistics page itself is not a page anyone reads.
-  if (statsOff() || path.startsWith('/stats')) {
+  // A page can ask not to be counted (the author's own pages).
+  if (statsOff() || document.querySelector('[data-untracked]')) {
     view = undefined;
     return;
   }
