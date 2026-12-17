@@ -1,7 +1,7 @@
 /** The part of the page that is always open: the headline numbers, the days, and the top of three lists. */
 
 import type { Stats } from '@/lib/stats/types';
-import { ChartOrTable, DayChart, SplitBar } from './charts';
+import { ChartOrTable, DayChart } from './charts';
 import { dayLabel, duration, num, pct } from './format';
 import { className, sourceLabel } from './labels';
 import { BarList, DataTable } from './tables';
@@ -10,9 +10,8 @@ import type { PostInfo } from './Stats';
 interface Figure {
   label: string;
   value: string;
-  note: string;
-  /** How it compares with the range of the same length just before. */
-  change?: string;
+  /** One quiet line: the change on the range before, or what the number is of. */
+  note?: string;
 }
 
 /** "+12%" from one count to the next; "new" when there was none before. */
@@ -28,67 +27,42 @@ function pointsOf(now: number, before: number): string {
   return `${points > 0 ? '+' : points < 0 ? '−' : '±'}${Math.abs(points)} pts`;
 }
 
-/** The handful of numbers the page leads with, in three groups. */
+/** The handful of numbers the page leads with: each a number, its name, and at most one quiet note. */
 export function Headline({ data }: { data: Stats }) {
   const t = data.totals;
   const p = data.previous;
   const requests = t.views + t.machines;
-  // Nothing is compared when there's no older data to compare with. What the change is against is
-  // said once, beside the group's name, so each figure's note stays one short line.
+  // Changes are only shown when there's older data to compare with, and what they're against is said once, under the row.
   const before = p.views > 0;
   const vs = (now: number, then: number) => (before ? changeOf(now, then) : undefined);
   const rate = (part: number, whole: number) => (whole ? part / whole : 0);
 
-  const groups: { name: string; figures: Figure[] }[] = [
+  const figures: Figure[] = [
+    { label: 'views', value: num(t.views), note: vs(t.views, p.views) },
+    { label: 'visits', value: num(t.visits), note: vs(t.visits, p.visits) },
+    { label: 'visitors', value: num(t.visitors), note: vs(t.visitors, p.visitors) },
+    { label: 'returning', value: pct(t.returning, t.visitors), note: `${num(t.returning)} of ${num(t.visitors)}` },
+    { label: 'time on a post', value: duration(t.seconds) },
     {
-      name: 'people',
-      figures: [
-        { label: 'views', value: num(t.views), note: 'pages opened', change: vs(t.views, p.views) },
-        { label: 'visits', value: num(t.visits), note: 'from outside', change: vs(t.visits, p.visits) },
-        { label: 'visitors', value: num(t.visitors), note: 'different people', change: vs(t.visitors, p.visitors) },
-        { label: 'returning', value: pct(t.returning, t.visitors), note: `${num(t.returning)} of ${num(t.visitors)} came back` },
-      ],
+      label: 'read to the end',
+      value: pct(t.finished, t.postReads),
+      note: before && p.postReads ? pointsOf(rate(t.finished, t.postReads), rate(p.finished, p.postReads)) : `of ${num(t.postReads)}`,
     },
-    {
-      name: 'reading',
-      figures: [
-        { label: 'time on a post', value: duration(t.seconds), note: 'on average' },
-        {
-          label: 'read to the end',
-          value: pct(t.finished, t.postReads),
-          note: `of ${num(t.postReads)} readings`,
-          change: before && p.postReads ? pointsOf(rate(t.finished, t.postReads), rate(p.finished, p.postReads)) : undefined,
-        },
-      ],
-    },
-    {
-      name: 'machines',
-      figures: [{ label: 'fetches', value: num(t.machines), note: `${pct(t.machines, requests)} of requests` }],
-    },
+    { label: 'machine fetches', value: num(t.machines), note: `${pct(t.machines, requests)} of requests` },
   ];
 
   return (
     <div className="stats-headline">
-      {groups.map((group) => (
-        <section key={group.name} className="stats-group" aria-label={group.name}>
-          <h2 className="stats-group-name">
-            {group.name}
-            {before && group.figures.some((figure) => figure.change) && (
-              <span className="stats-group-note">changes on the {data.range.days} days before</span>
-            )}
-          </h2>
-          <dl className="stats-figures">
-            {group.figures.map((figure) => (
-              <div key={figure.label} className="stats-figure">
-                <dt>{figure.label}</dt>
-                <dd className="stats-figure-value">{figure.value}</dd>
-                <dd className="stats-figure-note mono">{figure.note}</dd>
-                {figure.change && <dd className="stats-figure-note mono">{figure.change}</dd>}
-              </div>
-            ))}
-          </dl>
-        </section>
-      ))}
+      <dl className="stats-figures">
+        {figures.map((figure) => (
+          <div key={figure.label} className="stats-figure">
+            <dt>{figure.label}</dt>
+            <dd className="stats-figure-value">{figure.value}</dd>
+            {figure.note && <dd className="stats-figure-note mono">{figure.note}</dd>}
+          </div>
+        ))}
+      </dl>
+      {before && <p className="stats-caption">changes are against the {data.range.days} days before</p>}
     </div>
   );
 }
@@ -135,6 +109,7 @@ export function Tops({ data, posts, onPick }: { data: Stats; posts: Map<string, 
         <BarList
           caption="Posts by views"
           head={['post', 'views', 'visitors']}
+          wideExtras
           total={t.postViews}
           limit={5}
           rows={data.posts.map((post) => {
@@ -158,6 +133,7 @@ export function Tops({ data, posts, onPick }: { data: Stats; posts: Map<string, 
         <BarList
           caption="How visits arrived"
           head={['from', 'visits', 'visitors']}
+          wideExtras
           total={t.visits}
           limit={5}
           rows={data.sources.map((row) => {
@@ -171,14 +147,15 @@ export function Tops({ data, posts, onPick }: { data: Stats; posts: Map<string, 
         <h2 id="stats-top-machines" className="stats-heading">
           people and machines
         </h2>
-        <SplitBar
-          label="All requests"
-          parts={[
-            { name: 'people', value: t.views, tone: 'accent' },
-            { name: 'machines', value: t.machines, tone: 'mute' },
+        <BarList
+          caption="All requests: people and machines"
+          head={['who', 'requests']}
+          rows={[
+            { key: 'people', label: 'people', value: t.views },
+            { key: 'machines', label: 'machines', value: t.machines, tone: 'mute' },
           ]}
         />
-        <div className="mt-5">
+        <div className="stats-gap">
           <BarList
             caption="Machine fetches by kind of machine"
             head={['machines', 'fetches']}

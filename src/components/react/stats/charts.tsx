@@ -127,7 +127,7 @@ export function DayChart({ days }: { days: Stats['days'] }) {
         {/* Visitors per day don't add up (one person can come on several days), so with no day picked the line is only named. */}
         {day ? <Reading mark="line" value={num(day.visitors)} name="visitors" /> : <Reading mark="line" value="" name="visitors a day" />}
         <Reading mark="machine" value={num(day ? day.machines : totals.machines)} name="machine fetches" />
-        <span className="stats-readout-when mono">{day ? dayLabel(day.day) : `${n} days · pick one`}</span>
+        <span className="stats-readout-when mono">{day ? dayLabel(day.day) : `${n} days · pick a day`}</span>
       </p>
       {width > 0 && (
         <svg
@@ -381,29 +381,3 @@ export function WeekGrid({ week }: { week: number[] }) {
 }
 
 export const weekRows = ROWS.map((day) => ({ day, name: WEEKDAYS[day]! }));
-
-/** One whole split in two or more parts: a thin bar, then each part's name, count and share. */
-export function SplitBar({ parts, label }: { parts: { name: string; value: number; tone: 'accent' | 'mute' }[]; label: string }) {
-  const total = parts.reduce((sum, part) => sum + part.value, 0);
-  return (
-    <div>
-      <div className="stats-split" role="img" aria-label={`${label}: ${parts.map((p) => `${p.name} ${num(p.value)}, ${pct(p.value, total)}`).join('; ')}`}>
-        {parts
-          .filter((part) => part.value > 0)
-          .map((part) => (
-            <span key={part.name} data-tone={part.tone} style={{ flexGrow: part.value }} />
-          ))}
-      </div>
-      <ul className="stats-split-legend">
-        {parts.map((part) => (
-          <li key={part.name}>
-            <span className="stats-key stats-key-bar" data-tone={part.tone} aria-hidden="true" />
-            <span className="mono stats-split-value">{num(part.value)}</span>
-            <span>{part.name}</span>
-            <span className="mono text-mute">{pct(part.value, total)}</span>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
