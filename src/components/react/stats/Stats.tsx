@@ -14,16 +14,9 @@ import { Days, Headline, Tops } from './Overview';
 import { PostDetail } from './PostDetail';
 import { AllNumbers, Audience, Engagement, Interactions, Machines, Missing, Paths, PostsTable, Recent } from './sections';
 import { RANGES, readQuery, useOpenFolds, useStats, type Query } from './useStats';
+import type { PostInfo } from '@/lib/stats/types';
 
-export interface PostInfo {
-  id: string;
-  title: string;
-  /** 2026-12-12 */
-  date: string;
-  minutes: number;
-  /** The post's h2 headings in order, to name the sections readers spent time in. */
-  headings: { slug: string; text: string }[];
-}
+export type { PostInfo };
 
 interface Props {
   posts: PostInfo[];
@@ -188,7 +181,7 @@ function Content({ data, query, posts, origin, base, pick }: ContentProps) {
           {
             id: 'post',
             title: post.title,
-            hint: 'how far readers got, time per section, links to share',
+            hint: 'how far readers got, time per section, where they went next, links to share',
             body: () => <PostDetail data={data} post={post} origin={origin} />,
           },
         ]
@@ -196,7 +189,7 @@ function Content({ data, query, posts, origin, base, pick }: ContentProps) {
     { id: 'numbers', title: 'every number', hint: 'all the totals, with what they count', body: () => <AllNumbers data={data} /> },
     { id: 'posts', title: 'posts in full', hint: 'every column, sortable', body: () => <PostsTable data={data} posts={posts} onPick={choose} /> },
     { id: 'audience', title: 'audience', hint: 'countries, devices, systems, browsers, screens, theme, languages', body: () => <Audience data={data} /> },
-    { id: 'engagement', title: 'engagement', hint: 'how long views lasted, and when in the week', body: () => <Engagement data={data} /> },
+    { id: 'engagement', title: 'engagement', hint: 'how long views lasted, reading by device and by source, when in the week', body: () => <Engagement data={data} /> },
     { id: 'interactions', title: 'interactions', hint: 'shares, links out, copies, figures, contents', body: () => <Interactions data={data} /> },
     { id: 'paths', title: 'paths', hint: 'every page, and page to page', body: () => <Paths data={data} /> },
     { id: 'machines', title: 'machines in full', hint: 'every crawler by kind, and what they fetched', body: () => <Machines data={data} /> },

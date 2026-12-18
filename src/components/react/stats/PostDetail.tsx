@@ -6,7 +6,7 @@ import type { Stats } from '@/lib/stats/types';
 import { ChartOrTable, ReachChart } from './charts';
 import { duration, num, pct } from './format';
 import { SHARE_TAGS } from './labels';
-import { BarList, DataTable } from './tables';
+import { BarList, DataTable, Path } from './tables';
 import type { PostInfo } from './Stats';
 
 const TAG = /^[a-z0-9._-]{1,40}$/;
@@ -30,9 +30,14 @@ export function PostDetail({ data, post, origin }: Props) {
       {row && (
         <p className="stats-facts mono">
           <span>{num(views)} views</span>
-          <span>{duration(row.seconds)} on average</span>
-          <span>{pct(row.seconds, post.minutes * 60)} of its {post.minutes} min reading time</span>
+          <span title="of its readings: the middle one, and their mean">
+            {duration(row.median)} median, {duration(row.mean)} mean
+          </span>
+          <span>takes {post.minutes} min to read</span>
           <span>{pct(row.finished, row.reads)} of {num(row.reads)} readings to the end</span>
+          {row.through !== null && (
+            <span title="reached the end, having spent at least half its reading time in the text">{pct(row.through, row.reads)} read through</span>
+          )}
           <span>{pct(row.glances, row.reads)} left within 10 s</span>
         </p>
       )}
@@ -73,6 +78,22 @@ export function PostDetail({ data, post, origin }: Props) {
         </section>
       </div>
 
+      <section className="stats-block" aria-labelledby="stats-next">
+        <h3 id="stats-next" className="stats-subheading">
+          where readers went next <span className="stats-heading-note">share of its views</span>
+        </h3>
+        {detail && detail.next.length > 0 ? (
+          <BarList
+            caption="Pages readers went on to from this post"
+            head={['page', 'times']}
+            total={views}
+            rows={detail.next.map((next) => ({ key: next.path, label: <Path value={next.path} />, value: next.count }))}
+          />
+        ) : (
+          <p className="stats-none">nobody went on to another page</p>
+        )}
+      </section>
+
       <section className="stats-block" aria-labelledby="stats-share">
         <h3 id="stats-share" className="stats-subheading">
           links to share
@@ -83,15 +104,17 @@ export function PostDetail({ data, post, origin }: Props) {
   );
 }
 
-/** Every heading in the post's order, with the views that spent time under it. */
+/**
+ * Every section in the post's order, with the views that spent time in it: the API sends them in
+ * order and named. Ids the post no longer has (a renamed heading) come last, under the id they were
+ * counted by.
+ */
 function Sections({ data, post, views }: { data: Stats; post: PostInfo; views: number }) {
-  const seen = new Map((data.detail?.sections ?? []).map((section) => [section.id, section]));
-  const known = [{ slug: '_intro', text: 'before the first heading' }, ...post.headings];
-  const rows = [
-    ...known.map((heading) => ({ id: heading.slug, title: heading.text, raw: false, ...(seen.get(heading.slug) ?? { views: 0, seconds: 0 }) })),
-    // Ids the post no longer has (a renamed heading) go last, under the id they were counted by.
-    ...[...seen.values()].filter((s) => !known.some((h) => h.slug === s.id)).map((s) => ({ ...s, title: s.id, raw: true })),
-  ];
+  const names = new Map(post.headings.map((heading) => [heading.slug, heading.text]));
+  const rows = (data.detail?.sections ?? []).map((section) => {
+    const title = section.title ?? names.get(section.id);
+    return { ...section, title: title ?? section.id, raw: !title };
+  });
 
   return (
     <BarList

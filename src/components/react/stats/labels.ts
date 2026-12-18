@@ -129,6 +129,7 @@ export const EVENT_GROUPS: { name: string; title: string; detail: string }[] = [
   { name: 'toc', title: 'contents clicks', detail: 'heading' },
   { name: 'anchor', title: 'heading links', detail: 'heading' },
   { name: 'figure', title: 'figures used', detail: 'figure' },
+  { name: 'next', title: 'cards to another post followed', detail: 'which' },
   { name: 'vote', title: 'votes', detail: 'which way' },
   { name: 'comment', title: 'comments written', detail: 'kind' },
   { name: 'theme', title: 'theme switches', detail: 'which' },

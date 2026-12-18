@@ -1,5 +1,18 @@
 /** What GET /api/stats answers with (worker/stats.ts), and the dashboard draws (src/components/react/stats/). */
 
+/** A post as the statistics know it, from the build (src/lib/stats/posts.ts). */
+export interface PostInfo {
+  id: string;
+  title: string;
+  /** 2026-12-12 */
+  date: string;
+  /** How long it takes to read: in whole minutes as written on the post, and in seconds. */
+  minutes: number;
+  seconds: number;
+  /** The post's h2 headings in order, to name the sections readers spent time in. */
+  headings: { slug: string; text: string }[];
+}
+
 /** A row of a breakdown: how many page views, by how many different people. */
 export interface Share {
   label: string;
@@ -23,6 +36,26 @@ export interface PostStats {
   finished: number;
   /** Readings that ended within 10 seconds. */
   glances: number;
+  /**
+   * The middle reading's seconds on the page (half stayed longer, half shorter), and the mean of the
+   * same readings. A few long stays pull the mean up, not the median. `seconds` above is another
+   * count: over every view that stayed at all, reloads included.
+   */
+  median: number;
+  mean: number;
+  /**
+   * Readings that reached the end and spent at least half the post's reading time in its text: read,
+   * rather than scrolled through. Null when the post's length isn't known (it is no longer on the site).
+   */
+  through: number | null;
+  /** Times someone went from this post to another page of the site, from any view of it. */
+  onward: number;
+  /** Views on a phone. */
+  phone: number;
+  /** From the build: the title, the day it was published, and its reading time in seconds. Null for a post no longer on the site. */
+  title: string | null;
+  published: string | null;
+  toRead: number | null;
   shares: number;
   /** Links followed out of the post. */
   out: number;
@@ -39,6 +72,27 @@ export interface PostStats {
   machines: number;
 }
 
+/** How one group's readings of posts went (a device, a way of arriving). */
+export interface Reading {
+  label: string;
+  /** Post views that began a reading. */
+  reads: number;
+  /** The middle reading's seconds on the page, and the mean of the same readings. */
+  median: number;
+  mean: number;
+  /** Reached the end of the text. */
+  finished: number;
+  /**
+   * Reached the end and spent at least half the post's reading time in its text, out of `sized`:
+   * the readings of posts whose length is known (all of them, unless a post has left the site).
+   * Null when that is none of them.
+   */
+  through: number | null;
+  sized: number;
+  /** Ended within 10 seconds. */
+  glances: number;
+}
+
 export interface Stats {
   /** `since` is when counting began (the oldest row), or null when there is nothing yet. */
   range: { from: number; to: number; days: number; since: number | null };
@@ -52,7 +106,10 @@ export interface Stats {
     visitors: number;
     /** Of those: seen on two or more different days. All ids start over on fixed 30-day boundaries, so this undercounts. */
     returning: number;
-    /** Of those: opened more than one different page. */
+    /**
+     * Of those: opened more than one different page. With one post picked, both this and `returning`
+     * look at the whole site: its visitors who were seen on another day, and who opened another page too.
+     */
     multi: number;
     postViews: number;
     /** Post views that began a reading (not a reload or a step back): what `finished`, `glances` and `depth` are counted over. */
@@ -61,6 +118,15 @@ export interface Stats {
     finished: number;
     /** Readings that ended within 10 seconds. */
     glances: number;
+    /**
+     * The middle reading's seconds on a post, and the mean of the same readings; and the readings
+     * that reached the end having spent at least half the post's reading time in its text, out of
+     * `sized` (readings of posts whose length is known).
+     */
+    median: number;
+    mean: number;
+    through: number | null;
+    sized: number;
     /** Average seconds on a post, of the views that stayed at all; and all seconds read, added up. */
     seconds: number;
     secondsTotal: number;
@@ -92,6 +158,8 @@ export interface Stats {
   durations: { label: string; views: number }[];
   /** Views in each hour of the week, UTC, starting Sunday 00:00: 168 numbers. */
   week: number[];
+  /** How readings of posts went, by device, and by how the visit arrived (for readings that were the visit's first page). */
+  reading: { devices: Reading[]; sources: (Reading & { source: string; referrer: string })[] };
   events: { name: string; detail: string; count: number }[];
   /** Page to page, inside the site. */
   flows: { from: string; to: string; count: number }[];
@@ -117,7 +185,13 @@ export interface Stats {
   detail?: {
     /** Readings that got at least this far: 0%, 10%, … 100% of the text (11 numbers). The first is all the readings looked at. */
     reached: number[];
-    /** Per heading, in the order first seen: views that spent time there, and their average seconds. */
-    sections: { id: string; views: number; seconds: number }[];
+    /**
+     * Per section, in the post's order: views that spent time there, and their average seconds.
+     * `_intro` is the text before the first heading and `_after` what follows the text (the
+     * comments). `title` is null, and the row comes last, for an id the post no longer has.
+     */
+    sections: { id: string; title: string | null; views: number; seconds: number }[];
+    /** Where people went from this post, inside the site, from any view of it. */
+    next: { path: string; count: number }[];
   };
 }
