@@ -18,20 +18,6 @@ export async function getWriting(): Promise<Entry[]> {
   return entries.sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
 }
 
-const WORDS_PER_MINUTE = 220;
-
-/** How long a post takes to read, in seconds. Code blocks don't count: nobody reads them at reading speed. */
-export function readingSeconds(body: string | undefined): number {
-  const prose = (body ?? '').replace(/```[\s\S]*?```/g, ' ');
-  const words = prose.split(/\s+/).filter(Boolean).length;
-  return Math.round((words / WORDS_PER_MINUTE) * 60);
-}
-
-/** The same in whole minutes, as it is written on the post. */
-export function readingMinutes(body: string | undefined): number {
-  return Math.max(1, Math.round(readingSeconds(body) / 60));
-}
-
 export const kindLabel = { post: 'Post', note: 'Note', reference: 'Reference' } as const;
 
 let projectsCache: Promise<Project[]> | undefined;

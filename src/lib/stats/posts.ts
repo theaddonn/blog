@@ -6,19 +6,20 @@
  */
 
 import { render } from 'astro:content';
-import { getWriting, isoDate, readingMinutes, readingSeconds } from '@/lib/site';
+import { readingOf } from '@/lib/reading';
+import { getWriting, isoDate } from '@/lib/site';
 import type { PostInfo } from './types';
 
 export async function postInfos(): Promise<PostInfo[]> {
   return Promise.all(
     (await getWriting()).map(async (entry) => {
-      const { headings } = await render(entry);
+      const [{ headings }, { minutes, seconds }] = await Promise.all([render(entry), readingOf(entry)]);
       return {
         id: entry.id,
         title: entry.data.title,
         date: isoDate(entry.data.date),
-        minutes: readingMinutes(entry.body),
-        seconds: readingSeconds(entry.body),
+        minutes,
+        seconds,
         // Named as in the post's contents list: a trailing "(Verified …)" is left out there too.
         headings: headings
           .filter((heading) => heading.depth === 2)

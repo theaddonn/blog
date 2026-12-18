@@ -13,7 +13,8 @@ import { site } from '@/data/site';
 import { domains } from '@/data/domains';
 import { postMarkdownUrl } from '@/lib/markdown';
 import { postSchema } from '@/lib/seo';
-import { getWriting, href, isoDate, kindLabel, readingMinutes, type Entry } from '@/lib/site';
+import { readingOf } from '@/lib/reading';
+import { getWriting, href, isoDate, kindLabel, type Entry } from '@/lib/site';
 
 export async function getStaticPaths() {
   const writing = await getWriting();
@@ -46,6 +47,7 @@ const linked = new Set([extended, ...extensions].map((other) => other?.id));
 const [older, newer] = [Astro.props.older, Astro.props.newer].map((other) => (other && !linked.has(other.id) ? other : undefined));
 const { data } = entry;
 const { Content, headings } = await render(entry);
+const reading = await readingOf(entry);
 // The contents list on the side only shows the top level of headings.
 // A trailing "(Verified …)" says how sure a section is; in the list it's noise, so it's left to the heading.
 const toc = headings
@@ -59,7 +61,7 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
   { text: kindLabel[data.kind].toLowerCase() },
   { text: isoDate(data.date), mono: true },
   ...(data.updated ? [{ text: `updated ${isoDate(data.updated)}`, mono: true, wide: true }] : []),
-  { text: `${readingMinutes(entry.body)} min`, mono: true },
+  { text: `${reading.minutes} min`, mono: true },
 ];
 ---
 
@@ -71,7 +73,7 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
   section={domains[data.domain].name}
   tags={data.tags}
   markdown={postMarkdownUrl(entry, Astro.site!)}
-  schema={postSchema(Astro.site!, entry)}
+  schema={postSchema(Astro.site!, entry, reading)}
 >
   <article data-domain={data.domain}>
     <div class="container-page pt-10 sm:pt-12">

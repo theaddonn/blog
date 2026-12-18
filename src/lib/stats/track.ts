@@ -5,8 +5,14 @@
  * identifies it; /privacy says what is kept, and has the switch that turns this off.
  */
 
-/** Seconds without a scroll, a key or the pointer before the page counts as left alone. */
+/**
+ * How long without a scroll, a key or the pointer before the page counts as left alone: a minute,
+ * or on a post as long as the text on the screen takes to read slowly, up to five. A desktop screen
+ * holds 300 to 400 words of a post, and reading those takes longer than a minute.
+ */
 const IDLE_AFTER = 60_000;
+const IDLE_AT_MOST = 300_000;
+const SLOW_WORDS_PER_MINUTE = 150;
 /** Reports while the page is still open (seconds in use), so a tab that is never closed still counts. */
 const REPORT_AT = [15, 60, 180, 600, 1800];
 /** The server takes 60 reports for one view. The first few go out whenever there is news; after that at most one a minute. */
@@ -22,6 +28,8 @@ interface View {
   known: Promise<unknown>;
   seconds: number;
   depth: number;
+  /** The words of the post's text, counted when first needed. */
+  words?: number;
   sections: Record<string, number>;
   events: [name: string, detail: string | null][];
   figures: Set<Element>;
@@ -99,6 +107,16 @@ function section() {
   let current = '_intro';
   for (const heading of headings) if (heading.getBoundingClientRect().top <= middle) current = heading.id;
   return current;
+}
+
+/** How long this view may go without a sign of life before its clock stops: see IDLE_AFTER. */
+function patience(current: View) {
+  const prose = document.querySelector<HTMLElement>('article .prose');
+  if (!prose) return IDLE_AFTER;
+  current.words ??= prose.innerText.split(/\s+/).filter(Boolean).length;
+  const box = prose.getBoundingClientRect();
+  const shown = Math.max(0, Math.min(box.bottom, innerHeight) - Math.max(box.top, 0)) / Math.max(1, box.height);
+  return Math.min(IDLE_AT_MOST, Math.max(IDLE_AFTER, ((current.words * shown) / SLOW_WORDS_PER_MINUTE) * 60_000));
 }
 
 function begin() {
@@ -212,7 +230,9 @@ export function track(name: string, detail: string | null = null) {
 }
 
 function tick() {
-  if (!view || arriving || document.visibilityState !== 'visible' || Date.now() - active > IDLE_AFTER) return;
+  if (!view || arriving || document.visibilityState !== 'visible') return;
+  const still = Date.now() - active;
+  if (still > IDLE_AFTER && still > patience(view)) return;
   view.seconds++;
   measure(view);
   const under = section();
