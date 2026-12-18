@@ -3,7 +3,8 @@ import { render } from 'astro:content';
 import { DOMAIN_IDS, domains, type DomainId } from '@/data/domains';
 import { repoUrl, type Project } from '@/data/projects';
 import type { AreaDoc, PageDoc, PostDoc, ProjectDoc, SearchDoc, SearchSection } from '@/lib/search';
-import { getProjects, getWriting, href, isoDate, kindLabel, readingMinutes, type Entry } from '@/lib/site';
+import { readingOf } from '@/lib/reading';
+import { getProjects, getWriting, href, isoDate, kindLabel, type Entry } from '@/lib/site';
 
 /**
  * The search index for the command menu. It's built once as a static file and fetched the first time
@@ -27,7 +28,7 @@ const PAGES: PageDoc[] = [
 ];
 
 async function postDoc(entry: Entry): Promise<PostDoc> {
-  const { headings } = await render(entry);
+  const [{ headings }, { minutes }] = await Promise.all([render(entry), readingOf(entry)]);
   return {
     type: 'post',
     key: `post:${entry.id}`,
@@ -36,7 +37,7 @@ async function postDoc(entry: Entry): Promise<PostDoc> {
     text: entry.data.description,
     kind: kindLabel[entry.data.kind],
     date: isoDate(entry.data.date),
-    minutes: readingMinutes(entry.body),
+    minutes,
     domain: entry.data.domain,
     tags: entry.data.tags,
     sections: splitIntoSections(entry.body ?? '', headings),

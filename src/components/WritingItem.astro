@@ -7,7 +7,8 @@
  */
 import { Image } from 'astro:assets';
 import Stipple from '@/components/Stipple.astro';
-import { href, isoDate, kindLabel, readingMinutes, type Entry } from '@/lib/site';
+import { readingOf } from '@/lib/reading';
+import { href, isoDate, kindLabel, type Entry } from '@/lib/site';
 
 interface Props {
   entry: Entry;
@@ -16,6 +17,7 @@ interface Props {
 const { entry, lead = false } = Astro.props;
 const { data } = entry;
 const { hero } = data;
+const { minutes } = await readingOf(entry);
 
 // How wide the picture is shown in each form, for the browser to pick a file by. The page's script
 // swaps them (from the data attributes) when another post becomes the lead.
@@ -56,7 +58,7 @@ const SIZES = {
       <p class="writing-meta">
         <span>{kindLabel[data.kind].toLowerCase()}</span>
         <time datetime={isoDate(data.date)} class="mono">{isoDate(data.date)}</time>
-        <span class="mono">{readingMinutes(entry.body)} min</span>
+        <span class="mono">{minutes} min</span>
       </p>
     </div>
   </a>

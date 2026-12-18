@@ -8,18 +8,20 @@
 import { Image } from 'astro:assets';
 import Stipple from '@/components/Stipple.astro';
 import { domains } from '@/data/domains';
-import { href, isoDate, kindLabel, readingMinutes, type Entry } from '@/lib/site';
+import { readingOf } from '@/lib/reading';
+import { href, isoDate, kindLabel, type Entry } from '@/lib/site';
 
 interface Props {
   entries: Entry[];
 }
 const [lead, ...rest] = Astro.props.entries;
+const minutes = new Map(await Promise.all(Astro.props.entries.map(async (entry) => [entry.id, (await readingOf(entry)).minutes] as const)));
 
 const facts = (entry: Entry) => ({
   area: domains[entry.data.domain].short.toLowerCase(),
   kind: kindLabel[entry.data.kind].toLowerCase(),
   date: isoDate(entry.data.date),
-  minutes: readingMinutes(entry.body),
+  minutes: minutes.get(entry.id),
 });
 
 /** A row has room for one thought: the summary's first sentence. */

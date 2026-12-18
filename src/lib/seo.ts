@@ -6,7 +6,8 @@ import { DOMAIN_IDS, domains } from '@/data/domains';
 import { repoUrl, type Project } from '@/data/projects';
 import { pages, site } from '@/data/site';
 import { ogImagePath } from '@/lib/og/cards';
-import { href, readingMinutes, type Entry } from '@/lib/site';
+import type { Reading } from '@/lib/reading';
+import { href, type Entry } from '@/lib/site';
 
 type Thing = Record<string, unknown>;
 
@@ -101,10 +102,9 @@ export function writingSchema(origin: URL, writing: Entry[]): Thing[] {
 }
 
 /** A post: an article with its dates, its author, its picture and its place in the site. */
-export function postSchema(origin: URL, entry: Entry): Thing[] {
+export function postSchema(origin: URL, entry: Entry, reading: Reading): Thing[] {
   const { data } = entry;
   const url = at(`/writing/${entry.id}/`, origin);
-  const words = (entry.body ?? '').split(/\s+/).filter(Boolean).length;
   return [
     {
       '@type': articleType(entry),
@@ -120,8 +120,8 @@ export function postSchema(origin: URL, entry: Entry): Thing[] {
       image: [new URL(href(ogImagePath(`/writing/${entry.id}/`)), origin).href],
       articleSection: domains[data.domain].name,
       ...(data.tags.length && { keywords: data.tags.join(', ') }),
-      wordCount: words,
-      timeRequired: `PT${readingMinutes(entry.body)}M`,
+      wordCount: reading.words,
+      timeRequired: `PT${reading.minutes}M`,
       inLanguage: 'en',
       isPartOf: { '@id': blogId(origin) },
       ...(data.source && { isBasedOn: data.source.url }),
