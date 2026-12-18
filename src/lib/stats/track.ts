@@ -82,12 +82,22 @@ function measure(current: View) {
   if (bottom <= current.depth + screen * 1.5) current.depth = Math.max(current.depth, Math.round(bottom));
 }
 
-/** The heading the middle of the screen is under, in a post. */
+/**
+ * The part of a post the middle of the screen is in: under one of its headings, `_intro` before
+ * the first, and `_after` once the text has ended above it and its start has left the screen. From
+ * there on it is the comments and what follows that are being read, not the last section. A short
+ * note that fits on the screen whole is still being read, wherever its end is.
+ */
 function section() {
-  const headings = document.querySelectorAll<HTMLElement>('article .prose h2[id]');
+  const prose = document.querySelector<HTMLElement>('article .prose');
+  if (!prose) return undefined;
+  const middle = innerHeight * 0.5;
+  const box = prose.getBoundingClientRect();
+  if (box.bottom < middle && box.top < 0) return '_after';
+  const headings = prose.querySelectorAll<HTMLElement>('h2[id]');
   if (headings.length === 0) return undefined;
   let current = '_intro';
-  for (const heading of headings) if (heading.getBoundingClientRect().top <= innerHeight * 0.5) current = heading.id;
+  for (const heading of headings) if (heading.getBoundingClientRect().top <= middle) current = heading.id;
   return current;
 }
 
@@ -219,6 +229,8 @@ function onClick(event: MouseEvent) {
     if (link.protocol === 'mailto:') track('mail');
     // Where it leads, without the query: the site and the page, as they are written in the post.
     else if (/^https?:$/.test(link.protocol) && link.host !== location.host) track('out', `${link.host.replace(/^www\./, '')}${link.pathname}`.replace(/\/$/, '').slice(0, 120));
+    // A card to another post: the older or newer one, the write-up a note extends, its short version.
+    else if (link.dataset.next) track('next', link.dataset.next);
     else if (link.matches('[data-toc-link], .contents-fold a')) track('toc', link.hash.slice(1, 80));
     else if (link.matches('.heading-anchor')) track('anchor', link.hash.slice(1, 80));
     else if (link.pathname.endsWith('/rss.xml')) track('rss');

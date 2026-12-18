@@ -28,11 +28,11 @@ The GitHub account in `ADMIN_GITHUB_ID` is the site author. Signed in as that ac
 
 ## Statistics
 
-The author's dashboard is at `/stats`. It is there for the GitHub account in `ADMIN_GITHUB_ID`, signed in (on any post, in the comments), and for nobody else: to anyone else the page and `/api/stats` answer as addresses that don't exist. Signed in, the author is sent a link to it in the header and the footer, and on each post a link to that post's numbers; the Worker adds them on the way out (`forAuthor` in `index.ts`), so nothing about the page is in what everyone else is sent. The same numbers are at `GET /api/stats?days=30`, as JSON or, with `&format=md`, as a page of Markdown; `&post=<slug>` narrows them to one post and adds how far its readers got, and `&own=1` includes the author's own visits. A program reads them with `Authorization: Bearer $STATS_TOKEN`.
+The author's dashboard is at `/stats`. It is there for the GitHub account in `ADMIN_GITHUB_ID`, signed in (on any post, in the comments), and for nobody else: to anyone else the page and `/api/stats` answer as addresses that don't exist. Signed in, the author is sent a link to it in the header and the footer, and on each post a link to that post's numbers; the Worker adds them on the way out (`forAuthor` in `index.ts`), so nothing about the page is in what everyone else is sent. The same numbers are at `GET /api/stats?days=30`, as JSON or, with `&format=md`, as a page of Markdown; `&post=<slug>` narrows them to one post and adds how far its readers got, the time in each of its sections and where its readers went next, and `&own=1` includes the author's own visits. A program reads them with `Authorization: Bearer $STATS_TOKEN`.
 
 Where the rows come from:
 
-- A browser reports its own page view from the page's script (`src/lib/stats/track.ts`, `POST /api/hit`), then adds to it (`POST /api/hit/<id>`): seconds in use, how far down the text it got, seconds under each heading of a post, and what was done (a share, a link followed out, a figure used, what was typed into the site's search and whether it led anywhere).
+- A browser reports its own page view from the page's script (`src/lib/stats/track.ts`, `POST /api/hit`), then adds to it (`POST /api/hit/<id>`): seconds in use, how far down the text it got, seconds under each heading of a post, and what was done (a share, a link followed out, a figure used, a card to another post followed, what was typed into the site's search and whether it led anywhere).
 - What only fetches (a crawler, a link preview, a feed reader, a script) is logged by the Worker when it fetches a page, the feed, a post's Markdown or `llms.txt`, under its class (`ai`, `search`, `preview`, `feed`, `seo`, `monitor`, `tool`, `automated`, `bot`) and its name.
 - A link can say where it was posted: `?s=discord` (or `utm_source`, `ref`). The page reads the tag and takes it off its address. The share button adds `?s=share`.
 
@@ -51,6 +51,12 @@ How some numbers are counted:
 - Seconds are counted while the page is showing and something has moved in the last minute.
 - Depth is how far down the text someone got by reading on a screen at a time. A jump to the comments, or a reload that comes back up at the end, doesn't count as having read it.
 - "Read to the end", "left within 10 seconds" and average depth are counted over views that began a reading: not reloads, and not steps back to a page.
+- "Read through" is a reading that reached the end and spent at least half the time the post takes to read in its text (the reading time written on the post, 220 words a minute). Reaching the end alone can be a scroll; this is the share that read. It is out of the readings of posts whose length is known, which is all of them unless a post has left the site.
+- The median time is the middle reading's, and the mean beside it is of the same readings. A few long stays pull the mean up, so the median says more about what was read. The dashboard's "time on a post" is a third count, as before: the average over every view that stayed at all.
+- Time in a post's sections counts under the heading the middle of the screen is under: `_intro` before the first heading, and `_after` once the text has ended above the middle and its start has left the screen (the comments, the cards to other posts). Until 2026-12-18 that last part was counted under the post's last heading, and as time in the text, so read through runs a little high for views from before then.
+- "Went on" is someone going from a post to another page of the site, from any view of it; where to is in a post's own numbers.
+
+The Worker reads the posts' titles, reading times and headings from the build (`/stats/posts.json`, made by `src/pages/stats/posts.json.ts`), to name and order what it reports. Like the dashboard, that file is only sent to the author.
 
 ## Running it locally
 

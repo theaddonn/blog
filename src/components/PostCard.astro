@@ -7,12 +7,14 @@ interface Props {
   entry: Entry;
   /** An optional line under the title. */
   note?: string;
+  /** What following it is counted as in the statistics (src/lib/stats/track.ts). */
+  next: 'older' | 'newer' | 'extends' | 'short';
   class?: string;
 }
-const { label, entry, note, class: className } = Astro.props;
+const { label, entry, note, next, class: className } = Astro.props;
 ---
 
-<a href={href(`/writing/${entry.id}`)} data-domain={entry.data.domain} class:list={['card', className]}>
+<a href={href(`/writing/${entry.id}`)} data-domain={entry.data.domain} data-next={next} class:list={['card', className]}>
   <span class="text-xs text-mute">{label}</span>
   <span class="mt-1 text-base leading-snug font-semibold text-balance text-ink">{entry.data.title}</span>
   {note && <span class="mt-1 text-sm text-balance text-mute">{note}</span>}

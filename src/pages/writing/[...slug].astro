@@ -112,6 +112,7 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
               extended && (
                 <PostCard
                   label={`this ${kindLabel[data.kind].toLowerCase()} extends`}
+                  next="extends"
                   entry={extended}
                   note="The full write-up, with the captures and the demos."
                   class="mb-9"
@@ -140,7 +141,7 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
             </div>
             {
               extensions.map((extension) => (
-                <PostCard label="the short version" entry={extension} note="The findings as a checklist." class="mt-10" />
+                <PostCard label="the short version" next="short" entry={extension} note="The findings as a checklist." class="mt-10" />
               ))
             }
 
@@ -189,9 +190,9 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
         <footer class="container-page mt-14">
           <div class="max-w-[var(--reading-width)]">
             <nav class="grid gap-4 border-t border-line pt-8 sm:grid-cols-2" aria-label="More writing">
-              {older && <PostCard label="older" entry={older} />}
+              {older && <PostCard label="older" next="older" entry={older} />}
               {/* On its own it takes the first place; a lone card in the right half looks lost. */}
-              {newer && <PostCard label="newer" entry={newer} class={older && 'sm:col-start-2'} />}
+              {newer && <PostCard label="newer" next="newer" entry={newer} class={older && 'sm:col-start-2'} />}
             </nav>
           </div>
         </footer>

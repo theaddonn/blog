@@ -1,15 +1,18 @@
 /** What sits in the folds under the overview: everything else the API answers with, one area each. */
 
-import type { Stats } from '@/lib/stats/types';
+import type { ReactNode } from 'react';
+import type { Reading, Stats } from '@/lib/stats/types';
 import { ChartOrTable, Histogram, localWeek, WeekGrid, weekRows } from './charts';
 import { countryName, dec, duration, languageName, localDate, localTime, num, pct } from './format';
-import { arrival, className, EVENT_GROUPS, kindName } from './labels';
+import { arrival, className, EVENT_GROUPS, kindName, sourceLabel } from './labels';
 import { BarList, DataTable, Path, type BarRow } from './tables';
 import type { PostInfo } from './Stats';
 
 /** Every total, with what it counts. */
 export function AllNumbers({ data }: { data: Stats }) {
   const t = data.totals;
+  // With one post picked, these two follow its visitors over the whole site.
+  const one = data.filter.post !== null;
   const facts: [string, string, string][] = [
     ['views', num(t.views), 'pages opened by people'],
     ['visits', num(t.visits), 'arrivals from outside the site'],
@@ -21,15 +24,21 @@ export function AllNumbers({ data }: { data: Stats }) {
     [
       'returning visitors',
       `${num(t.returning)} of ${num(t.visitors)} · ${pct(t.returning, t.visitors)}`,
-      'seen on two or more days. An id lasts 30 days and all ids start over on fixed 30-day boundaries, so this undercounts',
+      `${one ? 'this post’s visitors seen on the site' : 'seen'} on two or more days. An id lasts 30 days and all ids start over on fixed 30-day boundaries, so this undercounts`,
     ],
-    ['opened more than one different page', `${num(t.multi)} · ${pct(t.multi, t.visitors)}`, 'of visitors'],
+    [one ? 'opened another page of the site too' : 'opened more than one different page', `${num(t.multi)} · ${pct(t.multi, t.visitors)}`, 'of visitors'],
     ['views per visitor', dec(t.visitors ? t.views / t.visitors : 0), 'on average'],
     ['post views', num(t.postViews), 'views of posts, not other pages'],
     ['time on a post', duration(t.seconds), 'average, of views that stayed at all'],
     ['readings', num(t.postReads), 'post views that began a reading: not a reload or a step back'],
+    ['median time', duration(t.median), `the middle reading: half stayed longer. A few long stays pull the mean up, not this; the mean of the same readings is ${duration(t.mean)}`],
     ['depth', `${Math.round(t.depth)}%`, 'average furthest point of the text, over readings'],
     ['read to the end', `${num(t.finished)} · ${pct(t.finished, t.postReads)}`, 'of readings'],
+    [
+      'read through',
+      t.through === null ? '–' : `${num(t.through)} · ${pct(t.through, t.sized)}`,
+      'of readings: reached the end, having spent at least half the post’s reading time in its text',
+    ],
     ['left within 10 s', `${num(t.glances)} · ${pct(t.glances, t.postReads)}`, 'of readings'],
     ['reading time', duration(t.secondsTotal), 'all of it added up'],
     ['machine fetches', num(t.machines), 'crawlers, previews, feed readers, tools'],
@@ -59,7 +68,12 @@ export function PostsTable({ data, posts, onPick }: { data: Stats; posts: Map<st
     render: (row: Row) => num(row[key] as number),
     sort: (row: Row) => row[key] as number,
   });
-  const reading = (row: Row) => (posts.get(row.post)?.minutes ?? 0) * 60;
+  const share = (part: (row: Row) => number | null, whole: (row: Row) => number) => ({
+    num: true,
+    // A post whose length isn't known sorts last and shows a dash.
+    sort: (row: Row) => (part(row) === null ? -1 : whole(row) ? part(row)! / whole(row) : 0),
+    render: (row: Row) => (part(row) === null ? '–' : pct(part(row)!, whole(row))),
+  });
 
   return (
     <DataTable
@@ -97,17 +111,33 @@ export function PostsTable({ data, posts, onPick }: { data: Stats; posts: Map<st
           render: (row) => duration(row.seconds),
         },
         {
-          key: 'pace',
-          label: 'of reading time',
-          hint: 'the average time as a share of how long the post takes to read',
+          key: 'median',
+          label: 'median',
+          hint: 'the middle reading’s time: half stayed longer',
           num: true,
-          sort: (row) => (reading(row) > 0 ? row.seconds / reading(row) : 0),
-          render: (row) => (reading(row) > 0 ? pct(row.seconds, reading(row)) : '–'),
+          sort: (row) => row.median,
+          render: (row) => duration(row.median),
+        },
+        {
+          key: 'takes',
+          label: 'takes',
+          hint: 'how long the post takes to read',
+          num: true,
+          sort: (row) => row.toRead ?? -1,
+          render: (row) => (row.toRead === null ? '–' : `${posts.get(row.post)?.minutes ?? Math.max(1, Math.round(row.toRead / 60))} min`),
         },
         { key: 'depth', label: 'depth', num: true, sort: (row) => row.depth, render: (row) => `${Math.round(row.depth)}%` },
         count('reads', 'readings', 'views that began a reading: not a reload or a step back'),
-        { key: 'finished', label: 'finished', hint: 'of readings', num: true, sort: (row) => (row.reads ? row.finished / row.reads : 0), render: (row) => pct(row.finished, row.reads) },
-        { key: 'glances', label: 'left in 10 s', hint: 'of readings', num: true, sort: (row) => (row.reads ? row.glances / row.reads : 0), render: (row) => pct(row.glances, row.reads) },
+        { key: 'finished', label: 'finished', hint: 'of readings: reached the end of the text', ...share((row) => row.finished, (row) => row.reads) },
+        {
+          key: 'through',
+          label: 'read through',
+          hint: 'of readings: reached the end, having spent at least half the post’s reading time in its text',
+          ...share((row) => row.through, (row) => row.reads),
+        },
+        { key: 'glances', label: 'left in 10 s', hint: 'of readings', ...share((row) => row.glances, (row) => row.reads) },
+        count('onward', 'went on', 'times someone went from the post to another page of the site'),
+        { key: 'phone', label: 'on phones', hint: 'of views', ...share((row) => row.phone, (row) => row.views) },
         count('shares', 'shares'),
         count('out', 'links out', 'links followed out of the post'),
         count('copies', 'copies'),
@@ -149,11 +179,63 @@ export function Audience({ data }: { data: Stats }) {
   );
 }
 
-/** How long post views lasted, and when in the week people read. */
+/** How one group's readings went: a device, a way of arriving. */
+function ReadingTable({ caption, first, rows }: { caption: string; first: string; rows: (Reading & { name: ReactNode })[] }) {
+  const share = (part: (row: Reading) => number | null, whole: (row: Reading) => number = (row) => row.reads) => ({
+    num: true,
+    sort: (row: Reading) => (part(row) === null ? -1 : whole(row) ? part(row)! / whole(row) : 0),
+    render: (row: Reading) => (part(row) === null ? '–' : pct(part(row)!, whole(row))),
+  });
+  return (
+    <DataTable
+      caption={caption}
+      rows={rows}
+      rowKey={(row) => row.label}
+      initialSort="reads"
+      columns={[
+        // Kept in place and given its room: the numbers scroll past it on a phone rather than squeeze it.
+        { key: 'label', label: first, sticky: true, render: (row) => row.name },
+        { key: 'reads', label: 'readings', num: true, render: (row) => num(row.reads), sort: (row) => row.reads },
+        { key: 'median', label: 'median', hint: 'the middle reading’s time', num: true, render: (row) => duration(row.median), sort: (row) => row.median },
+        { key: 'finished', label: 'finished', hint: 'reached the end of the text', wide: true, ...share((row) => row.finished) },
+        { key: 'through', label: 'read through', hint: 'reached the end, having spent at least half the post’s reading time in its text', ...share((row) => row.through, (row) => row.sized) },
+        { key: 'glances', label: 'left in 10 s', wide: true, ...share((row) => row.glances) },
+      ]}
+    />
+  );
+}
+
+/** How long post views lasted, how they went by device and by source, and when in the week people read. */
 export function Engagement({ data }: { data: Stats }) {
   const local = localWeek(data.week);
   return (
     <div className="stats-pair">
+      <section className="stats-block" aria-labelledby="stats-read-devices">
+        <h3 id="stats-read-devices" className="stats-subheading">
+          reading by device <span className="stats-heading-note">of readings of posts</span>
+        </h3>
+        <ReadingTable caption="How posts were read, by device" first="device" rows={data.reading.devices.map((row) => ({ ...row, name: row.label }))} />
+      </section>
+      <section className="stats-block" aria-labelledby="stats-read-sources">
+        <h3 id="stats-read-sources" className="stats-subheading">
+          reading by source <span className="stats-heading-note">readings that began a visit</span>
+        </h3>
+        <ReadingTable
+          caption="How posts were read, by how the visit arrived"
+          first="from"
+          rows={data.reading.sources.map((row) => {
+            const { name, note } = sourceLabel(row.source, row.referrer);
+            return {
+              ...row,
+              name: (
+                <>
+                  {name} <span className="stats-note mono">{note}</span>
+                </>
+              ),
+            };
+          })}
+        />
+      </section>
       <section className="stats-block" aria-labelledby="stats-durations">
         <h3 id="stats-durations" className="stats-subheading">
           how long post views lasted
