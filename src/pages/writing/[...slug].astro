@@ -1,8 +1,10 @@
 ---
+import type { MarkdownHeading } from 'astro';
 import { render } from 'astro:content';
 import { ArrowLeft } from 'lucide-react';
 import Base from '@/layouts/Base.astro';
 import PostCard from '@/components/PostCard.astro';
+import Unbroken from '@/components/Unbroken.astro';
 import PageHeader from '@/components/PageHeader.astro';
 import PostHero from '@/components/PostHero.astro';
 import ScrollingTable from '@/components/ScrollingTable.astro';
@@ -48,11 +50,14 @@ const [older, newer] = [Astro.props.older, Astro.props.newer].map((other) => (ot
 const { data } = entry;
 const { Content, headings } = await render(entry);
 const reading = await readingOf(entry);
-// The contents list on the side only shows the top level of headings.
-// A trailing "(Verified …)" says how sure a section is; in the list it's noise, so it's left to the heading.
-const toc = headings
-  .filter((heading) => heading.depth === 2)
-  .map((heading) => ({ ...heading, text: heading.text.replace(/\s*\(verified[^)]*\)$/i, '') }));
+// The contents are the sections (##), each with the headings under it (###).
+const toc: (MarkdownHeading & { under: MarkdownHeading[] })[] = [];
+for (const heading of headings) {
+  // A trailing "(Verified …)" says how sure a section is; in the list it's noise, so it's left to the heading.
+  const listed = { ...heading, text: heading.text.replace(/\s*\(verified[^)]*\)$/i, '') };
+  if (heading.depth === 2) toc.push({ ...listed, under: [] });
+  else if (heading.depth === 3) toc.at(-1)?.under.push(listed);
+}
 const sourcePath = entry.filePath ?? `src/content/writing/${entry.id}`;
 // One line: what the post is, then when and how long. Dates and lengths are data, so they're in mono.
 // The "updated" date is left out on a phone, where it would push the line onto a second one.
@@ -129,9 +134,18 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
                     <span>contents <span class="text-mute">· {toc.length} sections</span></span>
                   </summary>
                   <ol>
-                    {toc.map((heading) => (
+                    {toc.map((section) => (
                       <li>
-                        <a href={`#${heading.slug}`}><span>{heading.text.split(/(\S+-\S+)/).map((part) => (/\S-\S/.test(part) ? <span class="whitespace-nowrap">{part}</span> : part))}</span></a>
+                        <a href={`#${section.slug}`}><span><Unbroken text={section.text} /></span></a>
+                        {section.under.length > 0 && (
+                          <ul>
+                            {section.under.map((heading) => (
+                              <li>
+                                <a href={`#${heading.slug}`}><span><Unbroken text={heading.text} /></span></a>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </li>
                     ))}
                   </ol>
@@ -169,14 +183,24 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
         <aside class="hidden xl:block">
           {
             toc.length > 1 && (
-              <nav class="sticky top-20 mt-10 max-h-[calc(100dvh-7rem)] overflow-y-auto pb-4" aria-label="On this page">
+              <nav class="toc sticky top-20 mt-10 max-h-[calc(100dvh-7rem)] overflow-y-auto pb-4" aria-label="On this page">
                 <ul class="border-l border-line">
-                  {toc.map((heading) => (
+                  {toc.map((section) => (
                     <li>
-                      <a href={`#${heading.slug}`} data-toc-link={heading.slug} class="toc-link">
-                        {/* A hyphenated word (FNV-1a) stays whole when the entry wraps. */}
-                        {heading.text.split(/(\S+-\S+)/).map((part) => (/\S-\S/.test(part) ? <span class="whitespace-nowrap">{part}</span> : part))}
+                      <a href={`#${section.slug}`} data-toc-link={section.slug} class="toc-link">
+                        <Unbroken text={section.text} />
                       </a>
+                      {section.under.length > 0 && (
+                        <ul>
+                          {section.under.map((heading) => (
+                            <li>
+                              <a href={`#${heading.slug}`} data-toc-link={heading.slug} class="toc-link toc-sub">
+                                <Unbroken text={heading.text} />
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -219,6 +243,26 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
   .toc-link[aria-current='true'] {
     color: var(--accent);
     border-left-color: var(--accent);
+  }
+  /* A heading under a section sits a step in from it and a size down. */
+  .toc-sub {
+    padding-block: 0.2rem;
+    padding-left: 1.8rem;
+    font-size: var(--text-xs);
+  }
+  /* While you're under one of its headings, the section itself is in ink: the way to where you are. */
+  li:has(> ul [aria-current='true']) > .toc-link { color: var(--ink); }
+  /* A list taller than the screen scrolls by itself to keep the current item in sight (see
+     followContents). There is no scrollbar in that narrow column; the edge it is cut at fades out. */
+  .toc {
+    --fade: 2rem;
+    scroll-behavior: smooth;
+    scrollbar-width: none;
+  }
+  .toc[data-cut-above] { mask-image: linear-gradient(to bottom, transparent, #000 var(--fade)); }
+  .toc[data-cut-below] { mask-image: linear-gradient(to top, transparent, #000 var(--fade)); }
+  .toc[data-cut-above][data-cut-below] {
+    mask-image: linear-gradient(to bottom, transparent, #000 var(--fade), #000 calc(100% - var(--fade)), transparent);
   }
 
   .contents-fold summary {
@@ -265,6 +309,13 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
     color: var(--mute);
   }
   .contents-fold a:hover { color: var(--ink); }
+  /* A heading under a section: in line with its title, a size down, with no number of its own
+     (the number is still there unseen, to hold the place). As tall as the rest, for a thumb. */
+  .contents-fold ul a { font-size: var(--text-xs); }
+  .contents-fold ul a::before {
+    counter-increment: none;
+    visibility: hidden;
+  }
 </style>
 
 <script>
@@ -331,10 +382,54 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
   function followContents(signal: AbortSignal) {
     const links = new Map<string, HTMLAnchorElement>();
     document.querySelectorAll<HTMLAnchorElement>('[data-toc-link]').forEach((link) => links.set(link.dataset.tocLink!, link));
-    if (links.size === 0) return;
+    const list = document.querySelector<HTMLElement>('nav.toc');
+    if (links.size === 0 || !list) return;
+
+    // On a short screen a long list scrolls inside the side column. The current item is kept clear
+    // of the edges there (which fade out); above the first heading the list is back at its start.
+    const keepInSight = (link?: HTMLElement) => {
+      if (!link) {
+        list.scrollTop = 0;
+        return;
+      }
+      const clear = 40;
+      const box = link.getBoundingClientRect();
+      const frame = list.getBoundingClientRect();
+      if (box.top - clear < frame.top) list.scrollTop -= frame.top - box.top + clear;
+      else if (box.bottom + clear > frame.bottom) list.scrollTop += box.bottom + clear - frame.bottom;
+    };
+    // Which edges the list is cut off at, for the fade.
+    const markCut = () => {
+      list.toggleAttribute('data-cut-above', list.scrollTop > 1);
+      list.toggleAttribute('data-cut-below', list.scrollTop + list.clientHeight < list.scrollHeight - 1);
+    };
+    list.addEventListener('scroll', markCut, { passive: true, signal });
+    // The room changes with the window, the list's height when its font arrives.
+    const resized = new ResizeObserver(markCut);
+    resized.observe(list);
+    if (list.firstElementChild) resized.observe(list.firstElementChild);
+    signal.addEventListener('abort', () => resized.disconnect());
 
     const headings = [...links.keys()].map((id) => document.getElementById(id)).filter((el) => el !== null);
+    // A heading that was gone to (picked from the contents, by its own "#", or by the address the
+    // page was opened with) is the current one for as long as it stays in the upper half of the
+    // screen. Without this a short section would light up the one after it, already in sight.
+    const named = (hash: string) => headings.find((heading) => `#${encodeURIComponent(heading.id)}` === hash || `#${heading.id}` === hash);
+    let picked = named(location.hash);
+    let arrived = false;
+    document.addEventListener(
+      'click',
+      (event) => {
+        const link = (event.target as Element).closest<HTMLAnchorElement>('a[href^="#"]');
+        if (!link) return;
+        picked = named(link.hash);
+        arrived = false;
+      },
+      { signal },
+    );
+
     let frame = 0;
+    let marked: string | undefined;
     const markCurrent = () => {
       frame = 0;
       // The current section is the last heading above the middle of the screen; above the
@@ -342,7 +437,19 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
       const line = window.innerHeight * 0.5;
       let current: HTMLElement | undefined;
       for (const heading of headings) if (heading.getBoundingClientRect().top <= line) current = heading;
+      if (picked) {
+        const top = picked.getBoundingClientRect().top;
+        if (top >= 0 && top <= line) {
+          arrived = true;
+          current = picked;
+        } else if (arrived) {
+          picked = undefined;
+        }
+      }
       links.forEach((link, id) => link.setAttribute('aria-current', String(id === current?.id)));
+      // Only when the item changes, so the list can still be scrolled by hand in between.
+      if (current?.id !== marked) keepInSight(current && links.get(current.id));
+      marked = current?.id;
     };
     markCurrent();
     // At most once a frame, however fast the scroll events come.
