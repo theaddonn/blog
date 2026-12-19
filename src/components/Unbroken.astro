@@ -1,0 +1,10 @@
+---
+// Text in which a word joined by a hyphen (FNV-1a) stays whole when the line wraps.
+interface Props {
+  text: string;
+}
+
+const parts = Astro.props.text.split(/(\S+-\S+)/);
+---
+
+{parts.map((part) => (/\S-\S/.test(part) ? <span class="whitespace-nowrap">{part}</span> : part))}
