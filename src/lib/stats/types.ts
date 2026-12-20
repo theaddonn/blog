@@ -20,6 +20,18 @@ export interface Share {
   visitors: number;
 }
 
+/**
+ * A state or province pages were opened from. `region` is its ISO 3166-2 code without the country
+ * ("SN" of DE-SN) and `name` its name in English, where one is known.
+ */
+export interface RegionShare {
+  country: string;
+  region: string;
+  name: string | null;
+  views: number;
+  visitors: number;
+}
+
 export interface PostStats {
   post: string;
   views: number;
@@ -135,6 +147,8 @@ export interface Stats {
     machines: number;
     /** Requests for pages that don't exist. */
     missing: number;
+    /** Views with a known region, which the regions' shares are of. None from before 2026-12-20. */
+    placed: number;
   };
   /** The same numbers for the range just before this one, of the same length. All zero unless counting had begun by the start of that range. */
   previous: { views: number; visits: number; visitors: number; postReads: number; finished: number };
@@ -151,6 +165,8 @@ export interface Stats {
   os: Share[];
   browsers: Share[];
   countries: Share[];
+  /** Only the views that have a region: see `totals.placed`. */
+  regions: RegionShare[];
   languages: Share[];
   themes: Share[];
   widths: Share[];
@@ -177,6 +193,8 @@ export interface Stats {
     os: string | null;
     browser: string | null;
     country: string | null;
+    /** The state or province, without its country: "SN". */
+    region: string | null;
     seconds: number;
     depth: number;
     own: number;

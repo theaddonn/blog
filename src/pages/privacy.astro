@@ -6,7 +6,7 @@ import { site } from '@/data/site';
 
 const title = 'Privacy';
 const description = 'What this site keeps when you read it, vote or comment: its own cookieless statistics and a sign-in for comments. No ads, no trackers.';
-const changed = '2026-12-17';
+const changed = '2026-12-20';
 ---
 
 <Base title={title} description={description}>
@@ -48,7 +48,8 @@ const changed = '2026-12-17';
         <li>
           how you got here: a tag on the link (<InlineCode>?s=discord</InlineCode>), or the name of the site or app you came from
         </li>
-        <li>device type, system, browser, country, language, theme and window width</li>
+        <li>device type, system, browser, language, theme and window width</li>
+        <li>country and region (the state or province), but no city or postcode</li>
         <li>how long the page was in use and how far you scrolled; on a post, for each section</li>
         <li>what you did: sharing, voting, copying, following a link out, using a figure, searching (and what for)</li>
       </ul>

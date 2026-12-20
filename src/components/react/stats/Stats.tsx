@@ -188,7 +188,7 @@ function Content({ data, query, posts, origin, base, pick }: ContentProps) {
       : []),
     { id: 'numbers', title: 'every number', hint: 'all the totals, with what they count', body: () => <AllNumbers data={data} /> },
     { id: 'posts', title: 'posts in full', hint: 'every column, sortable', body: () => <PostsTable data={data} posts={posts} onPick={choose} /> },
-    { id: 'audience', title: 'audience', hint: 'countries, devices, systems, browsers, screens, theme, languages', body: () => <Audience data={data} /> },
+    { id: 'audience', title: 'audience', hint: 'countries, regions, devices, systems, browsers, screens, theme, languages', body: () => <Audience data={data} /> },
     { id: 'engagement', title: 'engagement', hint: 'how long views lasted, reading by device and by source, when in the week', body: () => <Engagement data={data} /> },
     { id: 'interactions', title: 'interactions', hint: 'shares, links out, copies, figures, contents', body: () => <Interactions data={data} /> },
     { id: 'paths', title: 'paths', hint: 'every page, and page to page', body: () => <Paths data={data} /> },
