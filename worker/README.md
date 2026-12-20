@@ -38,7 +38,7 @@ Where the rows come from:
 
 What is kept, and what isn't (`/privacy` tells readers the same):
 
-- No IP address and no user-agent string. From them only: country, device type, operating system and browser family. The window's width is kept to the nearest 50 pixels.
+- No IP address and no user-agent string. From them only: country and, for a page opened in a browser, the region within it (a state or province, as Cloudflare places the address: `US-WA`, `DE-SN`), device type, operating system and browser family. Nothing finer than the region is read: no city, postcode or coordinates. The window's width is kept to the nearest 50 pixels.
 - To count different people, a hash of IP and browser with a random salt. The salt changes every 30 days and the old one is deleted, so a hash can't be tied to an address afterwards, or to the same person in the next period.
 - No cookie and nothing in the browser's storage. `localStorage['no-stats'] = '1'` (the switch on `/privacy`) turns the reporting off for that browser, and the public view count with it; so does a browser's Global Privacy Control signal.
 - Rows are deleted after 400 days.
@@ -54,6 +54,7 @@ How some numbers are counted:
 - "Read through" is a reading that reached the end and spent at least half the time the post takes to read in its text. That is the reading time written on the post (`src/lib/reading.ts`): the words of its running text and its code as they are on the built page, at 200 a minute, with tables and figures left out. Every view, old or new, is held against the reading time the post has now, so the share moves for past views too when a post or the way it is measured changes. Reaching the end alone can be a scroll; this is the share that read. It is out of the readings of posts whose length is known, which is all of them unless a post has left the site.
 - The median time is the middle reading's, and the mean beside it is of the same readings. A few long stays pull the mean up, so the median says more about what was read. The dashboard's "time on a post" is a third count, as before: the average over every view that stayed at all.
 - Time in a post's sections counts under the heading the middle of the screen is under: `_intro` before the first heading, and `_after` once the text has ended above the middle and its start has left the screen (the comments, the cards to other posts). Until 2026-12-18 that last part was counted under the post's last heading, and as time in the text, so read through runs a little high for views from before then.
+- Regions are kept since 2026-12-20, and not every address has one. Their shares are of the views that do, and the dashboard says how many that is. In a few small countries a region is as small as a town.
 - "Went on" is someone going from a post to another page of the site, from any view of it; where to is in a post's own numbers.
 
 The Worker reads the posts' titles, reading times and headings from the build (`/stats/posts.json`, made by `src/pages/stats/posts.json.ts`), to name and order what it reports. Like the dashboard, that file is only sent to the author.

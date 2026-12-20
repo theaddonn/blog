@@ -158,8 +158,16 @@ export function Audience({ data }: { data: Stats }) {
   const total = data.totals.views;
   const rows = (list: Stats['countries'], name: (label: string) => { label: string; note?: string } = (label) => ({ label })): BarRow[] =>
     list.map((row) => ({ key: row.label, ...name(row.label), value: row.views, extra: [row.visitors] }));
-  const lists: [string, string, BarRow[]][] = [
+  // A state or province, under its own name where there is one: the code beside it says which country.
+  const regions: BarRow[] = data.regions.map((row) => {
+    const code = `${row.country}-${row.region}`;
+    return { key: code, label: row.name ?? code, note: row.name ? code : undefined, value: row.views, extra: [row.visitors] };
+  });
+  // A list's shares are of all the views, unless it says what else they are of.
+  const lists: [title: string, one: string, rows: BarRow[], of?: { total: number; note: string }][] = [
     ['countries', 'country', rows(data.countries, (code) => ({ label: countryName(code), note: code }))],
+    // Not every view has a region (none did before 2026-12-20), so these are shares of the ones that do.
+    ['regions', 'region', regions, { total: data.totals.placed, note: `known for ${num(data.totals.placed)} of ${num(total)} views` }],
     ['devices', 'device', rows(data.devices)],
     ['systems', 'system', rows(data.os)],
     ['browsers', 'browser', rows(data.browsers)],
@@ -169,10 +177,13 @@ export function Audience({ data }: { data: Stats }) {
   ];
   return (
     <div className="stats-columns">
-      {lists.map(([title, one, list]) => (
+      {lists.map(([title, one, list, of]) => (
         <section key={title} className="stats-block" aria-label={title}>
-          <h3 className="stats-subheading">{title}</h3>
-          <BarList caption={title} head={[one, 'views', 'visitors']} rows={list} total={total} wideExtras />
+          <h3 className="stats-subheading">
+            {title}
+            {of && <> <span className="stats-heading-note">{of.note}</span></>}
+          </h3>
+          <BarList caption={title} head={[one, 'views', 'visitors']} rows={list} total={of?.total ?? total} wideExtras />
         </section>
       ))}
     </div>
@@ -458,7 +469,7 @@ type Hit = Stats['recent'][number];
 
 function who(row: Hit): string {
   if (row.class !== 'person') return [className(row.class), row.agent].filter(Boolean).join(' · ');
-  const parts = [row.device, row.os, row.browser, row.country].filter(Boolean);
+  const parts = [row.device, row.os, row.browser, row.country && row.region ? `${row.country}-${row.region}` : row.country].filter(Boolean);
   // A person fetching the feed or a Markdown copy: no browser to describe.
   return parts.length ? parts.join(' · ') : row.agent ? `person · ${row.agent}` : 'person';
 }

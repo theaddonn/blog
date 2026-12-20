@@ -322,7 +322,19 @@ const EVENTS: Record<string, RegExp> = {
   next: /^(older|newer|extends|short)$/,
 };
 
-const country = (request: Request) => text((request.cf as { country?: unknown } | undefined)?.country, 2, /^[A-Z0-9]{2}$/);
+type Place = { country?: unknown; regionCode?: unknown; region?: unknown };
+const country = (request: Request) => text((request.cf as Place | undefined)?.country, 2, /^[A-Z0-9]{2}$/);
+/**
+ * The state or province a browser is in, as Cloudflare places its address: the ISO 3166-2 code
+ * without the country ("WA" of US-WA, "SN" of DE-SN) and its name in English. That is as fine as it
+ * gets: the city, the postcode and the coordinates Cloudflare also offers are never read. A region
+ * is only kept with its country, and a name only with its code.
+ */
+function region(request: Request, within: string | null) {
+  const cf = request.cf as Place | undefined;
+  const code = within ? text(cf?.regionCode, 3, /^[A-Z0-9]{1,3}$/) : null;
+  return { code, name: code ? text(cf?.region, 60, /^[\p{L}\p{N}][\p{L}\p{M}\p{N} .,'’()/-]*$/u) : null };
+}
 
 /** A browser saying it has opened a page. */
 export async function recordHit(request: Request, env: Env, me: () => Promise<User | null>) {
@@ -341,11 +353,13 @@ export async function recordHit(request: Request, env: Env, me: () => Promise<Us
   const { os, device, browser } = describe(agent, data.c === 1);
   const visitor = (await hmac(await visitorSalt(env), `${clientIp(request)}|${agent}`)).slice(0, 32);
   const own = (await me())?.role === 'admin' ? 1 : 0;
+  const from = country(request);
+  const state = region(request, from);
 
   await env.DB.prepare(
     `INSERT OR IGNORE INTO stat_hits (id, at, path, post, kind, class, agent, visitor, own, nav, source, referrer, via,
-       device, os, browser, country, lang, theme, width)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       device, os, browser, country, region, region_name, lang, theme, width)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   )
     .bind(
       id,
@@ -364,7 +378,9 @@ export async function recordHit(request: Request, env: Env, me: () => Promise<Us
       device,
       os,
       browser,
-      country(request),
+      from,
+      state.code,
+      state.name,
       text(typeof data.l === 'string' ? data.l.toLowerCase() : null, 3, /^[a-z]{2,3}$/),
       text(data.th, 5, /^(light|dark)$/),
       // To the nearest 50: enough to see which layout was shown, too coarse to pick one screen out.
@@ -545,7 +561,7 @@ export async function stats(request: Request, env: Env, url: URL, me: () => Prom
         SUM(post IS NOT NULL AND ${F} AND depth >= 95) AS finished,
         SUM(post IS NOT NULL AND ${F} AND seconds < 10) AS glances, SUM(seconds) AS secondsTotal,
         AVG(CASE WHEN post IS NOT NULL AND seconds > 0 THEN seconds END) AS seconds,
-        AVG(CASE WHEN post IS NOT NULL AND ${F} THEN depth END) AS depth FROM stat_hits WHERE ${P}`,
+        AVG(CASE WHEN post IS NOT NULL AND ${F} THEN depth END) AS depth, SUM(region IS NOT NULL) AS placed FROM stat_hits WHERE ${P}`,
     // The same range, moved back by its own length: what there is to compare with.
     previous: `SELECT COUNT(*) AS views, SUM(nav = 'new') AS visits, COUNT(DISTINCT visitor) AS visitors,
         SUM(post IS NOT NULL AND ${F}) AS postReads, SUM(post IS NOT NULL AND ${F} AND depth >= 95) AS finished
@@ -589,6 +605,9 @@ export async function stats(request: Request, env: Env, url: URL, me: () => Prom
     os: breakdown("COALESCE(os, 'unknown')"),
     browsers: breakdown("COALESCE(browser, 'unknown')"),
     countries: breakdown("COALESCE(country, '??')"),
+    // Only views that have one: none from before 2026-12-20, and not every address has a region.
+    regions: `SELECT country, region, MAX(region_name) AS name, COUNT(*) AS views, COUNT(DISTINCT visitor) AS visitors
+        FROM stat_hits WHERE ${P} AND region IS NOT NULL GROUP BY 1, 2 ORDER BY views DESC LIMIT 60`,
     languages: breakdown("COALESCE(lang, '??')"),
     themes: breakdown("COALESCE(theme, 'unknown')"),
     widths: breakdown('CASE WHEN width IS NULL THEN -1 WHEN width < 480 THEN 0 WHEN width < 768 THEN 1 WHEN width < 1024 THEN 2 WHEN width < 1440 THEN 3 ELSE 4 END'),
@@ -600,7 +619,7 @@ export async function stats(request: Request, env: Env, url: URL, me: () => Prom
         WHERE ${E} GROUP BY 1, 2 ORDER BY count DESC LIMIT 300`,
     flows: `SELECT via, path, COUNT(*) AS count FROM stat_hits WHERE ${P} AND nav = 'in' AND via IS NOT NULL AND via != path GROUP BY 1, 2 ORDER BY count DESC LIMIT 40`,
     missing: `SELECT path, COUNT(*) AS count, SUM(class = 'person') AS people FROM stat_hits WHERE kind = 'missing' AND at >= ?1 GROUP BY 1 ORDER BY count DESC LIMIT 40`,
-    recent: `SELECT at, path, kind, class, agent, nav, source, referrer, device, os, browser, country, seconds, depth, own FROM stat_hits
+    recent: `SELECT at, path, kind, class, agent, nav, source, referrer, device, os, browser, country, region, seconds, depth, own FROM stat_hits
         WHERE at >= ?1${post ? ' AND post = ?2' : ''}${own ? '' : ' AND own = 0'} ORDER BY at DESC LIMIT 100`,
     ...(post
       ? {
@@ -746,6 +765,7 @@ export async function stats(request: Request, env: Env, url: URL, me: () => Prom
       depth: n(totals.depth),
       machines: n(first('machineTotal').fetches),
       missing: n(first('missingTotal').requests),
+      placed: n(totals.placed),
     },
     previous: { views: n(previous.views), visits: n(previous.visits), visitors: n(previous.visitors), postReads: n(previous.postReads), finished: n(previous.finished) },
     days: dayRows,
@@ -758,6 +778,7 @@ export async function stats(request: Request, env: Env, url: URL, me: () => Prom
     os: shares('os'),
     browsers: shares('browsers'),
     countries: shares('countries'),
+    regions: rows.regions!.map((row) => ({ country: s(row.country), region: s(row.region), name: (row.name as string | null) ?? null, views: n(row.views), visitors: n(row.visitors) })),
     languages: shares('languages'),
     themes: shares('themes'),
     widths: shares('widths', (raw) => WIDTHS[n(raw)] ?? 'unknown'),
@@ -778,6 +799,7 @@ export async function stats(request: Request, env: Env, url: URL, me: () => Prom
       at: Math.floor(n(row.at) / 60_000) * 60_000, path: s(row.path), kind: s(row.kind), class: s(row.class), agent: (row.agent as string | null) ?? null, nav: (row.nav as string | null) ?? null,
       source: (row.source as string | null) ?? null, referrer: (row.referrer as string | null) ?? null, device: (row.device as string | null) ?? null,
       os: (row.os as string | null) ?? null, browser: (row.browser as string | null) ?? null, country: (row.country as string | null) ?? null,
+      region: (row.region as string | null) ?? null,
       seconds: n(row.seconds), depth: n(row.depth), own: n(row.own),
     })),
     detail,
@@ -895,6 +917,10 @@ function report(data: Stats) {
     '## Audience',
     [
       `- countries: ${list(data.countries, t.views)}`,
+      `- regions (a state or province, written country-region; known for ${t.placed} of the ${t.views} views, none of them from before 2026-12-20; shares are of those ${t.placed}): ${list(
+        data.regions.map((row) => ({ label: `${row.country}-${row.region}${row.name ? ` ${row.name}` : ''}`, views: row.views, visitors: row.visitors })),
+        t.placed,
+      )}`,
       `- devices: ${list(data.devices, t.views)}`,
       `- systems: ${list(data.os, t.views)}`,
       `- browsers: ${list(data.browsers, t.views)}`,
