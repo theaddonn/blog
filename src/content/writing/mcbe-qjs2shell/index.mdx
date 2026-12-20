@@ -1,0 +1,306 @@
+---
+title: A QuickJS Sandbox Escape in Minecraft Bedrock
+description: Multiple known QuickJS vulnerabilities allowed packs to escape Bedrock’s script sandbox and execute native code on the client. Following a report to Mojang, the 1.26.71 hotfix was released with a patched version of the engine.
+date: 2026-12-17
+kind: post
+domain: security
+tags: [reverse-engineering, quickjs, memory-safety]
+testedOn: Windows x64 client 1.26.65.01, dedicated server 1.26.70.3
+hero:
+  image: ./hero.png
+  alt: A native Windows message box reading QJS Sandbox Escape RCE and the proof path to the victim's Documents, floating over a Minecraft world.
+  href: https://x.com/theaddonn/status/2129144035264913486
+  position: 50% 48%
+---
+
+import { Flow, Sequence, Spans, Timeline, Clip, ByteLayout, Widget, WidgetBody } from '@/components/react/widget';
+import Note from '@/components/Note.astro';
+import proof from './proof.mp4';
+import poster from './poster.jpg';
+
+A few weeks ago, I got interested in all the news about AI-assisted cyberattacks (especially the attacks on a [South Korean bank](https://www.bleepingcomputer.com/news/security/south-korea-probes-bank-breaches-amid-suspected-ai-powered-attacks/) and the [European Commission](https://cert.europa.eu/blog/from-penetration-testing-to-cyber-threat-beware-of-artex), this past autumn), and wanted to see how much of it actually translated into practice. So I tried finding an autonomous penetration-testing framework and tried it on Minecraft Bedrock.
+
+I ran the framework on a VPS against the Bedrock dedicated server and client, gave it a couple of goals to achieve and let it run using some cheap Chinese AI models. It ran hundreds of agents in parallel, all of which made slight progress. They reverse engineered different parts of the game, launched more agents whenever they discovered something helpful and eventually they all contributed to each other's findings.
+
+For the record, I've spent quite a while now developing native mods for Bedrock (and was even part of [Amethyst](https://github.com/FrederoxDev/Amethyst) a couple of years back) so I kinda know my way around. I still spent quite a bit of time in Ida myself, checking findings and poking around in areas that were missed. However, the framework and agents were surprisingly good at exploring unfamiliar code and finding vulnerabilities.
+
+Eventually, a couple high severity findings led back to Bedrock's embedded scripting engine: [Fabrice Bellard's QuickJS](https://bellard.org/quickjs/). Several known bugs that were already discovered in it could be combined to break out of the scripting sandbox and execute native code. And after some more work from the agents, to connect the pieces, we ended up with fully working arbitrary code execution.
+
+In practice, the pack only needed to be loaded as part of a world, or distributed by a server someone joined for you to be compromised.
+
+## How Bedrock Runs Scripts
+
+Bedrock behaviour packs can include JavaScript and use the `@minecraft/*` APIs. That JavaScript is executed by an embedded fork of QuickJS, which is compiled into the client and server. The engine runs inside Minecraft's own process, so QuickJS is the only boundary between scripting code and native code, with no separate sandbox or process isolation.
+
+The way packs are distributed makes this particularly relevant. Behaviour packs can come attached to worlds, Realms, and servers, or be downloaded on their own, including from the Marketplace. In every case, opening or joining is enough to load them, so the player never has to run anything themselves for the RCE to trigger.
+
+The clip below shows what this looks like from the player's perspective (though with extra debug information). It's the same one I originally posted on [X/Twitter](https://x.com/theaddonn/status/2129144035264913486) minus the blur. The pack loads and the game initially behaves as usual -- only after a few seconds does a window pop up. The game itself is still running fine in the background, and even leaving works as expected.
+
+<Widget title="The PoC Player Perspective" subtitle="Uncensored now that it is fixed, showing a little dialogue pop up.">
+  <WidgetBody>
+    <Clip label="A Minecraft world running the behavior pack, then a native Windows message box appearing over the pause menu while the game keeps running" src={proof} poster={poster} />
+  </WidgetBody>
+</Widget>
+
+Funnily enough, that dialogue window was the whole goal. The agents had one success criterion: getting that native message box to pop up just from loading a world.
+
+## The Known CVEs
+
+The QuickJS release Bedrock embedded was roughly from April 2025. The two bugs the chain is built on were both discovered, fixed upstream in August 2025 and shipped in September that year.
+
+### Read Primitive ([CVE-2025-62492](https://www.cve.org/CVERecord?id=CVE-2025-62492))
+
+The first one is an out-of-bounds read in `TypedArray.prototype.lastIndexOf`, which takes a `fromIndex`, and mishandles a tiny negative fraction. The value is folded into the length without being truncated or clamped first. That's a problem for a tiny number like `-1e-20`. At any realistic length, it's far smaller than the gap between neighbouring `f64` values, so adding it changes nothing and the sum rounds back to exactly `len`. The backward scan then starts at `len`, which is one element past the end of the buffer.
+
+```js
+const view = new Uint8Array(8); // valid indices: 0..7
+
+// `-1e-20` is far smaller than one ULP (representable step) of
+// an f64 near `len`, so `len + fromIndex` rounds back to `len`,
+// and the backward scan starts at index 8 - one element past
+// the end of the buffer.
+for (let guess = 0; guess < 256; guess++) {
+  // index 8 is out of bounds, so a match there means
+  // `guess` equals the byte sitting just past the buffer.
+  if (view.lastIndexOf(guess, -1e-20) === 8) return guess;
+}
+```
+
+On a match it hands that out-of-bounds index straight back. So you get a one-byte read of whatever sits just past a typed array. It's fixed upstream in commit [`c927eca`](https://github.com/bellard/quickjs/commit/c927eca). The advisory names `js_typed_array_indexOf`, the routine `indexOf`, `lastIndexOf` and `includes` all share, so the one fix covers all three.
+
+### Write Primitive ([CVE-2025-62494](https://www.cve.org/CVERecord?id=CVE-2025-62494))
+
+The second one is a type confusion in the interpreter. When you use `a += o`, QuickJS has a [fast path](https://en.wikipedia.org/wiki/Fast_path) that adds to the left hand operand `a` in-place if it's a string. The catch is that evaluating `o` can hand control back first. If `o` has a `valueOf`, that handler runs while the concat is mid-flight, and it's free to reassign `a` to something that isn't a string at all.
+
+```js
+let a = "AAAA"; // a string, so takes fast path
+
+const o = {
+  valueOf() {
+    // runs mid-concat, the fast path has already tagged `a` as a
+    // string, but has not appended into its buffer yet.
+    a = c;         // swap `a` for a crafted non-string value `c`
+    return "BBBB"; // the string the fast path goes on to append
+  },
+};
+
+// the tag is never re-checked, so this appends through `a`'s stale
+// string pointer - which now points at `c`, not a string buffer.
+a += o;
+```
+
+The fast path doesn't re-check. It just keeps treating the slot as the string it was a moment ago and appends through whatever pointer lives there now, making it a write primitive driven by a stale pointer. It's fixed upstream in commit [`1168c21`](https://github.com/bellard/quickjs/commit/1168c21).
+
+So now we have a read primitive and a write primitive.
+
+## From Read/Write to a Loaded DLL
+
+A one-byte read and a stale-pointer write are a long way from escaping the sandbox and running an arbitrary program. The interesting part, and the part that ate most of the time, was chaining everything together.
+
+<Widget title="The chain" subtitle="What the pack does after a world opens, top to bottom.">
+  <WidgetBody>
+    <Flow
+      label="Eight stages from world load to a loaded payload DLL and back to a clean heap"
+      steps={[
+        { label: 'lifecycle gate', names: ['wait for the world'], note: 'Script start is not world readiness, so it waits for the player to spawn & the heap to settle.' },
+        { label: 'groom', names: ['shape the heap'], note: 'Exploit-relevant objects are placed at predictable relative addresses.' },
+        { label: 'leak', names: ['read a pointer'], note: 'A single out-of-bounds byte is turned into a full heap pointer, read statistically.' },
+        { label: 'fire', names: ['type confusion'], note: 'The concat bug parks an ArrayBuffer over memory.' },
+        { label: 'read/write', names: ['two windows'], note: 'A fixed view and a roaming view together give arbitrary read and write.' },
+        { label: 'resolve', names: ['walk the PE'], note: "Find LoadLibraryExW and the pack's own path on disk, from the process itself." },
+        { label: 'escape', names: ['hijacked call'], note: 'A native function pointer is borrowed for one call that loads the payload.' },
+        { label: 'restore', names: ['put it back'], note: 'Every corrupted field is repaired, so teardown frees only valid pointers.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+None of this was tested inside the game at first: The agents rebuilt the exact QuickJS snapshot the game ships from source as a lab, compiled it with [AddressSanitizer](https://clang.llvm.org/docs/AddressSanitizer.html). It allowed us to trace memory errors more clearly and check what impact they actually had. That precision made it practical to reproduce every vulnerability there, before the two above worked out.
+
+The first working exploit targeted the Linux dedicated server, which runs natively on the VPS and was easier to observe. It used a different QuickJS bug: a 32-bit integer overflow in `js_bigint_from_string` ([CVE-2025-62496](https://nvd.nist.gov/vuln/detail/cve-2025-62496)) that only triggers on a decimal string of roughly 80 million digits. Yet we switched to a different one for the client.
+
+### Lifecycle
+
+Since [Scripting V2](https://learn.microsoft.com/en-us/minecraft/creator/documents/scripting/v2-overview?view=minecraft-bedrock-stable), scripts start in early execution mode, before the internal server has finished starting and while the heap is still changing, which is why the lifecycle gate holds the chain until the player spawns. The heap still changes a lot in the first seconds even after joining, so the next stage waits ~10 more seconds. When the player leaves, the gate shuts down the retry machine right away, so no attempt lands mid-save and teardown can hand off to the restore stage without waiting on a running retry loop.
+
+### Groom
+
+Our read primitive can only access the byte just past a typed array, and the write only appends past the end of a string, both are relative. So neither does anything until the value we're after sits right next to the object we're reading/writing through. The groom puts it there, landing the exploit-relevant objects at known positions relative to each other. The allocator recycles freed chunks by size, so the lever is always the same.
+
+We allocate several objects of identical size, then free them so their slots return to the free list. We then allocate the object we really want at that same size. It drops into one of the freed slots, landing next to its planned neighbour. For the leak we groom a batch of small arrays like `[1.1, 2.2, target]`, drop them to a reference count of zero, then allocate `ArrayBuffer`s of the right sizes to reclaim the freed chunks. The target's value, both its pointer and its tag, is still sitting in that freed memory, and the buffer's length lines it up with the one byte the read reaches. For the write we lay an 8-character string and a victim `ArrayBuffer` in neighbouring chunks, so the forged string's append runs off the end of the string and onto the victim buffer beside it.
+
+
+### Leak
+
+I initially quite underestimated the leak, and it's where I and the agents spent most of the time fighting the engine instead of using it. On paper, pulling the parked value out is mechanical: read the one byte past the end, grow the buffer's length by one, read the next.
+
+None of that is stable, though. The allocator keeps handing those chunks to other things mid-read, freed memory gets overwritten, and zeros wash in constantly. A single pass gives you mostly noise with the odd real byte in it, so we ended up sampling each byte of the pointer over many probes. Because zeros appear often enough to beat the real byte under plain mode, we ended up taking the most common _nonzero_ value for the low pointer bytes and keep plain mode elsewhere.
+
+```js
+function leakPointer() {
+  const votes = Array.from({ length: BYTES }, () => new Map());
+
+  for (let round = 0; round < ROUNDS; round++) {
+    for (let i = 0; i < BYTES; i++) {
+      const b = readByte(i);            // one lastIndexOf read, just past the array
+      if (b) votes[i].set(b, (votes[i].get(b) ?? 0) + 1);
+    }
+  }
+
+  const bytes = votes.map(mostCommon);
+
+  // Check if pointer is JSValue String through tag
+  if (!hasStringTag(bytes)) return null;
+
+  // The read can't reach the pointer's lowest byte, so leave it blank
+  return { base: assemble(bytes), candidates: ALIGNED_LOW_BYTES }; // 0x00,0x10... ,0xf0
+}
+```
+
+Even a clean-looking estimate shouldn't be trusted on its own, the pointer is only accepted once the leak rounds agree and the bytes where the `JSValue` discriminant sits come back as `f9 ff ff` (the discriminant for `JS_TAG_STRING` on little-endian, where −7 reads `f9 ff ff ff`...). The discriminant is a check, if it's not found the estimate is thrown out and re-leaked.
+
+The read never reaches byte 0, though, so even a fully checked leak is blank in its lowest byte -- and because the allocator hands out 16-byte-aligned chunks, that byte is one of only sixteen values. 
+
+### Fire
+
+The fire picks up exactly where the leak left off. It sweeps the candidates while the write stays gated. A wrong guess fails harmlessly and costs almost nothing, and a miss just triggers a retry with a longer backoff. The one that finally works is the real pointer.
+
+```js
+const { base, candidates } = leakPointer();  // 7 bytes checked, 16 lows to try
+
+// Sweep the values byte 0 could hold.
+for (const low of candidates) {
+  const target = base | BigInt(low);
+
+  forgeStringHeader(target);   // bytes that read back as a JSString pointing at `target`
+  concatAppend();              // the type confusion writes through the fake header
+
+  if (landed()) break;         // verifying the write
+  backoff();                   // on miss grow the delay, try the next candidate
+}
+```
+
+The `forgeStringHeader` step is where a nice quirk of Bedrock's engine comes in. The concat fast path appends into a string's own character buffer, at the string's data offset plus its current length. So if the engine can be talked into reading some bytes we control as a `JSString`, the append writes wherever that fake string's header says its data lives. With the groom already holding the string next to the victim buffer, the pack begins constructing a `JSString` header directly within the string's bytes. It sets the `ref_count` to 1 and chooses the desired `len`. The header is sized carefully so that the subsequent append lands precisely on the victim buffer's data pointer.
+
+But forging it means matching Bedrock's exact memory layout, which surprisingly wasn't quite upstream QuickJS. In 2025-04-26 a `JSString`'s characters start at offset 0x10, right after the refcount, length/wide flag, hash/atom type, and hash-next fields. Bedrock's shipped engine puts them 8 bytes further in, at 0x18.
+
+<Widget title="The forged JSString header" subtitle="The fake string the write is aimed at, with offsets from Bedrock's embedded engine.">
+  <WidgetBody>
+    <ByteLayout
+      label="A JSString header: ref_count at 0, len and the wide-char bit at 4, hash and atom_type at 8, hash_next at 0xc, eight bytes not in the upstream struct at 0x10, and the character data at 0x18 where the append writes"
+      fields={[
+        { offset: 0, name: 'ref_count · u32', unknown: 4 },
+        { offset: 4, name: 'len + is_wide flag · u32', unknown: 4 },
+        { offset: 8, name: 'hash + atom_type · u32', unknown: 4 },
+        { offset: 12, name: 'hash_next · u32', unknown: 4 },
+        { offset: 16, name: 'not in the upstream struct', unknown: 8 },
+        { offset: 24, name: 'character data', unknown: 4 },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+### Read/Write
+
+After that one write, a view over the victim buffer reads and writes any address we point it at. A typed array essentially consists of a length and a pointer to its underlying buffer. Once the fire has redirected that data pointer to a page of our choosing, any writes through the view will modify that page, while reads will retrieve data from it. This gives us a simpler R/W primitive, although it is somewhat limited. The main drawback is that the window cannot be moved freely. To access a different address, we would have to trigger the type confusion again. Since each trigger involves a ranked-guess, repeatedly re-aiming the pointer for every address we want to access would be both slow and unreliable.
+
+So this fixed window is the controller. Its page was groomed to hold the header of a second `ArrayBuffer`, the roamer, with the roamer's own data pointer sitting inside the controller's window. From there on, we never have to fire again -- a plain write through the controller rewrites that data pointer and repoints the roamer at any address, and we read or write through the roamer.
+
+### Resolve
+
+Pretty much nothing is hardcoded, so once the pack has arbitrary R/W, it walks the running executable's own [PE structures](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format) to find the import table slot for [`LoadLibraryExW`](https://learn.microsoft.com/en-us/windows/win32/api/libloaderapi/nf-libloaderapi-loadlibraryexw), and searches its own path on disk by going through process strings. So the same pack works whether it's installed locally into the world, globally, or a development copy. The one exception is the game's one-time loader for `xgameruntime.dll`, a thin wrapper around `LoadLibraryExW` that the escape stage uses. The chain finds it at a pinned offset and validates it.
+
+<Note>
+
+Hardcoding it is a lazy solution and could definitely be replaced by a [byte scan](https://github.com/A200K/IDA-Pro-SigMaker).
+
+</Note>
+
+### Escape
+
+Finally it hijacks a native built-in (`Math.random`), which is just a `JSObject` holding a C function pointer that the engine calls, handing it the usual JS call arguments. The module-loading routine is the perfect thing to point it at -- it reads the library path from a static global (a pointer to the string `L"xgameruntime.dll"`), passes it to `LoadLibraryExW`, and caches the handle so it only ever loads once.
+
+That's what makes it reusable, we can't choose the arguments handed to a hijacked call, but this routine doesn't read any -- everything it needs sits in those globals. So the pack overwrites the built-in's function pointer with the load library routine, then overwrites the global to point at its own planted payload path instead of `xgameruntime.dll`, and resets the load-once guard so the routine can run again. Then it calls `Math.random()` once -- the call lands in the loader instead of the RNG, `LoadLibraryExW` maps the payload DLL, and the built-in's pointer and the globals all go straight back.
+
+The DLL loaded is just a proof, built with clang-cl and no C runtime. Upon running it writes a text file into the victim's Documents folder and pops up a native Windows message box, the one in the clip.
+
+### Restore
+
+The call it hijacks expects a QuickJS value back, and what it gets instead is a pointer the engine is about to dereference as a tagged value. Left alone, that dereference reads garbage and the game dies on the spot. So the first thing the payload does when it loads is install a [vectored exception handler](https://learn.microsoft.com/en-us/windows/win32/debug/vectored-exception-handling), ahead of everything else to catch the dereference access violation. When the process faults on the bad read, the handler checks whether it's the fault it's actively waiting for and then repoints the register at 16 readable zero bytes before letting it resume. The engine reads a clean integer zero, shrugs, and carries on.
+
+<Widget title="How the game survives the hijacked call" subtitle="A dashed line is a return. The payload installs the handler the moment it loads, before anything else.">
+  <WidgetBody>
+    <Sequence
+      label="The engine calls the hijacked pointer, faults on the return value, and the exception handler pivots the register to zero bytes so the engine reads integer zero and continues"
+      lanes={['QuickJS engine', 'our handler']}
+      messages={[
+        { from: 0, to: 0, text: 'call the hijacked pointer', note: 'loads the payload DLL' },
+        { from: 0, to: 0, text: 'dereference the return as a value', note: 'the register holds garbage' },
+        { from: 0, to: 1, text: 'access violation' },
+        { from: 1, to: 1, text: 'recognise the signature', note: 'read fault, address and site match' },
+        { from: 1, to: 0, text: 'point the register at 16 zero bytes, continue', reply: true },
+        { from: 0, to: 0, text: 'read a clean integer zero', note: 'the engine keeps running' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+Then it puts everything back and cleans up properly before the game notices. If the pack left the heap corrupted, quitting the world would free garbage pointers and crash on the way out.
+
+## Impact
+
+The used vulnerabilities are platform-independent flaws in QuickJS. The only Windows-specific parts are the PE walk, the heap assumptions and the Win32 payload. The R/W primitives don't care what OS or device you're on.
+
+The victim is anyone the pack reaches, whether they opened a world that carried it or loaded the pack themselves.
+
+The reliability isn't as high as I'd like, though. On a world pack installed it lands about 63% of the time. On a global one it's closer to 33%. Most misses are quiet, for example no candidate being found where the world just opens normally. The rest, roughly 25% of attempts, are usually the candidate bytes being guessed incorrectly -- corrupting the heap and taking down the whole process with it.
+
+
+## How It Was Patched
+
+I reported this privately to Mojang on 23 November 2026, with the PoC and a list of patches. I wasn't kept in the loop after -- and a few days ago the [1.26.71 hotfix](https://feedback.minecraft.net/hc/en-us/articles/51139845580557-Minecraft-Bedrock-Edition-26-71-Hotfix-Changelog) went out, upgrading the engine to release 2026-06-04.
+
+<Widget title="QuickJS in Bedrock over time">
+  <WidgetBody>
+    <Spans
+      label="The embedded QuickJS, shared by the client and the dedicated server, was the 26 April 2025 release through 1.26.70 and the 4 June 2026 release from 1.26.71"
+      ticks={[0, 1, 2, 3]}
+      tickNames={['1.26.60', '1.26.70', '1.26.71', '1.27.x']}
+      kinds={['affected', 'patched']}
+      rows={[
+        { name: 'embedded QuickJS', spans: [
+          { from: 0, to: 2, text: '2025-04-26 release' },
+          { from: 2, to: 3, kind: 1, text: '2026-06-04 release' },
+        ] },
+      ]}
+    />
+  </WidgetBody>
+  <WidgetBody>
+    <Timeline
+      label="The disclosure, from the autonomous audit through a private report to the 1.26.71 hotfix"
+      events={[
+        { when: '15 Nov', title: 'Autonomous pen-testing started', note: 'Pointed at Minecraft Bedrock' },
+        { when: '22 Nov', title: 'RCE achieved', note: 'Script escape reaches native code.' },
+        { when: '23 Nov', title: 'Reported to Mojang', note: 'The PoC and patches to apply.' },
+        { when: '15 Dec', title: '1.26.71 hotfix', note: 'Posted without any scripting/security mention.' },
+        { when: '16 Dec', title: 'Engine confirmed swapped', note: 'QuickJS jumps from April 2025 to June 2026.' },
+      ]}
+    />
+  </WidgetBody>
+</Widget>
+
+<Note>
+
+A little bonus the changelog left out -- the updated engine is up to [42% faster](https://bellard.org/quickjs/Changelog) on QuickJS's own bench-v8. In fairness it mostly speeds up pure JavaScript, not the native-to-JS calls.
+
+</Note>
+
+I honestly can't tell whether this hotfix was made because of my report or was already planned before the holidays, and just happened to fix it. I wasn't given any credit, or any compensation, so I really don't know.
+
+## Conclusion
+
+The most interesting aspect is probably that I wouldn't have made it this far even just one year ago. I would still be trying my best to figure out what version of QuickJS Mojang was shipping -- if it wasn't for AI. And it kind of scares me, that I could be on the receiving end one day, having my application compromised by a swarm of agents, from some silly billy aspect I, _or my agents_, forgot to cover. Where I would even go as far as to say that it's irresponsible not to use AI, in the modern day and age – especially with young users and sensitive customer details.
+
+Yet I'm still quite disappointed that the fix was merely upgrading the engine, which means we might see this happen again, once new vulnerabilities pop up -- not to mention the chance of this happening to other embedded libraries. Though in fairness it is nearly impossible to fix forever without taking drastic measures, such as cages or process isolation seen in modern browsers. 
+
+For anyone curious, the final PoC including payload can be found at [mcbe-qjs2shell](https://github.com/theaddonn/mcbe2shell/tree/main/mcbe-qjs2shell). Thanks for reading :)
