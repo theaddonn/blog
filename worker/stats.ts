@@ -8,7 +8,7 @@
  */
 
 import { isbot } from 'isbot';
-import type { PostInfo, PostStats, Reading, Share, Stats } from '../src/lib/stats/types';
+import type { PostInfo, PostLikes, PostStats, Reading, Share, Stats } from '../src/lib/stats/types';
 import type { User } from './auth';
 import { HttpError, clientIp, hmac, json, randomToken } from './http';
 
@@ -453,18 +453,50 @@ export async function logFetch(request: Request, env: Env, kind: Kind, url: URL)
 
 const sha = (value: string) => crypto.subtle.digest('SHA-256', new TextEncoder().encode(value));
 
-/** The author signed in, or a program holding the token (so the numbers can be read without a browser). */
-async function allowed(request: Request, env: Env, me: () => Promise<User | null>) {
+/**
+ * Who is asking: the author signed in, or a program holding the token (so the numbers can be read
+ * without a browser). Anyone else is told the address doesn't exist.
+ */
+async function allowed(request: Request, env: Env, me: () => Promise<User | null>): Promise<'author' | 'token'> {
   // To anyone else this address answers as one that doesn't exist, whatever they sent.
   const nothing = new HttpError(404, 'Not found.');
   const given = request.headers.get('authorization')?.match(/^Bearer (.{20,200})$/)?.[1];
   if (given && env.STATS_TOKEN && env.STATS_TOKEN.length >= 32) {
     // Compared as hashes, in constant time, so the answer's timing says nothing about the token.
     const [a, b] = await Promise.all([sha(given), sha(env.STATS_TOKEN)]);
-    if (crypto.subtle.timingSafeEqual(a, b)) return;
+    if (crypto.subtle.timingSafeEqual(a, b)) return 'token';
     throw nothing;
   }
   if ((await me())?.role !== 'admin') throw nothing;
+  return 'author';
+}
+
+/**
+ * Who liked a post: the accounts behind its thumbs up, for the author's own eyes.
+ *
+ * - Thumbs up only. Who voted a post down is never listed, here or anywhere.
+ * - A like made without an account is a salted hash and nothing else: counted, never named. So is
+ *   one whose account has since been removed.
+ * - Of when, only the day goes out, and nothing of the visit it was made in, so a name can't be put
+ *   to a row of the statistics by matching times.
+ */
+async function likedBy(env: Env, post: string | null): Promise<PostLikes[]> {
+  const only = post ? ' AND v.post = ?1' : '';
+  const asked = (sql: string) => (post ? env.DB.prepare(sql).bind(post) : env.DB.prepare(sql));
+  const [counts, named] = await env.DB.batch<Row>([
+    asked(`SELECT v.post AS post, COUNT(*) AS likes FROM post_votes v WHERE v.value = 1${only} GROUP BY v.post`),
+    asked(`SELECT v.post AS post, v.created_at AS at, u.name AS name, u.github_id IS NOT NULL AS github, u.role = 'admin' AS own
+        FROM post_votes v JOIN users u ON u.id = substr(v.voter, 3)
+        WHERE v.value = 1 AND v.voter LIKE 'u:%'${only} ORDER BY v.created_at DESC LIMIT 2000`),
+  ]);
+  const posts = new Map<string, PostLikes>(counts!.results.map((row) => [s(row.post), { post: s(row.post), likes: n(row.likes), unnamed: n(row.likes), people: [] }]));
+  for (const row of named!.results) {
+    const entry = posts.get(s(row.post));
+    if (!entry) continue;
+    entry.people.push({ name: s(row.name).slice(0, 80), via: n(row.github) ? 'github' : 'discord', day: new Date(n(row.at)).toISOString().slice(0, 10), own: n(row.own) === 1 });
+    entry.unnamed = Math.max(0, entry.unnamed - 1);
+  }
+  return [...posts.values()].sort((a, b) => b.likes - a.likes || a.post.localeCompare(b.post));
 }
 
 let built: Promise<Map<string, PostInfo>> | undefined;
@@ -512,7 +544,7 @@ const n = (value: unknown) => Math.round(Number(value ?? 0));
 const s = (value: unknown) => (typeof value === 'string' ? value : '');
 
 export async function stats(request: Request, env: Env, url: URL, me: () => Promise<User | null>) {
-  await allowed(request, env, me);
+  const asker = await allowed(request, env, me);
 
   const days = Math.min(400, Math.max(1, Number.parseInt(url.searchParams.get('days') ?? '', 10) || 30));
   const post = text(url.searchParams.get('post'), 100, /^[a-z0-9-]+$/);
@@ -806,6 +838,9 @@ export async function stats(request: Request, env: Env, url: URL, me: () => Prom
   };
   // The same numbers as a page of Markdown, for a program (or a person) reading rather than drawing them.
   if (url.searchParams.get('format') === 'md') return new Response(report(answer), { headers: { 'content-type': 'text/markdown; charset=utf-8' } });
+  // Names are for the author's signed-in session alone. A program holding the token gets the numbers
+  // and no names, and the Markdown report above never carries them, whoever asks.
+  if (asker === 'author') answer.likes = await likedBy(env, post);
   return json(answer);
 }
 

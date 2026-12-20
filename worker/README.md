@@ -42,6 +42,7 @@ What is kept, and what isn't (`/privacy` tells readers the same):
 - To count different people, a hash of IP and browser with a random salt. The salt changes every 30 days and the old one is deleted, so a hash can't be tied to an address afterwards, or to the same person in the next period.
 - No cookie and nothing in the browser's storage. `localStorage['no-stats'] = '1'` (the switch on `/privacy`) turns the reporting off for that browser, and the public view count with it; so does a browser's Global Privacy Control signal.
 - Rows are deleted after 400 days.
+- Who liked a post, by account name (`likes` in the answer, "likes" on the dashboard), is only sent to the author's signed-in session. A program reading with `STATS_TOKEN` never gets it, and the Markdown report never carries it. It lists thumbs up only (who voted a post down is listed nowhere), names only likes made with an account, and gives the day and not the time, so a name can't be put to a row of the visit statistics.
 
 Everything a browser or a crawler sends is checked and cut to size before it is stored, and it is only ever shown as text (in the Markdown report, as `code`, so it can't be markup or pass for an instruction). An event has to be one of a fixed set of names with a detail of the right shape (`EVENTS` in `stats.ts`); a view takes 40 events and 60 reports. Reports have their own per-IP limit (`STATS_LIMIT`), so reading can't use up the limit for votes and comments, and there is a ceiling on the rows a day may add, so a flood can't use up the database's writes.
 
