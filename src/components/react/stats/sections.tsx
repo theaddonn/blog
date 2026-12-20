@@ -465,6 +465,54 @@ export function Missing({ data }: { data: Stats }) {
   );
 }
 
+/** Who liked a post, by account name. Thumbs up only, and only those made with an account have a name. */
+export function Likes({ data, posts }: { data: Stats; posts: Map<string, PostInfo> }) {
+  const likes = data.likes ?? [];
+  const title = (slug: string) => posts.get(slug)?.title ?? slug;
+  const rows = likes.flatMap((entry) => entry.people.map((person) => ({ ...person, post: entry.post })));
+  const all = likes.reduce((sum, entry) => sum + entry.likes, 0);
+  const unnamed = likes.filter((entry) => entry.unnamed > 0);
+  if (all === 0) return <p className="stats-none">nothing yet</p>;
+  return (
+    <div className="stats-block">
+      <p className="stats-note-line mb-4">
+        {num(all)} {all === 1 ? 'like' : 'likes'} since counting began, {num(rows.length)} of them by a signed-in account. Who voted a post down is not listed.
+      </p>
+      {rows.length > 0 && (
+        <DataTable
+          caption="Who liked a post"
+          rows={rows}
+          rowKey={(row, index) => `${row.post}|${row.name}|${index}`}
+          limit={25}
+          initialSort="day"
+          rowClass={(row) => (row.own ? 'stats-own' : undefined)}
+          columns={[
+            {
+              key: 'name',
+              label: 'who',
+              sticky: true,
+              sort: (row) => row.name.toLowerCase(),
+              render: (row) => (
+                <>
+                  {row.name} <span className="stats-note mono">{row.via}</span>
+                  {row.own ? <span className="stats-you"> · you</span> : null}
+                </>
+              ),
+            },
+            { key: 'post', label: 'post', wrap: true, sort: (row) => title(row.post).toLowerCase(), render: (row) => title(row.post) },
+            { key: 'day', label: 'day', hint: 'the day the vote was made, UTC', sort: (row) => row.day, render: (row) => <span className="mono">{row.day}</span> },
+          ]}
+        />
+      )}
+      {unnamed.length > 0 && (
+        <p className="stats-note-line mt-4">
+          Without an account, so without a name: {unnamed.map((entry) => `${title(entry.post)} ${num(entry.unnamed)}`).join(', ')}.
+        </p>
+      )}
+    </div>
+  );
+}
+
 type Hit = Stats['recent'][number];
 
 function who(row: Hit): string {

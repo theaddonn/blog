@@ -12,7 +12,7 @@ import { localTime } from './format';
 import { loadedInFull } from './page';
 import { Days, Headline, Tops } from './Overview';
 import { PostDetail } from './PostDetail';
-import { AllNumbers, Audience, Engagement, Interactions, Machines, Missing, Paths, PostsTable, Recent } from './sections';
+import { AllNumbers, Audience, Engagement, Interactions, Likes, Machines, Missing, Paths, PostsTable, Recent } from './sections';
 import { RANGES, readQuery, useOpenFolds, useStats, type Query } from './useStats';
 import type { PostInfo } from '@/lib/stats/types';
 
@@ -191,6 +191,8 @@ function Content({ data, query, posts, origin, base, pick }: ContentProps) {
     { id: 'audience', title: 'audience', hint: 'countries, regions, devices, systems, browsers, screens, theme, languages', body: () => <Audience data={data} /> },
     { id: 'engagement', title: 'engagement', hint: 'how long views lasted, reading by device and by source, when in the week', body: () => <Engagement data={data} /> },
     { id: 'interactions', title: 'interactions', hint: 'shares, links out, copies, figures, contents', body: () => <Interactions data={data} /> },
+    // Only when the names were sent: to the author signed in, which is the only way this page is ever shown.
+    ...(data.likes ? [{ id: 'likes', title: 'likes', hint: 'who liked a post, by account name', body: () => <Likes data={data} posts={posts} /> }] : []),
     { id: 'paths', title: 'paths', hint: 'every page, and page to page', body: () => <Paths data={data} /> },
     { id: 'machines', title: 'machines in full', hint: 'every crawler by kind, and what they fetched', body: () => <Machines data={data} /> },
     { id: 'missing', title: 'missing pages', hint: `${data.missing.length} broken links and probes`, body: () => <Missing data={data} /> },

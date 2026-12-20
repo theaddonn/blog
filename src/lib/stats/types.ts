@@ -32,6 +32,23 @@ export interface RegionShare {
   visitors: number;
 }
 
+/**
+ * The likes of one post, and the accounts behind them. Thumbs up only: who voted a post down is not
+ * listed anywhere.
+ */
+export interface PostLikes {
+  post: string;
+  /** All its likes, since counting began (not only this range). */
+  likes: number;
+  /** Of those: made without an account, or by one since removed. They have no name. */
+  unnamed: number;
+  /**
+   * Newest first. `name` is the account's username on GitHub or Discord, `day` the UTC day the vote
+   * was first made (never the time, so a like can't be matched to a view), `own` the author's own.
+   */
+  people: { name: string; via: 'github' | 'discord'; day: string; own: boolean }[];
+}
+
 export interface PostStats {
   post: string;
   views: number;
@@ -199,6 +216,11 @@ export interface Stats {
     depth: number;
     own: number;
   }[];
+  /**
+   * Who liked a post, by account name, most liked post first; with one post picked, that post alone.
+   * Only sent to the author's signed-in session: a program reading with the token never gets it.
+   */
+  likes?: PostLikes[];
   /** Only when one post is picked. */
   detail?: {
     /** Readings that got at least this far: 0%, 10%, … 100% of the text (11 numbers). The first is all the readings looked at. */
