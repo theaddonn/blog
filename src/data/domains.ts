@@ -19,7 +19,8 @@ export const domains: Record<DomainId, { id: DomainId; name: string; short: stri
   ai: { id: 'ai', name: 'AI', short: 'AI', color: '#f3bb4c', onLight: '#ecb043' },
   automation: { id: 'automation', name: 'Automation', short: 'Automation', color: '#f19a38' },
   games: { id: 'games', name: 'Games & modding', short: 'Games & modding', color: '#ec773d' },
-  security: { id: 'security', name: 'Security & reverse engineering', short: 'Security', color: '#e2574f' },
+  // The id says security, but most of what is filed here is taking formats and programs apart.
+  security: { id: 'security', name: 'Reverse engineering & security', short: 'Reverse engineering', color: '#e2574f' },
   networking: { id: 'networking', name: 'Networking', short: 'Networking', color: '#cc4273' },
   // The id says compilers, but this covers interpreters, VMs and custom languages too.
   compilers: { id: 'compilers', name: 'Languages & runtimes', short: 'Languages & runtimes', color: '#a03e95' },

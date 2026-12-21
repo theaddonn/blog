@@ -51,7 +51,6 @@ const firstSentence = (text: string) => text.match(/^.*?[.?!][”’"')]*(?=\s|$
           <div>
             <h3 class="latest-lead-title">{lead.data.title}</h3>
             <p class="latest-text">{lead.data.description}</p>
-            {/* The date and the length stay together if the line has to break. */}
             <p class="post-meta latest-data">
               <span class="meta-row">
                 <span class="meta-item">
@@ -59,10 +58,9 @@ const firstSentence = (text: string) => text.match(/^.*?[.?!][”’"')]*(?=\s|$
                   {facts(lead).area}
                 </span>
                 <span class="meta-item">{facts(lead).kind}</span>
-                <span class="meta-item mono">
-                  {facts(lead).date}
-                  <span class="latest-dot">·</span>
-                  {facts(lead).minutes} min
+                <span class="meta-group">
+                  <span class="meta-item mono">{facts(lead).date}</span>
+                  <span class="meta-item mono">{facts(lead).minutes} min</span>
                 </span>
               </span>
             </p>
@@ -83,10 +81,9 @@ const firstSentence = (text: string) => text.match(/^.*?[.?!][”’"')]*(?=\s|$
                     {facts(entry).area}
                   </span>
                   <span class="meta-item">{facts(entry).kind}</span>
-                  <span class="meta-item mono">
-                    {facts(entry).date}
-                    <span class="latest-dot">·</span>
-                    {facts(entry).minutes} min
+                  <span class="meta-group">
+                    <span class="meta-item mono">{facts(entry).date}</span>
+                    <span class="meta-item mono">{facts(entry).minutes} min</span>
                   </span>
                 </span>
               </span>
@@ -154,15 +151,6 @@ const firstSentence = (text: string) => text.match(/^.*?[.?!][”’"')]*(?=\s|$
     font-size: var(--text-xs);
     color: var(--mute);
   }
-  /* The "·" inside an item, set like the ones between items (`.post-meta .meta-item::before`). */
-  .latest-dot {
-    display: inline-block;
-    width: 1.1rem;
-    text-align: center;
-    font-family: var(--font-sans);
-    font-size: var(--text-xs);
-  }
-
   /* A hairline over every row, with the same room above it as below. */
   .latest-rows > li {
     padding-top: var(--row-gap);
