@@ -49,7 +49,7 @@ Area colours, pale gold to indigo. The two palest wash out on the light page and
 | AI | `#f3bb4c` | `#ecb043` | |
 | Automation | `#f19a38` | | |
 | Games & modding | `#ec773d` | | |
-| Security & reverse engineering | `#e2574f` | | |
+| Reverse engineering & security | `#e2574f` | | |
 | Networking | `#cc4273` | | |
 | Languages & runtimes | `#a03e95` | | |
 | Operating systems | `#6946a9` | | `#8466c9` |

@@ -59,14 +59,14 @@ for (const heading of headings) {
   else if (heading.depth === 3) toc.at(-1)?.under.push(listed);
 }
 const sourcePath = entry.filePath ?? `src/content/writing/${entry.id}`;
-// One line: what the post is, then when and how long. Dates and lengths are data, so they're in mono.
-// The "updated" date is left out on a phone, where it would push the line onto a second one.
-const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
-  { text: domains[data.domain].short.toLowerCase() },
-  { text: kindLabel[data.kind].toLowerCase() },
-  { text: isoDate(data.date), mono: true },
-  ...(data.updated ? [{ text: `updated ${isoDate(data.updated)}`, mono: true, wide: true }] : []),
-  { text: `${reading.minutes} min`, mono: true },
+// One line: what the post is, then when and how long. Dates and lengths are data, so they're in mono,
+// and they stay together where the line has to break: on a phone, under a long area name.
+// The "updated" date is left out on a phone, where there is no room for it.
+const what = [domains[data.domain].short.toLowerCase(), kindLabel[data.kind].toLowerCase()];
+const when: { text: string; wide?: boolean }[] = [
+  { text: isoDate(data.date) },
+  ...(data.updated ? [{ text: `updated ${isoDate(data.updated)}`, wide: true }] : []),
+  { text: `${reading.minutes} min` },
 ];
 ---
 
@@ -96,12 +96,17 @@ const meta: { text: string; mono?: boolean; wide?: boolean }[] = [
             {data.description}
             <p slot="below" class="post-meta mt-5 text-xs text-mute">
               <span class="meta-row">
-                {meta.map((item, index) => (
-                  <span class:list={['meta-item', item.mono && 'font-mono text-2xs', item.wide && 'max-sm:hidden']}>
+                {what.map((text, index) => (
+                  <span class="meta-item">
                     {index === 0 && <span class="swatch mr-2" />}
-                    {item.text}
+                    {text}
                   </span>
                 ))}
+                <span class="meta-group">
+                  {when.map((item) => (
+                    <span class:list={['meta-item font-mono text-2xs', item.wide && 'max-sm:hidden']}>{item.text}</span>
+                  ))}
+                </span>
               </span>
             </p>
             <div slot="below" class="mt-6 border-y border-line">

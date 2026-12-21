@@ -694,9 +694,11 @@
 
 /* The line under a post's title, one row of items separated by "·". Each item carries its "·" in
    front, and the row is pulled left by that much under a clipping parent: so if the row ever has
-   to wrap (a long area name on a small phone with big text), no line starts or ends with a "·". */
+   to wrap (a long area name on a phone), no line starts or ends with a "·". A group is items that
+   go to the next line together: a post's date and its length. */
 .post-meta { overflow: hidden; }
 .post-meta .meta-row { display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 0.15rem; margin-left: -1.1rem; }
+.post-meta .meta-group { display: flex; align-items: baseline; }
 .post-meta .meta-item { white-space: nowrap; }
 .post-meta .meta-item::before {
   content: '·';
