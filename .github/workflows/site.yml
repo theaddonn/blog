@@ -48,7 +48,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Look over the built site
-        # Links, pictures, the content policy and how much each page runs. A deploy does this too, before it publishes.
+        # Links, pictures, the content policy and how much each page runs. `pnpm run deploy` does this too, before it touches
+        # the database or the site.
         if: github.event_name == 'pull_request'
         run: pnpm check
 

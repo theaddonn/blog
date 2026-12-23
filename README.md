@@ -11,7 +11,7 @@ pnpm install
 pnpm dev       # http://localhost:4321
 pnpm build     # the static site, in dist/
 pnpm preview   # serve the build
-pnpm check     # look over the build: links, pictures, the content policy, script weight
+pnpm check     # look over the build: links, pictures, share cards, the content policy, script weight
 ```
 
 Comments and sign-in need the Worker as well: `pnpm dev:api` in a second terminal. See [`worker/README.md`](worker/README.md).
@@ -104,7 +104,9 @@ Commit messages and pull request titles follow [Conventional Commits](https://ww
 
 ## Deploy
 
-Push to `main`. [`.github/workflows/site.yml`](.github/workflows/site.yml) type-checks, builds, looks over the result (`scripts/check-site.mjs`: a link that goes nowhere or a page that got too heavy stops it), applies new database migrations and deploys to https://theaddonn.dev. It also runs every night to refresh the numbers, and checks every pull request without deploying.
+Push to `main`. [`.github/workflows/site.yml`](.github/workflows/site.yml) type-checks, builds, looks over the result, applies new database migrations and deploys to https://theaddonn.dev. It also runs every night to refresh the numbers, and checks every pull request without deploying.
+
+Looking over the result is `scripts/check-site.mjs`: a link that goes nowhere, a picture nobody described or a page that got too heavy stops the deploy, and the site stays as it was. What is wrong, and what to do about it, is at the top of the run on GitHub.
 
 It needs one repository secret, `CLOUDFLARE_API_TOKEN`: a Cloudflare API token from the "Edit Cloudflare Workers" template with "D1: Edit" added.
 
