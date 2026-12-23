@@ -11,6 +11,7 @@ pnpm install
 pnpm dev       # http://localhost:4321
 pnpm build     # the static site, in dist/
 pnpm preview   # serve the build
+pnpm check     # look over the build: links, pictures, the content policy, script weight
 ```
 
 Comments and sign-in need the Worker as well: `pnpm dev:api` in a second terminal. See [`worker/README.md`](worker/README.md).
@@ -103,7 +104,7 @@ Commit messages and pull request titles follow [Conventional Commits](https://ww
 
 ## Deploy
 
-Push to `main`. [`.github/workflows/site.yml`](.github/workflows/site.yml) type-checks, builds, applies new database migrations and deploys to https://theaddonn.dev. It also runs every night to refresh the numbers, and checks every pull request without deploying.
+Push to `main`. [`.github/workflows/site.yml`](.github/workflows/site.yml) type-checks, builds, looks over the result (`scripts/check-site.mjs`: a link that goes nowhere or a page that got too heavy stops it), applies new database migrations and deploys to https://theaddonn.dev. It also runs every night to refresh the numbers, and checks every pull request without deploying.
 
 It needs one repository secret, `CLOUDFLARE_API_TOKEN`: a Cloudflare API token from the "Edit Cloudflare Workers" template with "D1: Edit" added.
 

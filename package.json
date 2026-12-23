@@ -8,9 +8,10 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
+    "check": "node scripts/check-site.mjs",
     "types": "wrangler types worker/worker-configuration.d.ts",
     "dev:api": "wrangler d1 migrations apply theaddonn-site --local && wrangler dev --port 8787 --ip 127.0.0.1",
-    "deploy": "astro build && wrangler d1 migrations apply theaddonn-site --remote && wrangler deploy"
+    "deploy": "astro build && node scripts/check-site.mjs && wrangler d1 migrations apply theaddonn-site --remote && wrangler deploy"
   },
   "dependencies": {
     "@astrojs/mdx": "^8.2.0",
