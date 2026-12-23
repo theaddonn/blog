@@ -88,6 +88,7 @@ const when: { text: string; wide?: boolean }[] = [
             <a
               slot="above"
               href={href('/writing')}
+              data-back
               class="tap -mt-2 mb-3 inline-flex items-center gap-1.5 py-2 text-sm text-mute transition-colors hover:text-ink"
             >
               <ArrowLeft size={14} />
@@ -109,7 +110,11 @@ const when: { text: string; wide?: boolean }[] = [
                 </span>
               </span>
             </p>
-            <div slot="below" class="mt-6 border-y border-line">
+            {/* On paper, where the post is from. */}
+            <p slot="below" class="print-source mt-1 hidden text-xs text-mute">
+              {site.name} · <span class="mono">{new URL(href(`/writing/${entry.id}/`), Astro.site).href}</span>
+            </p>
+            <div slot="below" class="mt-6 border-y border-line" data-post-bar>
               <PostBar post={entry.id} />
             </div>
           </PageHeader>
@@ -166,7 +171,7 @@ const when: { text: string; wide?: boolean }[] = [
               ))
             }
 
-            <p class="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+            <p class="mt-10 flex flex-wrap gap-x-6 gap-y-2 text-sm" data-edit-links>
               {
                 data.source && (
                   <a href={data.source.url} target="_blank" rel="noopener" class="link tap">
@@ -185,7 +190,7 @@ const when: { text: string; wide?: boolean }[] = [
           </div>
         </div>
 
-        <aside class="hidden xl:block">
+        <aside class="hidden xl:block" data-contents-side>
           {
             toc.length > 1 && (
               <nav class="toc sticky top-20 mt-10 max-h-[calc(100dvh-7rem)] overflow-y-auto pb-4" aria-label="On this page">
@@ -519,6 +524,12 @@ const when: { text: string; wide?: boolean }[] = [
     cancelAnimationFrame(relabel);
     relabel = requestAnimationFrame(labelScrollingTables);
   });
+
+  // Paper is wide enough for a table as a table, however narrow the window it is printed from.
+  addEventListener('beforeprint', () => {
+    document.querySelectorAll('.table-scroll[data-stacked]').forEach((wrapper) => wrapper.removeAttribute('data-stacked'));
+  });
+  addEventListener('afterprint', labelScrollingTables);
 
   document.addEventListener('astro:page-load', () => {
     closeContentsOnPick();
