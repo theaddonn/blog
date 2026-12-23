@@ -6,7 +6,7 @@ import { site } from '@/data/site';
 
 const title = 'Privacy';
 const description = 'What this site keeps when you read it, vote or comment: its own cookieless statistics and a sign-in for comments. No ads, no trackers.';
-const changed = '2026-12-20';
+const changed = '2026-12-23';
 ---
 
 <Base title={title} description={description}>
@@ -78,9 +78,8 @@ const changed = '2026-12-20';
         signed in for 30 days; <InlineCode>oauth</InlineCode> lasts ten minutes while you sign in.
       </p>
       <p>
-        Comments are public. Pictures load from GitHub’s or Discord’s servers, which then see your IP address (their
-        policies: <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub</a>,{' '}
-        <a href="https://discord.com/privacy">Discord</a>). You can delete a comment from its menu; email me to have your
+        Comments are public. A commenter’s picture comes from GitHub or Discord, but through this site’s server, which
+        keeps a copy for a week: neither of them learns that you read the comments. You can delete a comment from its menu; email me to have your
         account removed.
       </p>
 

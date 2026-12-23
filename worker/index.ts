@@ -4,12 +4,13 @@
  * See worker/README.md.
  */
 
+import { avatar } from './avatars';
 import { currentUser, oauthCallback, oauthStart, providers, publicUser, signOut, type User } from './auth';
 import { addComment, approveComment, banAuthor, countView, deleteComment, editComment, getPost, heldComments, postStats, reportComment, viewPost, voteComment, votePost } from './comments';
 import { HttpError, clientIp, json, safeDecode } from './http';
 import { classify, logFetch, recordHit, stats, updateHit, type Kind } from './stats';
 
-type Handler = (context: { request: Request; env: Env; url: URL; me: () => Promise<User | null>; params: string[] }) => Promise<Response>;
+type Handler = (context: { request: Request; env: Env; ctx: ExecutionContext; url: URL; me: () => Promise<User | null>; params: string[] }) => Promise<Response>;
 
 const routes: [method: string, path: RegExp, handler: Handler][] = [
   ['GET', /^\/api\/me$/, async ({ env, me }) => {
@@ -23,6 +24,8 @@ const routes: [method: string, path: RegExp, handler: Handler][] = [
   ['POST', /^\/api\/auth\/signout$/, ({ request, env }) => signOut(request, env)],
   ['GET', /^\/api\/auth\/(github|discord)$/, ({ url, env, params: [name] }) => oauthStart(providers[name as 'github'], url, env)],
   ['GET', /^\/api\/auth\/(github|discord)\/callback$/, ({ request, url, env, params: [name] }) => oauthCallback(providers[name as 'github'], request, url, env)],
+
+  ['GET', /^\/api\/avatar\/([^/]+)$/, ({ request, env, ctx, params: [id] }) => avatar(request, env, ctx, id ?? '')],
 
   ['GET', /^\/api\/posts$/, ({ env }) => postStats(env)],
   ['GET', /^\/api\/posts\/([^/]+)$/, async ({ request, env, me, params: [post] }) => getPost(request, env, post, await me())],
@@ -44,7 +47,7 @@ const routes: [method: string, path: RegExp, handler: Handler][] = [
   ['GET', /^\/api\/stats$/, ({ request, env, url, me }) => stats(request, env, url, me)],
 ];
 
-async function handle(request: Request, env: Env): Promise<Response> {
+async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const match = routes
     .map(([method, path, handler]) => ({ method, handler, params: url.pathname.match(path) }))
@@ -71,8 +74,9 @@ async function handle(request: Request, env: Env): Promise<Response> {
 
   let user: Promise<User | null> | undefined;
   const me = () => (user ??= currentUser(request, env));
-  const response = await route.handler({ request, env, url, me, params: route.params!.slice(1).map((param) => safeDecode(param) ?? '') });
-  response.headers.set('cache-control', 'no-store');
+  const response = await route.handler({ request, env, ctx, url, me, params: route.params!.slice(1).map((param) => safeDecode(param) ?? '') });
+  // A picture says itself how long it keeps; nothing else here is worth keeping.
+  if (!url.pathname.startsWith('/api/avatar/')) response.headers.set('cache-control', 'no-store');
   // An answer is what its content type says it is, never something a browser may guess at.
   response.headers.set('x-content-type-options', 'nosniff');
   return response;
@@ -178,7 +182,7 @@ export default {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return page(request, env, ctx);
     try {
-      return await handle(request, env);
+      return await handle(request, env, ctx);
     } catch (error) {
       if (error instanceof HttpError) return json({ error: error.message }, { status: error.status, headers: { 'cache-control': 'no-store' } });
       console.error(error);

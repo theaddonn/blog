@@ -5,6 +5,7 @@ The site is static, but a few things need a server: signing in, comments, votes 
 | File | What it is |
 | --- | --- |
 | `index.ts` | Routes, the origin check on writes and the per-IP rate limit. |
+| `avatars.ts` | Commenters' pictures, fetched from GitHub and Discord and passed on, so readers' browsers never ask there. |
 | `auth.ts` | GitHub and Discord sign-in (OAuth in a popup) and sessions. |
 | `comments.ts` | Comments, replies, votes, views, reports and moderation, with the spam rules. |
 | `stats.ts` | Statistics for the author: what was opened, by whom, from where, and how far it was read. |
