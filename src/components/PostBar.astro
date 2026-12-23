@@ -1,0 +1,107 @@
+---
+/**
+ * The bar under a post's title: the post's votes, the comment count (jumps to the comments), how
+ * many have read it, and share. The same bar closes the post, where it is the comments' header
+ * (Comments.tsx). Anyone can vote on a post: once per account, or once per network when not signed in.
+ *
+ * Drawn here once and filled in by a plain script: it is on every post, near the top, and React for
+ * it alone would be fetched in front of the post's picture.
+ */
+import { Eye, MessageCircle } from 'lucide-react';
+import { BAR, ShareButton } from './react/discussion/bar';
+import { VoteControl } from './react/discussion/VoteControl';
+
+interface Props {
+  post: string;
+}
+---
+
+<div class={BAR} data-bar={Astro.props.post}>
+  <VoteControl outlined score={null} mine={0} />
+  {/* Once the count is here the link's name is what it says, so asking for it by voice finds it. */}
+  <a href="#comments" class="bar-btn" aria-label="Comments">
+    <MessageCircle size={17} strokeWidth={1.75} aria-hidden />
+    {/* In words; an invitation when there are none yet. On a phone there is no room for the word
+        beside the views, so it is the number alone, set like theirs. */}
+    <span class="whitespace-nowrap text-sm max-sm:hidden" data-fill="comments">·</span>
+    <span class="mono sm:hidden"><span data-fill="count">·</span><span class="sr-only" data-fill="count-of"></span></span>
+  </a>
+  {/* A fact, not a button: it doesn't light up under the pointer. With the comments, so the
+      numbers read together and share has its end of the bar to itself. */}
+  <span class="bar-fact" data-views hidden>
+    <Eye size={17} strokeWidth={1.75} aria-hidden />
+    <span class="mono" data-fill="views"></span>
+    <span class="sr-only" data-fill="views-of"></span>
+  </span>
+  <div class="ml-auto" data-share>
+    <ShareButton label="Share this post" />
+  </div>
+</div>
+
+<script>
+  import { compact } from '@/lib/format';
+  import { onEachPage } from '@/lib/each-page';
+  import { arriveAt, discussion, shownCount, subscribe, votePost, voteSplit } from './react/discussion/api';
+  import { pageUrl, shareLink } from './react/discussion/share';
+
+  onEachPage(() => {
+    const bar = document.querySelector<HTMLElement>('[data-bar]');
+    if (!bar) return;
+    const post = bar.dataset.bar!;
+    const part = (selector: string) => bar.querySelector<HTMLElement>(selector)!;
+    const fill = (name: string, text: string) => (part(`[data-fill="${name}"]`).textContent = text);
+
+    const votes = part('.vote-control');
+    const total = part('.vote-control .mono');
+    const [up, down] = votes.querySelectorAll('button');
+    up!.addEventListener('click', () => votePost(post, 1));
+    down!.addEventListener('click', () => votePost(post, -1));
+    part('[data-share] button').addEventListener('click', () => shareLink(pageUrl()));
+
+    const show = () => {
+      const { data } = discussion(post);
+      if (!data) return;
+
+      const { score, mine } = data.votes;
+      votes.dataset.mine = String(mine);
+      total.textContent = String(score);
+      total.title = voteSplit(data.votes) ?? '';
+      for (const [button, value] of [[up!, 1], [down!, -1]] as const) {
+        button.setAttribute('aria-disabled', 'false');
+        button.setAttribute('aria-pressed', String(mine === value));
+      }
+
+      const count = shownCount(data.comments);
+      const unit = count === 1 ? 'comment' : 'comments';
+      fill('comments', count === 0 ? 'comment' : `${count} ${unit}`);
+      fill('count', String(count));
+      fill('count-of', ` ${unit}`);
+      part('a').removeAttribute('aria-label');
+
+      const views = part('[data-views]');
+      const viewed = data.views === 1 ? 'view' : 'views';
+      views.hidden = false;
+      views.title = `${data.views.toLocaleString('en')} ${viewed}`;
+      fill('views', compact(data.views));
+      fill('views-of', viewed);
+    };
+    const stop = subscribe(show);
+    show();
+    arriveAt(post);
+    return stop;
+  });
+
+  // A link to one comment (`#comment-<id>`) goes to the comments first, which brings their scripts;
+  // they then find the comment (Comments.tsx).
+  const followComment = () => {
+    if (location.hash.startsWith('#comment-')) document.getElementById('comments')?.scrollIntoView();
+  };
+  onEachPage(followComment);
+  addEventListener('hashchange', followComment);
+
+  // Reached on a line that has gone, or after a deploy took the scripts away.
+  document.addEventListener('astro:hydration-error', ({ target }) => {
+    const words = target instanceof Element && target.querySelector('[data-comments-loading]');
+    if (words) words.textContent = "Comments didn't load. Reload the page to try again.";
+  });
+</script>

@@ -9,7 +9,7 @@
  * text column to the other.
  *
  * The still picture (drawn on the server by Poster.astro) and every frame of the canvas
- * (PosterDots.tsx) come from these same functions, so the canvas takes over without a jump.
+ * (src/components/home/poster-dots.ts) come from these same functions, so the canvas takes over without a jump.
  *
  * Everything is in the grid's units: a dot every 5, up to about 2 in radius.
  */

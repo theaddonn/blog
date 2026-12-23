@@ -1,11 +1,11 @@
 /**
  * The few things one part of the page asks of another, sent as window events so the parts don't need to
- * know about each other: the search menu asks the home page to show an area of the work list, and the
- * header asks the search menu to open.
+ * know about each other: the search menu asks the home page to show an area of the work list, and says
+ * when its scripts have arrived.
  */
 
 const SHOW_AREA = 'area:select';
-const OPEN_SEARCH = 'command-menu:open';
+const SEARCH_READY = 'command-menu:ready';
 
 /** Scroll the work list to an area and mark it for a moment. Only the home page listens. */
 export function showArea(area: string): void {
@@ -18,11 +18,14 @@ export function onShowArea(handler: (area: string) => void): () => void {
   return () => window.removeEventListener(SHOW_AREA, listener);
 }
 
-export function openSearch(): void {
-  window.dispatchEvent(new Event(OPEN_SEARCH));
+/**
+ * The search menu's scripts have arrived and it listens for itself from here on. `openWith` opens it,
+ * with what was typed while it was on its way (src/lib/search/client-wanted.ts).
+ */
+export function searchReady(openWith: (typed: string) => void): void {
+  window.dispatchEvent(new CustomEvent(SEARCH_READY, { detail: openWith }));
 }
 
-export function onOpenSearch(handler: () => void): () => void {
-  window.addEventListener(OPEN_SEARCH, handler);
-  return () => window.removeEventListener(OPEN_SEARCH, handler);
+export function onSearchReady(handler: (openWith: (typed: string) => void) => void): void {
+  window.addEventListener(SEARCH_READY, (event) => handler((event as CustomEvent<(typed: string) => void>).detail), { once: true });
 }
