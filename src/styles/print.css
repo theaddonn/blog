@@ -1,0 +1,57 @@
+/* A post on paper, or as a PDF: the text and its figures in the light page's colours whatever theme
+   is on, without what only works on a screen. The reference documents are the kind of thing that
+   gets saved. */
+@media print {
+  /* The same tokens as the light page (global.css), with black text. */
+  :root:root, :root[data-theme] {
+    color-scheme: light;
+    --paper: #fff;
+    --sunken: #f6f6f4;
+    --ink: #000;
+    --body: #1c1c1f;
+    --mute: #55555c;
+    --line: #d8d8d5;
+    --line-strong: #a9a9a6;
+    --accent: #6a45a8;
+    --ink-flip: 0.6;
+    --area-docs: #e8c35a;
+    --area-ai: #ecb043;
+    --area-os: #6946a9;
+    --area-embedded: #3c3f96;
+  }
+
+  @page { margin: 18mm 16mm; }
+  html { font-size: 10.5pt; }
+  body { display: block; min-height: 0; }
+  .container-page { max-width: none; padding-inline: 0; }
+
+  /* What only works on a screen. */
+  body > header, body > footer, [data-contents-side], #comments, #notices, .contents-fold, .heading-anchor, .card, article > footer,
+  [data-post-bar], [data-edit-links], [data-back], [data-command-open], .icon-btn, .poster-canvas { display: none !important; }
+
+  /* Fills and dots are what the figures say it with; browsers leave them out to save ink. */
+  .widget, .widget *, .swatch, .stipple, .area-strip, .prose pre, .prose code, .placeholder { print-color-adjust: exact; }
+
+  article .pt-10, article .pt-12 { padding-top: 0; }
+  .prose { max-width: none; line-height: 1.5; orphans: 3; widows: 3; }
+  .prose :is(h2, h3, h4) { break-after: avoid; }
+  .prose :is(.widget, img, tr, blockquote), figure { break-inside: avoid; }
+  .prose thead { display: table-header-group; }
+  /* A line that scrolls on the screen can only wrap here. */
+  .prose pre { padding: 0.7rem 0.9rem; overflow: visible; white-space: pre-wrap; }
+  :root:root :is(.astro-code, .astro-code span) { color: var(--shiki-light); }
+  .prose pre > code { width: auto; padding-right: 0; overflow-wrap: anywhere; }
+  .prose .table-scroll { overflow: visible; }
+  /* `break-word`, not `anywhere`: a column stays wide enough for a whole word where it can. */
+  .prose table code { white-space: normal; overflow-wrap: break-word; }
+
+  /* An address can't be clicked: a link out says where it goes. Not where the text already is the
+     address, and not on the picture at the top. */
+  .prose a[href^='http']:not(:has(code))::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.8em;
+    color: var(--mute);
+    overflow-wrap: anywhere;
+  }
+  .print-source { display: block; }
+}

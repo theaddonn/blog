@@ -132,6 +132,10 @@ The name is sized in `cqw` so it is the same part of the picture at every width;
 
 Adding an area means adding it to `DOMAIN_IDS`, `SPECTRUM_ORDER` and `domains` in `src/data/domains.ts` and a `[data-domain]` rule in `global.css`.
 
+## Paper
+
+A post prints, or saves as a PDF, in the light page's colours whatever theme is on (`src/styles/print.css`): the text, its figures and where it is from. No header, votes, comments or cards. A heading stays with what follows it, a figure or a table row is never cut in half, long lines of code wrap, and a link out says its address.
+
 ## Phones
 
 Everything a thumb taps is at least 40px tall on a touch screen, without changing how it looks: small text links and buttons get `.tap` (padding with a matching negative margin, only under `pointer: coarse`), and controls like votes grow a little. Nothing depends on hover: a vote that's off says why when tapped, heading `#` links stay faintly visible, and the thread line doesn't fold threads. Long posts get a folding contents list above the text where the side list doesn't fit: the sections numbered, the headings under each in line with its title and without a number. Code and tables that scroll sideways show a line on their cut edge, in comments too; in a post table the first column and code values never break (a table that then doesn't fit a phone is stacked). Comment threads open on their own after three levels instead of five, so replies keep a readable width. Search filters wrap rather than run off the panel, and the search has a close button. A post table too wide for a phone is laid out a row at a time, each value after its column's name. Short inline code never breaks; long names break at `.`, `/` and `::` first, then at `_` and camelCase, and the box is left open at the break so the halves read as one name. A hyphenated word in a heading or contents entry (FNV-1a) stays whole, and a heading's `#` is tied to its last word so it never wraps alone. Short words like "x" get an invisible 40px box (`::after` on `.tap` and `.hit`).
