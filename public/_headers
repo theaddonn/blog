@@ -1,5 +1,22 @@
+# Every page: it may only run, show and talk to what this site serves, and can't be put in a frame.
+# The scripts written into the pages are allowed one by one, by their hash; the build fills them in
+# (src/lib/csp.mjs). Styles can't be: figures and dots set theirs on the element. No HSTS here, as
+# all of .dev is already https-only in every browser.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' {inline-scripts}; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; media-src 'self'; connect-src 'self'; manifest-src 'self'; object-src 'none'; frame-src 'none'; worker-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()
+  Cross-Origin-Opener-Policy: same-origin-allow-popups
+
+# Scripts, styles, fonts and pictures: what a page may do is the page's to say, so none of that here.
 # Built files carry a hash of their contents in their name, so they never change: keep them for a year.
 /_astro/*
+  ! Content-Security-Policy
+  ! Permissions-Policy
+  ! Cross-Origin-Opener-Policy
+  ! X-Frame-Options
   Cache-Control: public, max-age=31536000, immutable
 
 # Share cards change address when their design does (the ?v= on them).
@@ -14,9 +31,8 @@
 /writing/*.md
   Content-Type: text/markdown; charset=utf-8
 
-# The author's statistics page: it may only load and talk to this site, and can't be put in a frame.
+# The author's statistics page: no search engine, and no address given away.
 /stats/*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'
-  X-Frame-Options: DENY
+  ! Referrer-Policy
   Referrer-Policy: no-referrer
   X-Robots-Tag: noindex
