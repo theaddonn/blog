@@ -173,6 +173,9 @@ async function page(request: Request, env: Env, ctx: ExecutionContext): Promise<
     .transform(response);
 }
 
+/** An error is an answer like the others: not kept, and not for a browser to guess at. */
+const failed = (status: number, error: string) => json({ error }, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
@@ -180,9 +183,9 @@ export default {
     try {
       return await handle(request, env);
     } catch (error) {
-      if (error instanceof HttpError) return json({ error: error.message }, { status: error.status, headers: { 'cache-control': 'no-store' } });
+      if (error instanceof HttpError) return failed(error.status, error.message);
       console.error(error);
-      return json({ error: 'Something broke on our side. Try again?' }, { status: 500 });
+      return failed(500, 'Something broke on our side. Try again?');
     }
   },
 } satisfies ExportedHandler<Env>;

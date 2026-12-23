@@ -47,8 +47,10 @@ export default defineConfig({
   ],
   vite: {
     plugins: [tailwindcss()],
-    // The smallest fonts (Cyrillic, which hardly any page has) would be written into the stylesheet, and so sent to everyone.
-    build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
+    // Small files are written into what uses them, but not these. Fonts: the smallest are Cyrillic, which
+    // hardly any page has, and would be sent to everyone with the stylesheet. Scripts: to wait for one that is
+    // in the page, Astro's router loads an empty script from a data: address, which the content policy stops.
+    build: { assetsInlineLimit: (file) => (/\.(woff2?|js)$/.test(file) ? false : undefined) },
     // Comments and sign-in are served by the Worker (`pnpm dev:api`); in dev, Astro passes /api on to it.
     server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   },
