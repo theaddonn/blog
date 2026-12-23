@@ -71,7 +71,7 @@ const isActive = (path: string) => {
   document.addEventListener('astro:page-load', () => {
     fitHeader();
     document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => window.__toggleTheme());
-    document.querySelector('[data-command-open]')?.addEventListener('click', openSearch);
+    document.querySelector('[data-command-open]')?.addEventListener('click', () => openSearch());
 
     // Mac keyboards say ⌘ where everyone else says ctrl.
     if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) {
