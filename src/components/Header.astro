@@ -52,8 +52,6 @@ const isActive = (path: string) => {
 </header>
 
 <script>
-  import { openSearch } from '@/lib/events';
-
   /** Drops "work" from the header only when everything doesn't fit on one line. */
   function fitHeader() {
     const header = document.querySelector<HTMLElement>('header');
@@ -71,7 +69,6 @@ const isActive = (path: string) => {
   document.addEventListener('astro:page-load', () => {
     fitHeader();
     document.querySelector('[data-theme-toggle]')?.addEventListener('click', () => window.__toggleTheme());
-    document.querySelector('[data-command-open]')?.addEventListener('click', openSearch);
 
     // Mac keyboards say ⌘ where everyone else says ctrl.
     if (/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)) {

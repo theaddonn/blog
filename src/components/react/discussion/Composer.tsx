@@ -6,9 +6,12 @@
  * away; what is typed is kept as a draft (`draftKey`) until it is sent.
  */
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import { ApiError, drafts } from './api';
-import { Markdown } from './Markdown';
+import { Boundary } from './Boundary';
+
+// Only for the preview.
+const Markdown = lazy(() => import('./Markdown').then((module) => ({ default: module.Markdown })));
 
 /** Keep in step with worker/comments.ts. */
 const MAX_LENGTH = 4000;
@@ -113,7 +116,15 @@ export function Composer({ initial, draftKey, placeholder, submitLabel, onSubmit
         <div className="min-w-0 flex-1">
           {preview && (
             <div className={`min-h-[5.5rem] py-3 pr-4 text-body ${avatar ? 'pl-2.5' : 'pl-4'}`}>
-              {empty ? <p className="text-mute">Nothing to preview yet.</p> : <Markdown source={body} fold={false} />}
+              {empty ? (
+                <p className="text-mute">Nothing to preview yet.</p>
+              ) : (
+                <Boundary instead={<p className="text-mute">The preview didn't load. Your text is safe; reload the page to try again.</p>}>
+                  <Suspense fallback={<p className="text-mute">Loading…</p>}>
+                    <Markdown source={body} fold={false} />
+                  </Suspense>
+                </Boundary>
+              )}
             </div>
           )}
           {/* Kept while the preview shows, so the caret and undo are still there on the way back. */}

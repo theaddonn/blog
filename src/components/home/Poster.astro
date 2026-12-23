@@ -2,14 +2,13 @@
 /**
  * The top of the home page: dots in every area colour, straight on the page from one edge of the
  * text column to the other, with the name in their bottom left corner. The dots are drawn here as
- * a still picture (what shows before scripts run, and all there is without them); PosterDots draws
- * over it and moves them.
+ * a still picture (what shows before scripts run, and all there is without them); poster-dots.ts
+ * draws over it and moves them.
  *
  * The first time the page is opened in a visit the dots come in: each grows from nothing, the gold
  * corner first and the indigo one last, in about a second. That is the still picture's own, in
- * CSS, so it starts with the page; PosterDots waits for it to finish.
+ * CSS, so it starts with the page; poster-dots.ts waits for it to finish.
  */
-import PosterDots from '@/components/react/PosterDots';
 import { site } from '@/data/site';
 import { FRAMES, STILLS, stillDots } from '@/lib/poster';
 
@@ -53,7 +52,7 @@ const shapes = Object.entries(FRAMES)
       else sessionStorage.setItem('dots-in', '1');
     } catch {}
   </script>
-  <PosterDots client:load />
+  <canvas class="poster-canvas" data-poster-canvas aria-hidden="true"></canvas>
   <div class="poster-type">
     <h1 class="poster-name" data-poster-ink>{site.name}</h1>
     {/* It only breaks between its parts; see `.tagline` in global.css. */}
@@ -64,6 +63,16 @@ const shapes = Object.entries(FRAMES)
     </p>
   </div>
 </div>
+
+<script>
+  import { onEachPage } from '@/lib/each-page';
+  import { startPosterDots } from './poster-dots';
+
+  onEachPage(() => {
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-poster-canvas]');
+    return canvas ? startPosterDots(canvas) : undefined;
+  });
+</script>
 
 <style>
   .poster {

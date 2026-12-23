@@ -3,13 +3,13 @@ import type { MarkdownHeading } from 'astro';
 import { render } from 'astro:content';
 import { ArrowLeft } from 'lucide-react';
 import Base from '@/layouts/Base.astro';
+import PostBar from '@/components/PostBar.astro';
 import PostCard from '@/components/PostCard.astro';
 import Unbroken from '@/components/Unbroken.astro';
 import PageHeader from '@/components/PageHeader.astro';
 import PostHero from '@/components/PostHero.astro';
 import ScrollingTable from '@/components/ScrollingTable.astro';
 import InlineCode from '@/components/InlineCode.astro';
-import PostBar from '@/components/react/discussion/PostBar';
 import Comments from '@/components/react/discussion/Comments';
 import { site } from '@/data/site';
 import { domains } from '@/data/domains';
@@ -115,7 +115,7 @@ const when: { text: string; wide?: boolean }[] = [
               {site.name} · <span class="mono">{new URL(href(`/writing/${entry.id}/`), Astro.site).href}</span>
             </p>
             <div slot="below" class="mt-6 border-y border-line" data-post-bar>
-              <PostBar post={entry.id} client:load />
+              <PostBar post={entry.id} />
             </div>
           </PageHeader>
 
@@ -184,9 +184,9 @@ const when: { text: string; wide?: boolean }[] = [
               </a>
             </p>
 
-            {/* The bar that closes the post (its votes again, share) is the comments' header.
-                Ready before it is scrolled to, so a link to one comment can find it. */}
-            <Comments post={entry.id} client:idle />
+            {/* The bar that closes the post (its votes again, share) is the comments' header. Its scripts
+                are fetched two screens before it is reached; a visit that ends sooner goes without. */}
+            <Comments post={entry.id} client:visible={{ rootMargin: '200%' }} />
           </div>
         </div>
 

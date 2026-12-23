@@ -41,7 +41,7 @@ const shareImage = new URL(href(ogImagePath(pagePath)), Astro.site);
 // X reads its own tag for the picture, so it can have its own version of the card (src/lib/og/CardLayout.tsx).
 const xImage = new URL(href(ogImagePath(pagePath, 'x')), Astro.site);
 
-// The search index itself is /search.json, fetched by the menu when the page is idle.
+// The menu's scripts and its index (/search.json) are fetched when someone reaches for it (`client:wanted`).
 const commands = {
   indexUrl: href('/search.json'),
   homeUrl: href('/'),
@@ -157,7 +157,7 @@ const commands = {
       <slot />
     </main>
     <Footer />
-    <CommandMenu client:idle {...commands} transition:persist="command-menu" />
+    <CommandMenu client:wanted {...commands} transition:persist="command-menu" />
     {/* Short notices ("link copied"), filled by src/lib/notice.ts. In the page before its text, so screen readers read it out. */}
     <div id="notices" role="status" aria-live="polite" transition:persist="notices"></div>
     {/* The site's own statistics: what is read, and how far. Nothing is stored in the browser for it (see /privacy). */}
