@@ -73,6 +73,8 @@ hero:
 
 A post without one gets dots in its area's colour.
 
+What a post shows has to be in the repo. A picture, video or embed from another site is stopped by the content policy (`public/_headers`) once the site is live, though it shows in `pnpm dev`.
+
 Figures come from the kit in `src/components/react/widget/`: its [README](src/components/react/widget/README.md) says which one to use for what, and `/writing/figure-kit/` on the dev server shows them all. A figure only one post needs goes in `src/components/react/posts/<post id>/`. Add `client:visible` to an interactive one.
 
 ## What builds itself
@@ -88,6 +90,7 @@ Nothing here is written by hand. It all comes from the posts, `projects.ts` and 
 | `/llms.txt`, `/llms-full.txt` | The site described for language models, and all writing in one file. | `src/pages/llms*.txt.ts` |
 | `/`, `/writing/`, `/writing/<post>/` as Markdown | For a program that asks with `Accept: text/markdown`: `llms.txt`, or the post's Markdown. Browsers get the page. | `worker/markdown.ts` |
 | `/writing/<post>.md` | Every post as plain Markdown. | `src/lib/markdown.ts` |
+| `/.well-known/security.txt` | Where to report a hole in the site. | `src/pages/.well-known/security.txt.ts` |
 | Structured data in each page | Who the site belongs to, the projects, each article's dates and author (schema.org). | `src/lib/seo.ts` |
 | `/search.json` | The search menu's index: every post's text by section. | `src/pages/search.json.ts` |
 | Stars and "users reached" | Fetched from GitHub, crates.io and PyPI. | `src/lib/live.ts`, `src/lib/reach.ts` |

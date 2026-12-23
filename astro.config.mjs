@@ -6,6 +6,7 @@ import react from '@astrojs/react';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import tailwindcss from '@tailwindcss/vite';
+import { contentPolicy } from './src/lib/csp.mjs';
 
 // When each post last changed (`updated`, or else `date`, from its frontmatter), for the sitemap.
 const WRITING = 'src/content/writing';
@@ -51,9 +52,14 @@ export default defineConfig({
         return lastmod ? { ...item, lastmod: lastmod.toISOString() } : item;
       },
     }),
+    contentPolicy(),
   ],
   vite: {
     plugins: [tailwindcss()],
+    // Small files are written into what uses them, but not these. Fonts: the smallest are Cyrillic, which
+    // hardly any page has, and would be sent to everyone with the stylesheet. Scripts: to wait for one that is
+    // in the page, Astro's router loads an empty script from a data: address, which the content policy stops.
+    build: { assetsInlineLimit: (file) => (/\.(woff2?|js)$/.test(file) ? false : undefined) },
     // Comments and sign-in are served by the Worker (`pnpm dev:api`); in dev, Astro passes /api on to it.
     server: { proxy: { '/api': 'http://127.0.0.1:8787' } },
   },
