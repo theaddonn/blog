@@ -1036,6 +1036,16 @@ html[data-theme-flip] *, html[data-theme-flip] *::before, html[data-theme-flip] 
   to { clip-path: circle(calc(125vmax + 180px) at var(--theme-x, calc(100% - 2rem)) var(--theme-y, 1.75rem)); }
 }
 
+/* Asked for more contrast: the greys move towards the text and the lines can be seen. */
+@media (prefers-contrast: more) {
+  :root { --body: #1f1f23; --mute: #3f3f46; --line: #8b8b88; --line-strong: #5c5c5a; }
+  [data-theme='dark'] { --body: #dcdce0; --mute: #c6c6cd; --line: #6f6f76; --line-strong: #a0a0a8; }
+}
+/* Windows' high contrast paints every background one colour; where the colour is what is said, it stays. */
+@media (forced-colors: active) {
+  .swatch, .widget, .switch-knob { forced-color-adjust: none; }
+}
+
 /* In the base layer, where !important outranks every other layer and unlayered rule. */
 @layer base {
   @media (prefers-reduced-motion: reduce) {

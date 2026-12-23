@@ -63,9 +63,9 @@ const sourcePath = entry.filePath ?? `src/content/writing/${entry.id}`;
 // and they stay together where the line has to break: on a phone, under a long area name.
 // The "updated" date is left out on a phone, where there is no room for it.
 const what = [domains[data.domain].short.toLowerCase(), kindLabel[data.kind].toLowerCase()];
-const when: { text: string; wide?: boolean }[] = [
-  { text: isoDate(data.date) },
-  ...(data.updated ? [{ text: `updated ${isoDate(data.updated)}`, wide: true }] : []),
+const when: { text: string; date?: string; wide?: boolean }[] = [
+  { text: isoDate(data.date), date: isoDate(data.date) },
+  ...(data.updated ? [{ text: `updated ${isoDate(data.updated)}`, date: isoDate(data.updated), wide: true }] : []),
   { text: `${reading.minutes} min` },
 ];
 ---
@@ -104,7 +104,7 @@ const when: { text: string; wide?: boolean }[] = [
                 ))}
                 <span class="meta-group">
                   {when.map((item) => (
-                    <span class:list={['meta-item font-mono text-2xs', item.wide && 'max-sm:hidden']}>{item.text}</span>
+                    <span class:list={['meta-item font-mono text-2xs', item.wide && 'max-sm:hidden']}>{item.date ? <time datetime={item.date}>{item.text}</time> : item.text}</span>
                   ))}
                 </span>
               </span>
