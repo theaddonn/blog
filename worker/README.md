@@ -27,6 +27,16 @@ The comment UI is in `src/components/react/discussion/`. Type-check the Worker w
 
 The GitHub account in `ADMIN_GITHUB_ID` is the site author. Signed in as that account, every post shows the comments waiting for approval, with approve, remove and ban buttons on each comment.
 
+## Commenters' pictures
+
+`GET /api/avatar/<user>?v=<mark>` passes on the picture whose address was stored when its owner signed in, so a reader's browser never asks GitHub or Discord for it. `/privacy` promises that, so keep the two in step.
+
+- The request to them is a new one, with nothing of the reader's in it: no address, cookie or browser. Cloudflare adds the site's name (`CF-Worker`) and the data centre (`Cf-Ray`).
+- Only someone's current picture has an address here, so a made-up one is neither fetched nor kept. A picture comes from the two picture hosts or not at all: no redirects, bitmaps only, at most 256 kB and 5 seconds.
+- Each data centre keeps a picture for up to a week, and remembers for ten minutes that one didn't come. The page then draws the disc of dots.
+- A new Discord picture has a new address, which the site learns when its owner signs in again. A GitHub picture's address never changes, so a new one shows by itself, but only once the kept copies have run out, within a week or two.
+- A banned account's picture isn't fetched any more. Copies already kept run out within the week.
+
 ## Statistics
 
 The author's dashboard is at `/stats`. It is there for the GitHub account in `ADMIN_GITHUB_ID`, signed in (on any post, in the comments), and for nobody else: to anyone else the page and `/api/stats` answer as addresses that don't exist. Signed in, the author is sent a link to it in the header and the footer, and on each post a link to that post's numbers; the Worker adds them on the way out (`forAuthor` in `index.ts`), so nothing about the page is in what everyone else is sent. The same numbers are at `GET /api/stats?days=30`, as JSON or, with `&format=md`, as a page of Markdown; `&post=<slug>` narrows them to one post and adds how far its readers got, the time in each of its sections and where its readers went next, and `&own=1` includes the author's own visits. A program reads them with `Authorization: Bearer $STATS_TOKEN`.

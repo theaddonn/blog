@@ -1,6 +1,7 @@
 /**
  * A commenter's picture: their GitHub or Discord avatar, passed on by the site's own server
- * (worker/avatars.ts), or without one, or if it doesn't come, a little disc of dots in one of the figure colours, picked from their id so it stays the same.
+ * (worker/avatars.ts). Without one, or if it doesn't come, a little disc of dots in one of the figure
+ * colours, picked from their id so it stays the same.
  */
 
 import { useState, type CSSProperties } from 'react';
@@ -31,9 +32,10 @@ const DOTS = (() => {
 })();
 
 export function Avatar({ id, src, size = 22 }: { id: string; src: string | null; size?: number }) {
-  const [failed, setFailed] = useState(false);
-  if (src && !failed) {
-    return <img src={src} onError={() => setFailed(true)} alt="" width={size} height={size} className="flex-none rounded-full ring-1 ring-line dark:ring-line-strong" loading="lazy" />;
+  // Which one failed, not that one did: signing in again can bring a new picture while this stays on the page.
+  const [failed, setFailed] = useState<string | null>(null);
+  if (src && src !== failed) {
+    return <img src={src} onError={() => setFailed(src)} alt="" width={size} height={size} className="flex-none rounded-full ring-1 ring-line dark:ring-line-strong" loading="lazy" />;
   }
   const seed = hash(id);
   // Colour and pattern come from different bits, so people who share a colour still differ: the dots
