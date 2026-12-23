@@ -111,8 +111,8 @@ const when: { text: string; wide?: boolean }[] = [
               </span>
             </p>
             {/* On paper, where the post is from. */}
-            <p slot="below" class="print-source mono mt-2 hidden text-mute">
-              {site.name} ({site.handle}) · {new URL(href(`/writing/${entry.id}/`), Astro.site).href}
+            <p slot="below" class="print-source mt-1 hidden text-xs text-mute">
+              {site.name} · <span class="mono">{new URL(href(`/writing/${entry.id}/`), Astro.site).href}</span>
             </p>
             <div slot="below" class="mt-6 border-y border-line" data-post-bar>
               <PostBar post={entry.id} client:load />
@@ -524,6 +524,12 @@ const when: { text: string; wide?: boolean }[] = [
     cancelAnimationFrame(relabel);
     relabel = requestAnimationFrame(labelScrollingTables);
   });
+
+  // Paper is wide enough for a table as a table, however narrow the window it is printed from.
+  addEventListener('beforeprint', () => {
+    document.querySelectorAll('.table-scroll[data-stacked]').forEach((wrapper) => wrapper.removeAttribute('data-stacked'));
+  });
+  addEventListener('afterprint', labelScrollingTables);
 
   document.addEventListener('astro:page-load', () => {
     closeContentsOnPick();

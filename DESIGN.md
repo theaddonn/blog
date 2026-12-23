@@ -134,7 +134,7 @@ Adding an area means adding it to `DOMAIN_IDS`, `SPECTRUM_ORDER` and `domains` i
 
 ## Paper
 
-A post prints, or saves as a PDF, in the light page's colours whatever theme is on (`src/styles/print.css`): the text, its figures and where it is from. No header, votes, comments or cards. A heading stays with what follows it, a figure or a table row is never cut in half, long lines of code wrap, and a link out says its address.
+A post prints, or saves as a PDF, in the light page's colours whatever theme is on (`src/styles/print.css`): the text, its figures and where it is from. No header, votes, comments or cards, and no buttons that only change a figure's view. A heading stays with what follows it. A figure, a picture, a table row or a short block of code is never cut in half. Long lines of code wrap, a table is a table even when printed from a phone, and a link out says its address instead of being underlined. The other pages print plainly: their text and lists, the home page without its field of dots. Print from both Chrome and Firefox after changing it: they break pages differently.
 
 ## Phones
 
