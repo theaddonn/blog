@@ -1,4 +1,11 @@
-/** `/` or Ctrl/⌘ K: what opens the search menu, anywhere on the page. */
+/** What opens the search menu, on any page: the header's field, `/` or Ctrl/⌘ K. */
+
+const FIELD = '[data-command-open]';
+
+export const searchField = () => document.querySelector(FIELD);
+
+export const onSearchField = (event: Event) => event.target instanceof Element && event.target.closest(FIELD) !== null;
+
 export function isMenuShortcut(event: KeyboardEvent): boolean {
   const withModifier = event.metaKey || event.ctrlKey;
   if (withModifier) return event.key.toLowerCase() === 'k';
@@ -6,5 +13,5 @@ export function isMenuShortcut(event: KeyboardEvent): boolean {
   return event.key === '/' && !isTyping(event.target);
 }
 
-const isTyping = (target: EventTarget | null) =>
+export const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement && target.closest('input, textarea, [contenteditable="true"]') !== null;

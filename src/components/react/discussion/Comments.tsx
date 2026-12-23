@@ -14,14 +14,15 @@
 import { track } from '@/lib/stats/track';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { notice } from '@/lib/notice';
-import { api, load, loaded, shownCount, update, useDiscussion, type CommentData, type Me } from './api';
+import { api, load, loaded, shownCount, update, type CommentData, type Me } from './api';
 import type { Comment as CommentItem, Thread } from './Comment';
 import { Composer } from './Composer';
 import { SignIn } from './SignIn';
 import { Avatar } from './Avatar';
 import { Boundary } from './Boundary';
-import { BAR, PostVotes, ShareButton } from './PostBar';
+import { BAR, PostVotes, ShareButton } from './bar';
 import { pageUrl } from './share';
+import { useDiscussion } from './useDiscussion';
 import { useMaxDepth } from './useMaxDepth';
 
 // Only the site's author has this list.
@@ -50,23 +51,18 @@ function useOrder(comments: CommentData[] | undefined, sort: Sort) {
  * scroll to a comment someone followed a link to.
  */
 function useCommentItem(needed: boolean) {
-  const [Item, setItem] = useState<typeof CommentItem | null>(null);
+  const [Item, setItem] = useState<typeof CommentItem>();
   const [failed, setFailed] = useState(false);
-  const fetchItem = () => {
-    setFailed(false);
-    import('./Comment').then((module) => setItem(() => module.Comment), () => setFailed(true));
-  };
   useEffect(() => {
-    if (needed && !Item) fetchItem();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    if (needed) import('./Comment').then((module) => setItem(() => module.Comment), () => setFailed(true));
   }, [needed]);
-  return { Item, failed, fetchItem };
+  return { Item, failed };
 }
 
 export default function Comments({ post }: { post: string }) {
   const discussion = useDiscussion(post);
   const { data, config } = discussion;
-  const { Item, failed, fetchItem } = useCommentItem(Boolean(data?.comments.length));
+  const { Item, failed } = useCommentItem(Boolean(data?.comments.length));
   const [sort, setSort] = useState<Sort>('top');
   // Deep threads open on their own ("continue this thread").
   const [focus, setFocus] = useState<string | null>(null);
@@ -177,7 +173,7 @@ export default function Comments({ post }: { post: string }) {
       </div>
 
       <div className="mt-2.5">
-        {discussion.status === 'loading' && <p className="text-sm text-mute">Loading comments…</p>}
+        {discussion.status === 'loading' && <p data-comments-loading className="text-sm text-mute">Loading comments…</p>}
         {discussion.status === 'error' && (
           <p className="text-sm text-mute">
             Comments didn't load.{' '}
@@ -209,15 +205,9 @@ export default function Comments({ post }: { post: string }) {
                 ← all comments
               </button>
             )}
+            {/* No button to try again: Firefox doesn't fetch again what failed once. */}
             {top.length > 0 && !Item && (
-              <p className="mt-8 text-sm text-mute">
-                {failed ? "Comments didn't load. " : 'Loading comments…'}
-                {failed && (
-                  <button type="button" className="link" onClick={fetchItem}>
-                    Try again
-                  </button>
-                )}
-              </p>
+              <p className="mt-8 text-sm text-mute">{failed ? "Comments didn't load. Reload the page to try again." : 'Loading comments…'}</p>
             )}
             {top.length > 0 && Item && (
               <ul className="mt-8 grid gap-7">

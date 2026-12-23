@@ -65,18 +65,12 @@ const shapes = Object.entries(FRAMES)
 </div>
 
 <script>
+  import { onEachPage } from '@/lib/each-page';
   import { startPosterDots } from './poster-dots';
 
-  // The page may be swapped for another and come back: each time it is a new picture.
-  let stop: (() => void) | undefined;
-  document.addEventListener('astro:page-load', () => {
-    stop?.();
+  onEachPage(() => {
     const canvas = document.querySelector<HTMLCanvasElement>('[data-poster-canvas]');
-    stop = canvas ? startPosterDots(canvas) : undefined;
-  });
-  document.addEventListener('astro:before-swap', () => {
-    stop?.();
-    stop = undefined;
+    return canvas ? startPosterDots(canvas) : undefined;
   });
 </script>
 

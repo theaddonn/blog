@@ -1,11 +1,11 @@
 /**
- * Talking to the site's Worker (worker/ in the repo root), and the state the post's thumbs and its
- * comments share. They're two islands on one page, so the state lives here, at module level.
+ * Talking to the site's Worker (worker/ in the repo root), and the state the post's bar and its
+ * comments share. One is a plain script (src/components/PostBar.astro) and the other an island, so
+ * the state lives here, at module level, and nothing here needs React (useDiscussion.ts does).
  */
 
-import { useEffect, useSyncExternalStore } from 'react';
 import { notice } from '@/lib/notice';
-import { statsOff } from '@/lib/stats/track';
+import { statsOff, track } from '@/lib/stats/track';
 
 export interface Me {
   id: string;
@@ -89,8 +89,9 @@ interface State {
   config?: { github: boolean; discord: boolean };
 }
 
-const INITIAL: State = { status: 'loading' };
-let state: State = INITIAL;
+/** What the server rendered, and what a post is until its data is here. */
+export const LOADING: State = { status: 'loading' };
+let state: State = LOADING;
 const listeners = new Set<() => void>();
 let loading: { post: string; done: Promise<void> } | undefined;
 
@@ -99,24 +100,20 @@ function set(next: Partial<State>) {
   listeners.forEach((listener) => listener());
 }
 
-export function useDiscussion(post: string) {
-  const snapshot = useSyncExternalStore(
-    (listener) => {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    () => state,
-    // Hydration has to start from what the server rendered (loading), even if another island
-    // on the page has already fetched the data.
-    () => INITIAL,
-  );
-  useEffect(() => {
-    if (state.post !== post) void load(post);
-  }, [post]);
-  return snapshot.post === post ? snapshot : ({ status: 'loading' } as State);
+export function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => void listeners.delete(listener);
 }
 
-/** Fetches (again) everything for the post. Both islands ask; only one request goes out. */
+/** What is known about the post right now. */
+export const discussion = (post: string) => (state.post === post ? state : LOADING);
+
+/** Arriving at a post: its data is fetched unless it is here already. */
+export function arriveAt(post: string) {
+  if (state.post !== post) void load(post);
+}
+
+/** Fetches (again) everything for the post. The bar and the comments both ask; only one request goes out. */
 export function load(post: string) {
   if (loading?.post === post) return loading.done;
   // A request for the post before this one may still be out; its answer is then no longer wanted.
@@ -144,7 +141,7 @@ async function fetchPost(post: string, wanted: () => boolean) {
     if (!wanted()) return;
     // What is already on the page stays, with whatever is being typed into it.
     if (state.status === 'ready' && state.post === post) notice("couldn't refresh the comments");
-    else set({ status: 'error', post });
+    else set({ status: 'error', post, data: undefined });
   }
 }
 
@@ -152,6 +149,26 @@ async function fetchPost(post: string, wanted: () => boolean) {
 export function update(change: (data: PostData) => PostData) {
   if (state.data) set({ data: change(state.data) });
 }
+
+/** A press on one of the post's votes. Nothing happens before the votes are here. */
+export async function votePost(post: string, value: 1 | -1) {
+  const before = discussion(post).data?.votes;
+  if (!before) return;
+  const next = before.mine === value ? 0 : value;
+  track('vote', next === 0 ? 'taken back' : next === 1 ? 'up' : 'down');
+  // Show it straight away; put it back if the server says no.
+  update((current) => ({ ...current, votes: { ...before, mine: next, score: before.score - before.mine + next } }));
+  try {
+    const votes = await api<Votes>(`posts/${post}/vote`, { body: { value: next } });
+    update((current) => ({ ...current, votes }));
+  } catch {
+    update((current) => ({ ...current, votes: before }));
+    notice("couldn't save your vote");
+  }
+}
+
+/** The split into ups and downs, which only the author of the site is sent. */
+export const voteSplit = (votes?: Votes) => (votes?.up !== undefined ? `${votes.up} up, ${votes.down} down` : undefined);
 
 /** The loaded data as it is this instant, for code that runs between a change and the next render. */
 export const loaded = () => state.data;
