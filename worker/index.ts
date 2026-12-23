@@ -8,6 +8,7 @@ import { avatar } from './avatars';
 import { currentUser, oauthCallback, oauthStart, providers, publicUser, signOut, type User } from './auth';
 import { addComment, approveComment, banAuthor, countView, deleteComment, editComment, getPost, heldComments, postStats, reportComment, viewPost, voteComment, votePost } from './comments';
 import { HttpError, clientIp, json, safeDecode } from './http';
+import { asMarkdown } from './markdown';
 import { classify, logFetch, recordHit, stats, updateHit, type Kind } from './stats';
 
 type Handler = (context: { request: Request; env: Env; ctx: ExecutionContext; url: URL; me: () => Promise<User | null>; params: string[] }) => Promise<Response>;
@@ -155,13 +156,15 @@ async function page(request: Request, env: Env, ctx: ExecutionContext): Promise<
   // The statistics page is there for its author. To anyone else the address has no page.
   const hidden = /^\/stats(\/|\.|$)/.test(url.pathname) && !author;
   const asked = hidden ? new Request(new URL('/-/no-such-page', url), { headers: request.headers }) : author ? afresh(request) : request;
-  const response = await env.ASSETS.fetch(asked);
+  // The page, or its Markdown for a program that asks for that. No browser does.
+  const response = (await asMarkdown(request, env)) ?? (await env.ASSETS.fetch(asked));
   // No further than a user-agent can sensibly be long: the patterns it is matched against are many.
   const agent = (request.headers.get('user-agent') ?? '').slice(0, 512);
-  const kind = request.method === 'GET' ? kindOf(url.pathname, response) : undefined;
+  const kind = request.method === 'GET' ? kindOf(response.headers.get('content-location') ?? url.pathname, response) : undefined;
   if (kind) {
     const quietly = (work: Promise<unknown>) => ctx.waitUntil(work.catch((error) => console.error(error)));
-    const post = kind === 'page' ? url.pathname.match(/^\/writing\/([a-z0-9-]+)\/?$/)?.[1] : undefined;
+    // A post read as Markdown at its own address is a view of it, like the page.
+    const post = kind === 'page' || kind === 'markdown' ? url.pathname.match(/^\/writing\/([a-z0-9-]+)\/?$/)?.[1] : undefined;
     if (post && classify(agent).class !== 'person') quietly(countView(request, env, post));
     quietly(logFetch(request, env, kind, url));
   }

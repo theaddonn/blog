@@ -6,6 +6,14 @@
 /og/*
   Cache-Control: public, max-age=86400
 
+# These pages are also given as Markdown, to a program that asks for it (worker/markdown.ts).
+/
+  Vary: Accept
+/writing/
+  Vary: Accept
+/writing/:post/
+  Vary: Accept
+
 # Text for agents is UTF-8; say so, since a bare text/plain is not.
 /llms.txt
   Content-Type: text/plain; charset=utf-8

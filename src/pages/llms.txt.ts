@@ -26,7 +26,7 @@ export const GET: APIRoute = async ({ site: origin }) => {
   const text = [
     `# ${site.handle}`,
     `> ${site.description}`,
-    `${site.name} goes by ${site.handle} online, and sums the work up like this: “${site.intro}” This is ${site.name}'s own site: open-source work grouped by area, and technical writing (posts, short notes and reference documents). Every piece of writing is also there as Markdown: add \`.md\` to its address. Contact: ${site.email}.`,
+    `${site.name} goes by ${site.handle} online, and sums the work up like this: “${site.intro}” This is ${site.name}'s own site: open-source work grouped by area, and technical writing (posts, short notes and reference documents). Every piece of writing is also there as Markdown: at its address with \`.md\` in place of the last slash, or at the address itself when the request says \`Accept: text/markdown\`. Contact: ${site.email}.`,
     '## Writing',
     posts.join('\n'),
     '## Work',

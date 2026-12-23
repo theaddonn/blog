@@ -86,6 +86,7 @@ Nothing here is written by hand. It all comes from the posts, `projects.ts` and 
 | `/sitemap-index.xml` | Every page, with the date it last changed. | `astro.config.mjs` |
 | `/robots.txt` | Everything may be crawled, by search engines and AI crawlers; points at the sitemap. | `src/pages/robots.txt.ts` |
 | `/llms.txt`, `/llms-full.txt` | The site described for language models, and all writing in one file. | `src/pages/llms*.txt.ts` |
+| `/`, `/writing/`, `/writing/<post>/` as Markdown | For a program that asks with `Accept: text/markdown`: `llms.txt`, or the post's Markdown. Browsers get the page. | `worker/markdown.ts` |
 | `/writing/<post>.md` | Every post as plain Markdown. | `src/lib/markdown.ts` |
 | Structured data in each page | Who the site belongs to, the projects, each article's dates and author (schema.org). | `src/lib/seo.ts` |
 | `/search.json` | The search menu's index: every post's text by section. | `src/pages/search.json.ts` |
