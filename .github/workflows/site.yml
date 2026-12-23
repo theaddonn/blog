@@ -47,6 +47,12 @@ jobs:
           # Star and download counts; the built-in token is plenty for reading public repos.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Look over the built site
+        # Links, pictures, the content policy and how much each page runs. `pnpm run deploy` does this too, before it touches
+        # the database or the site.
+        if: github.event_name == 'pull_request'
+        run: pnpm check
+
       - name: Build and deploy
         if: github.event_name != 'pull_request'
         run: pnpm run deploy
