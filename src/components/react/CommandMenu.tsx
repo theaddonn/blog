@@ -176,7 +176,7 @@ export default function CommandMenu({ indexUrl, homeUrl, rssUrl, email, links }:
       <ScopeTabs scope={scope} onChange={setScope} counts={searching ? counts : undefined} />
 
       <div className="cmd-body" data-empty={!selected || undefined}>
-        <Command.List ref={list} className="cmd-list">
+        <Command.List ref={list} className="cmd-list" label="Results">
           {failed ? (
             <p className="px-4 py-10 text-center text-sm text-mute">
               the index didn't load.{' '}

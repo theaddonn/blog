@@ -54,7 +54,8 @@ export function Matrix({
       <div className="relative scrolls overflow-x-auto">
         <div role="table" aria-label={label} className="grid" style={template}>
           <div role="row" className="col-span-full grid grid-cols-subgrid items-end pb-2">
-            <span role="columnheader" className="pr-4" />
+            {/* The corner is an empty cell, not a heading: the table's label says what its rows are. */}
+            <span role="cell" className="pr-4" />
             {columns.map((column) => (
               <span key={column} role="columnheader" className={`px-1 text-center ${columnFace}`}>
                 {column}
