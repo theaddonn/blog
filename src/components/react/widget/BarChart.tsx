@@ -72,7 +72,8 @@ export function BarChart({ label, rows, segments, ticks, format = groupThousands
       )}
 
       <div className="relative">
-        <div className="pointer-events-none absolute inset-y-0 right-14 left-[13.5rem] max-sm:hidden" aria-hidden="true">
+        {/* Down to the numbers under the axis, not through them. */}
+        <div className="pointer-events-none absolute top-0 right-14 bottom-5 left-[13.5rem] max-sm:hidden" aria-hidden="true">
           {ticks.map((tick) => (
             <span key={tick} className="absolute inset-y-0 w-px bg-line" style={{ left: along(tick) }} />
           ))}
@@ -136,7 +137,7 @@ function Row({
               style={{ width: along(value), minWidth: 2, background: segmentColor(index, segments.length) }}
             />
           ))}
-          <span className="ml-2 self-center font-mono text-2xs whitespace-nowrap text-ink tabular-nums">{format(sum(row.values))}</span>
+          <span className="ml-2 self-center bg-paper font-mono text-2xs whitespace-nowrap text-ink tabular-nums">{format(sum(row.values))}</span>
         </span>
       </span>
     </div>

@@ -494,10 +494,14 @@ const when: { text: string; date?: string; wide?: boolean }[] = [
       // A stacked table is laid out to fit; a chip a few px over is not "scrolls sideways".
       const overflows = !block.hasAttribute("data-stacked") && block.scrollWidth > block.clientWidth + 1;
       block.toggleAttribute('data-overflows', overflows);
-      // A diagram that scrolls keeps its own name and role; it only becomes reachable by keyboard.
+      // A diagram that scrolls becomes reachable by keyboard. Most have a name and a role of their own;
+      // a box around a table or a grid takes the name of what is in it.
       if (block.matches('.scrolls')) {
-        if (overflows) block.tabIndex = 0;
-        else block.removeAttribute('tabindex');
+        if (overflows) {
+          block.tabIndex = 0;
+          const inside = block.ariaLabel ? null : block.querySelector('[aria-label]');
+          if (inside) Object.assign(block, { role: 'group', ariaLabel: inside.ariaLabel });
+        } else block.removeAttribute('tabindex');
       }
       if (block.matches('.table-scroll')) {
         // Focusable so arrow keys can scroll it; the table inside keeps its own semantics.

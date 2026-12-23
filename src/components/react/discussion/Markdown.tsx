@@ -36,6 +36,8 @@ const components: Components = {
   h4: Heading,
   h5: Heading,
   h6: Heading,
+  // The box of a task list, which Markdown leaves without a name.
+  input: ({ checked }) => <input type="checkbox" checked={checked} disabled aria-label={checked ? 'done' : 'to do'} />,
   table: ({ children }) => (
     <div className="comment-table">
       <table>{children}</table>

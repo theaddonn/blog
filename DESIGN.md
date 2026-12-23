@@ -57,6 +57,11 @@ Area colours, pale gold to indigo. The two palest wash out on the light page and
 
 Put `data-domain="networking"` (or any area id) on an element and `.swatch` inside it takes that colour.
 
+Two settings of the reader's system change the colours, both at the end of `global.css`:
+
+- **More contrast** (`prefers-contrast: more`): the greys move towards ink, the accent is deeper on the light page, and nothing is faded. Text is at least 7:1 on `--paper` and on `--sunken`, lines at least 3:1. The area and series colours stay, so text on a series colour keeps its 4.5:1. Code blocks keep their colours too.
+- **The reader's own colours** (`forced-colors`, Windows' contrast themes): all text, lines and backgrounds are theirs, in figures too. Only the dots and a figure's series colours are still the site's. Greys and tinted backgrounds are gone there, so nothing may be told by one alone: what is picked (a row in search, a menu item, a figure's view) takes the reader's selection colours, and what is current (the page in the header, the section in the contents) is underlined.
+
 ## Type
 
 One scale, defined in the `@theme` block of `src/styles/global.css`. It overrides Tailwind's own size names, so markup uses `text-xs` … `text-3xl` and CSS uses `var(--text-xs)`. Every font size on the site is one of these; no `text-[…]` values. The two exceptions: the name on the home page, sized by its picture, and page titles on a phone (1.95rem).

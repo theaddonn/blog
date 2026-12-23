@@ -208,7 +208,7 @@ export function Comment({ comment, thread, depth }: { comment: CommentData; thre
               ·
             </span>
             <a href={`#comment-${comment.id}`} className="hit text-xs text-mute hover:text-ink" title={`${new Date(comment.createdAt).toLocaleString()}. A link to this comment.`}>
-              {ago(comment.createdAt)}
+              <time dateTime={new Date(comment.createdAt).toISOString()}>{ago(comment.createdAt)}</time>
               {comment.editedAt && ', edited'}
             </a>
             {held && <span className="rounded-[var(--radius-pill)] border border-line px-2 text-xs text-mute">pending</span>}

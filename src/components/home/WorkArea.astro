@@ -39,7 +39,7 @@ const SHOW_STARS_FROM = 10;
                 {project.stars >= SHOW_STARS_FROM && (
                   <>
                     <Star size={11} strokeWidth={2.2} aria-hidden="true" />
-                    <span aria-label={`${project.stars} stars on GitHub`}>{compact(project.stars)}</span>
+                    <span>{compact(project.stars)}<span class="sr-only"> stars on GitHub</span></span>
                   </>
                 )}
               </span>

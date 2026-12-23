@@ -790,10 +790,9 @@
 }
 
 .prose hr {
-  height: 1px;
   margin-block: 2.6em;
   border: 0;
-  background: var(--line-strong);
+  border-top: 1px solid var(--line-strong);
 }
 
 /* Lists */
@@ -1036,14 +1035,67 @@ html[data-theme-flip] *, html[data-theme-flip] *::before, html[data-theme-flip] 
   to { clip-path: circle(calc(125vmax + 180px) at var(--theme-x, calc(100% - 2rem)) var(--theme-y, 1.75rem)); }
 }
 
-/* Asked for more contrast: the greys move towards the text and the lines can be seen. */
+/* Asked for more contrast (`prefers-contrast: more`): text is at least 7:1 on the page and on grey,
+   lines at least 3:1, and nothing that says something is faded. The order stays: ink, body, mute. */
 @media (prefers-contrast: more) {
-  :root { --body: #1f1f23; --mute: #3f3f46; --line: #8b8b88; --line-strong: #5c5c5a; }
-  [data-theme='dark'] { --body: #dcdce0; --mute: #c6c6cd; --line: #6f6f76; --line-strong: #a0a0a8; }
+  :root { --body: #1f1f23; --mute: #3f3f46; --line: #8b8b88; --line-strong: #5c5c5a; --accent: #5a3896; }
+  [data-theme='dark'] { --body: #dcdce0; --mute: #c6c6cd; --line: #6f6f76; --line-strong: #a0a0a8; --accent: #b9a2f5; }
+  .cmd-scope[data-empty]:not([aria-selected='true']) { color: var(--mute); }
+  /* The track of a figure's switch that is off is a light grey now, too light for the light knob. */
+  [data-theme='dark'] .widget [role='switch'] > span { background: var(--paper); }
 }
-/* Windows' high contrast paints every background one colour; where the colour is what is said, it stays. */
+@media (prefers-contrast: more), (forced-colors: active) {
+  .cmd-count { opacity: 1; }
+  @media (hover: none) { :root .prose .heading-anchor { opacity: 1; } }
+}
+
+/* The reader's own few colours (`forced-colors`, Windows' contrast themes). The browser repaints text,
+   borders and backgrounds by itself; this is what it can't know. */
 @media (forced-colors: active) {
-  .swatch, .widget, .switch-knob { forced-color-adjust: none; }
+  .swatch { forced-color-adjust: none; }
+  /* A figure is drawn with backgrounds (bars, lines, arrows, cells), and with every one repainted
+     nothing of it is left. So it is left alone, with the reader's colours as its neutrals: only the
+     series colours, which tell things apart, are the site's. The same for the switch on the privacy
+     page and the line beside a comment's replies. */
+  .widget, .switch, .thread-line {
+    forced-color-adjust: none;
+    --paper: Canvas;
+    --sunken: Canvas;
+    --ink: CanvasText;
+    --body: CanvasText;
+    --mute: CanvasText;
+    --line: color-mix(in srgb, CanvasText, Canvas);
+    --line-strong: CanvasText;
+    --accent: LinkText;
+    color: CanvasText;
+  }
+  .widget { border-color: CanvasText; }
+  .widget a { --ink: LinkText; }
+  /* A figure's switch, off: hollow, so on and off don't look alike. */
+  .widget [role='switch'][aria-checked='false'] { --line-strong: Canvas; --paper: CanvasText; box-shadow: inset 0 0 0 1px CanvasText; }
+
+  /* Picked: a background says so, so it gets the reader's own colours for that. */
+  .cmd-item[data-selected='true'], .cmd-scope[aria-selected='true'], .menu-item[data-highlighted], .widget [aria-pressed='true'] {
+    forced-color-adjust: none;
+    --ink: HighlightText;
+    --mute: HighlightText;
+    background: Highlight;
+    color: HighlightText;
+  }
+  /* In search the browser would write a match in black for its own yellow marker, which isn't there. */
+  .cmd-content { --ink: CanvasText; --mute: CanvasText; }
+  /* Current: only the colour of the text says so. Underlined, like the toggles that are on. */
+  .nav-link[aria-current='page'] > span, .toc-link[aria-current='true'], .cmd-toc[data-current] {
+    text-decoration: underline var(--underline-thickness);
+    text-underline-offset: var(--underline-offset);
+  }
+  /* The box being written in, whose edge alone says so. */
+  .composer:has(textarea:focus-visible) { outline: 2px solid; }
+
+  /* Boxes that are only a background, and the line on the cut edge of a table, a shadow. */
+  .notice, .prose pre, .comment-body pre { border: 1px solid; }
+  :is(.table-scroll, .comment-table)[data-overflows] { border-right: 1px solid; }
+  .btn:disabled { opacity: 1; }
 }
 
 /* In the base layer, where !important outranks every other layer and unlayered rule. */

@@ -24,14 +24,18 @@ export default function PostBar({ post }: { post: string }) {
   return (
     <div className={BAR}>
       <PostVotes post={post} />
-      <a href="#comments" className="bar-btn" aria-label={comments === null ? 'Comments' : `${comments} comments`}>
+      {/* Its name is what it says, so asking for it by voice finds it. */}
+      <a href="#comments" className="bar-btn" aria-label={comments === null ? 'Comments' : undefined}>
         <MessageCircle size={17} strokeWidth={1.75} aria-hidden />
         {/* In words; an invitation when there are none yet. On a phone there is no room for the word
             beside the views, so it is the number alone, set like theirs. */}
         <span className="whitespace-nowrap text-sm max-sm:hidden">
           {comments === null ? '·' : comments === 0 ? 'comment' : `${comments} comment${comments === 1 ? '' : 's'}`}
         </span>
-        <span className="mono sm:hidden">{comments ?? '·'}</span>
+        <span className="mono sm:hidden">
+          {comments ?? '·'}
+          <span className="sr-only">{comments === 1 ? ' comment' : ' comments'}</span>
+        </span>
       </a>
       {/* A fact, not a button: it doesn't light up under the pointer. With the comments, so the
           numbers read together and share has its end of the bar to itself. */}
