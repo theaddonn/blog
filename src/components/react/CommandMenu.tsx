@@ -49,7 +49,7 @@ export default function CommandMenu({ indexUrl, homeUrl, rssUrl, email, links }:
   // Whatever had focus before the menu opened gets it back when it closes, so Tab carries on from there.
   const returnFocus = useRef<HTMLElement | null>(null);
 
-  const docs = useSearchIndex(indexUrl, open);
+  const { docs, failed, load } = useSearchIndex(indexUrl, open);
   const [recent, remember] = useRecent(open);
   const { commands, run } = useCommands({ email, rssUrl, links });
   useMenuShortcuts(setOpen, setQuery);
@@ -176,8 +176,15 @@ export default function CommandMenu({ indexUrl, homeUrl, rssUrl, email, links }:
       <ScopeTabs scope={scope} onChange={setScope} counts={searching ? counts : undefined} />
 
       <div className="cmd-body" data-empty={!selected || undefined}>
-        <Command.List ref={list} className="cmd-list">
-          {docs === null ? (
+        <Command.List ref={list} className="cmd-list" label="Results">
+          {failed ? (
+            <p className="px-4 py-10 text-center text-sm text-mute">
+              the index didn't load.{' '}
+              <button type="button" className="link" onClick={load}>
+                try again
+              </button>
+            </p>
+          ) : docs === null ? (
             <Command.Loading className="px-4 py-10 text-center text-sm text-mute">loading the index…</Command.Loading>
           ) : (
             <EmptyState

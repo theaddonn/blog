@@ -1,0 +1,90 @@
+/* A post on paper, or as a PDF: the text and its figures in the light page's colours whatever theme
+   is on, without what only works on a screen. The reference documents are the kind of thing that
+   gets saved. */
+@media print {
+  /* The same tokens as the light page (global.css), with black text. Said twice, `:root:root`
+     outranks the dark theme. */
+  :root:root {
+    color-scheme: light;
+    /* Fills, dots and rules are what the page says it with; browsers leave them out to save ink.
+       The page itself is white. */
+    print-color-adjust: exact;
+    --paper: #fff;
+    --sunken: #f6f6f4;
+    --ink: #000;
+    --body: #1c1c1f;
+    --mute: #55555c;
+    --line: #d8d8d5;
+    --line-strong: #a9a9a6;
+    --accent: #6a45a8;
+    --ink-flip: 0.6;
+    --area-docs: #e8c35a;
+    --area-ai: #ecb043;
+    --area-os: #6946a9;
+    --area-embedded: #3c3f96;
+    --series-5: var(--area-ai);
+  }
+  /* What the dark theme sets by itself, back to how the light page has it. */
+  :root:root [data-domain] { --accent-soft: color-mix(in oklab, var(--fill) 12%, var(--paper)); }
+  :root:root :is(.placeholder, .writing-thumb) { background: var(--accent-soft); }
+  .stipple { fill-opacity: 1; }
+  :root:root :is(.astro-code, .astro-code span) { color: var(--shiki-light); }
+  :root:root .byte-outline { box-shadow: inset 0 0 0 2px oklch(from var(--series) min(l, 0.74) c h); }
+  .widget [role='switch'] > span { background: var(--paper); }
+
+  @page { margin: 18mm 16mm; }
+  html { font-size: 10.5pt; }
+  body { display: block; min-height: 0; }
+  .container-page { max-width: none; padding-inline: 0; }
+  main :is(.pt-10, .pt-12) { padding-top: 0; }
+  /* The post and its contents list are a grid, and Firefox cuts a grid's rows wherever the page
+     ends, through a line of text too. */
+  article > .container-page > .grid { display: block; }
+
+  /* What only works on a screen. */
+  body > header, body > footer, [data-contents-side], #comments, #notices, .contents-fold, .heading-anchor, .card, article > footer,
+  [data-post-bar], [data-edit-links], [data-back], div:has(> [data-filters]), .widget [role='group']:has(> [aria-pressed]),
+  .poster-still, .poster-canvas { display: none !important; }
+  /* The home page's name stands in the dots; without them it needs no room above it. */
+  .poster { aspect-ratio: auto !important; }
+  .poster-type { position: static !important; }
+
+  .prose { max-width: none; line-height: 1.5; orphans: 3; widows: 3; }
+  .prose :is(h2, h3, h4), .home-head { break-after: avoid; }
+  /* Firefox doesn't know that one. There a heading is a box that can't be cut, with room in it that
+     what follows takes back: a few lines of text, or a short block of code. */
+  @supports (-moz-appearance: none) {
+    .prose :is(h2, h3, h4) { --room: 7rem; break-inside: avoid; }
+    .prose :is(h2, h3, h4):not(:has(+ :is(p, ul, ol))) { --room: 16rem; }
+    .prose :is(h2, h3, h4)::after { content: ''; display: block; height: var(--room); margin-bottom: calc(-1 * var(--room)); }
+  }
+  /* A picture's paragraph too: Firefox doesn't go by the picture alone. */
+  .prose :is(.widget, img, p:has(> img), tr, blockquote, aside), figure, .writing-item, .work-area-head, .work-projects li, .latest li { break-inside: avoid; }
+  .prose thead { display: table-header-group; }
+  /* A picture that hasn't been scrolled to is fetched for the page, but still marked as loading:
+     without this its box stays empty. */
+  .js .prose img:not([data-loaded]) { content: normal; color: inherit; background: none; animation: none; }
+
+  /* A line that scrolls on the screen can only wrap here. */
+  .prose pre { padding: 0.7rem 0.9rem; overflow: visible; white-space: pre-wrap; box-decoration-break: clone; }
+  /* A block of up to a dozen lines stays whole. */
+  .prose pre:not(:has(.line:nth-child(13))) { break-inside: avoid; }
+  .prose pre > code { width: auto; padding-right: 0; overflow-wrap: anywhere; }
+  .prose :is(.table-scroll, .scrolls) { overflow: visible; }
+  /* Lines of code in a figure can't wrap, so they are set smaller to fit. */
+  .prose .scrolls:not(:has(table)) { zoom: 0.88; }
+  .prose :is(pre, .table-scroll, .scrolls)[data-overflows] { box-shadow: none; }
+  /* `break-word`, not `anywhere`: a column stays wide enough for a whole word where it can. */
+  .prose table code { white-space: normal; overflow-wrap: break-word; }
+
+  /* An address can't be clicked: a link out says where it goes, and that is its mark instead of
+     the underline. */
+  .prose a[href^='http'] { text-decoration: none; }
+  .prose a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-size: 0.8em;
+    color: var(--mute);
+    overflow-wrap: anywhere;
+  }
+  .print-source { display: block; }
+}

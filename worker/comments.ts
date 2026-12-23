@@ -8,6 +8,7 @@
  * per-IP limit in index.ts.
  */
 
+import { avatarPath } from './avatars';
 import { HttpError, clientIp, hmac, json, readJson } from './http';
 import { publicUser, type User } from './auth';
 
@@ -164,7 +165,7 @@ function present(row: CommentRow, me: User | null, mine: number) {
     body: gone ? '' : row.body,
     author: gone
       ? null
-      : { id: row.user_id, name: row.name, avatar: row.avatar, github: row.github_login, owner: row.role === 'admin' },
+      : { id: row.user_id, name: row.name, avatar: avatarPath(row.user_id, row.avatar), github: row.github_login, owner: row.role === 'admin' },
     score: row.up - row.down,
     mine,
     own: row.user_id === me?.id,

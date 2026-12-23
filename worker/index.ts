@@ -4,12 +4,14 @@
  * See worker/README.md.
  */
 
+import { avatar } from './avatars';
 import { currentUser, oauthCallback, oauthStart, providers, publicUser, signOut, type User } from './auth';
 import { addComment, approveComment, banAuthor, countView, deleteComment, editComment, getPost, heldComments, postStats, reportComment, viewPost, voteComment, votePost } from './comments';
 import { HttpError, clientIp, json, safeDecode } from './http';
+import { asMarkdown } from './markdown';
 import { classify, logFetch, recordHit, stats, updateHit, type Kind } from './stats';
 
-type Handler = (context: { request: Request; env: Env; url: URL; me: () => Promise<User | null>; params: string[] }) => Promise<Response>;
+type Handler = (context: { request: Request; env: Env; ctx: ExecutionContext; url: URL; me: () => Promise<User | null>; params: string[] }) => Promise<Response>;
 
 const routes: [method: string, path: RegExp, handler: Handler][] = [
   ['GET', /^\/api\/me$/, async ({ env, me }) => {
@@ -23,6 +25,8 @@ const routes: [method: string, path: RegExp, handler: Handler][] = [
   ['POST', /^\/api\/auth\/signout$/, ({ request, env }) => signOut(request, env)],
   ['GET', /^\/api\/auth\/(github|discord)$/, ({ url, env, params: [name] }) => oauthStart(providers[name as 'github'], url, env)],
   ['GET', /^\/api\/auth\/(github|discord)\/callback$/, ({ request, url, env, params: [name] }) => oauthCallback(providers[name as 'github'], request, url, env)],
+
+  ['GET', /^\/api\/avatar\/([^/]+)$/, ({ request, env, ctx, params: [id] }) => avatar(request, env, ctx, id ?? '')],
 
   ['GET', /^\/api\/posts$/, ({ env }) => postStats(env)],
   ['GET', /^\/api\/posts\/([^/]+)$/, async ({ request, env, me, params: [post] }) => getPost(request, env, post, await me())],
@@ -44,7 +48,7 @@ const routes: [method: string, path: RegExp, handler: Handler][] = [
   ['GET', /^\/api\/stats$/, ({ request, env, url, me }) => stats(request, env, url, me)],
 ];
 
-async function handle(request: Request, env: Env): Promise<Response> {
+async function handle(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const match = routes
     .map(([method, path, handler]) => ({ method, handler, params: url.pathname.match(path) }))
@@ -71,8 +75,9 @@ async function handle(request: Request, env: Env): Promise<Response> {
 
   let user: Promise<User | null> | undefined;
   const me = () => (user ??= currentUser(request, env));
-  const response = await route.handler({ request, env, url, me, params: route.params!.slice(1).map((param) => safeDecode(param) ?? '') });
-  response.headers.set('cache-control', 'no-store');
+  const response = await route.handler({ request, env, ctx, url, me, params: route.params!.slice(1).map((param) => safeDecode(param) ?? '') });
+  // A picture says itself how long it keeps; nothing else here is worth keeping.
+  if (!url.pathname.startsWith('/api/avatar/')) response.headers.set('cache-control', 'no-store');
   // An answer is what its content type says it is, never something a browser may guess at.
   response.headers.set('x-content-type-options', 'nosniff');
   return response;
@@ -151,13 +156,15 @@ async function page(request: Request, env: Env, ctx: ExecutionContext): Promise<
   // The statistics page is there for its author. To anyone else the address has no page.
   const hidden = /^\/stats(\/|\.|$)/.test(url.pathname) && !author;
   const asked = hidden ? new Request(new URL('/-/no-such-page', url), { headers: request.headers }) : author ? afresh(request) : request;
-  const response = await env.ASSETS.fetch(asked);
+  // The page, or its Markdown for a program that asks for that. No browser does.
+  const response = (await asMarkdown(request, env)) ?? (await env.ASSETS.fetch(asked));
   // No further than a user-agent can sensibly be long: the patterns it is matched against are many.
   const agent = (request.headers.get('user-agent') ?? '').slice(0, 512);
-  const kind = request.method === 'GET' ? kindOf(url.pathname, response) : undefined;
+  const kind = request.method === 'GET' ? kindOf(response.headers.get('content-location') ?? url.pathname, response) : undefined;
   if (kind) {
     const quietly = (work: Promise<unknown>) => ctx.waitUntil(work.catch((error) => console.error(error)));
-    const post = kind === 'page' ? url.pathname.match(/^\/writing\/([a-z0-9-]+)\/?$/)?.[1] : undefined;
+    // A post read as Markdown at its own address is a view of it, like the page.
+    const post = kind === 'page' || kind === 'markdown' ? url.pathname.match(/^\/writing\/([a-z0-9-]+)\/?$/)?.[1] : undefined;
     if (post && classify(agent).class !== 'person') quietly(countView(request, env, post));
     quietly(logFetch(request, env, kind, url));
   }
@@ -173,16 +180,19 @@ async function page(request: Request, env: Env, ctx: ExecutionContext): Promise<
     .transform(response);
 }
 
+/** An error is an answer like the others: not kept, and not for a browser to guess at. */
+const failed = (status: number, error: string) => json({ error }, { status, headers: { 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' } });
+
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (!url.pathname.startsWith('/api/')) return page(request, env, ctx);
     try {
-      return await handle(request, env);
+      return await handle(request, env, ctx);
     } catch (error) {
-      if (error instanceof HttpError) return json({ error: error.message }, { status: error.status, headers: { 'cache-control': 'no-store' } });
+      if (error instanceof HttpError) return failed(error.status, error.message);
       console.error(error);
-      return json({ error: 'Something broke on our side. Try again?' }, { status: 500 });
+      return failed(500, 'Something broke on our side. Try again?');
     }
   },
 } satisfies ExportedHandler<Env>;

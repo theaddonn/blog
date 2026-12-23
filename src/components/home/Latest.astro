@@ -59,7 +59,7 @@ const firstSentence = (text: string) => text.match(/^.*?[.?!][”’"')]*(?=\s|$
                 </span>
                 <span class="meta-item">{facts(lead).kind}</span>
                 <span class="meta-group">
-                  <span class="meta-item mono">{facts(lead).date}</span>
+                  <span class="meta-item mono"><time datetime={facts(lead).date}>{facts(lead).date}</time></span>
                   <span class="meta-item mono">{facts(lead).minutes} min</span>
                 </span>
               </span>
@@ -82,7 +82,7 @@ const firstSentence = (text: string) => text.match(/^.*?[.?!][”’"')]*(?=\s|$
                   </span>
                   <span class="meta-item">{facts(entry).kind}</span>
                   <span class="meta-group">
-                    <span class="meta-item mono">{facts(entry).date}</span>
+                    <span class="meta-item mono"><time datetime={facts(entry).date}>{facts(entry).date}</time></span>
                     <span class="meta-item mono">{facts(entry).minutes} min</span>
                   </span>
                 </span>

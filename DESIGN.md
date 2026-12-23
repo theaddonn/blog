@@ -25,7 +25,7 @@ The dots sit straight on the page. They have no panel, card or ground of their o
 - **Colour means an area.** The nine area colours appear as small dots next to an area's name, as the strips in the work list, and all together, in their order, at the top of the home page and under "About". They are not used for decoration. Links, the current nav item and the current section in a post's contents use the single accent (violet), and nothing else does (votes and badges are ink or grey): links inside sentences get a violet underline (`.prose a`, `.text-link`), links that are page furniture (footer, post footer) a grey one (`.link`). Areas are named by their short name in lower case everywhere (the home list, post meta, the writing index, search); the full name only helps search find them. Interface words are lower case too (buttons, menus, search headings); titles of posts and pages keep their case.
 - **The profile picture is not on the pages.** It is `src/assets/avatar.jpg` and appears on the share cards, next to the site's name; replace that file to change it.
 - **Icons are rare.** Brand marks for the contact links, small arrows on links, the theme toggle. Nothing decorative.
-- **Search looks like a search field.** The header has a real field ("search", with its shortcut) that opens the menu; on phones it shrinks to the icon. The menu (`CommandMenu.tsx`) searches the full text of posts by section, with projects and areas, from `/search.json`, which is built with the site. The menu and the index are fetched when someone reaches for the field or presses the shortcut (`client:wanted`), as most visits never search. `/` or Ctrl/⌘ K opens it, Tab switches the filter.
+- **Search looks like a search field.** The header has a real field ("search", with its shortcut) that opens the menu; on phones it shrinks to the icon. The menu (`CommandMenu.tsx`) searches the full text of posts by section, with projects and areas, from `/search.json`, which is built with the site. The menu and the index are fetched when someone reaches for the field or presses the shortcut (`client:wanted`), so a visit without a search goes without them. `/` or Ctrl/⌘ K opens it, Tab switches the filter.
 
 ## Colour
 
@@ -56,6 +56,11 @@ Area colours, pale gold to indigo. The two palest wash out on the light page and
 | Embedded | `#3c3f96` | | `#6c70cf` |
 
 Put `data-domain="networking"` (or any area id) on an element and `.swatch` inside it takes that colour.
+
+Two settings of the reader's system change the colours, both at the end of `global.css`:
+
+- **More contrast** (`prefers-contrast: more`): the greys move towards ink, the accent is deeper on the light page, and nothing is faded. Text is at least 7:1 on `--paper` and on `--sunken`, lines at least 3:1. The area and series colours stay, so text on a series colour keeps its 4.5:1. Code blocks keep their colours too.
+- **The reader's own colours** (`forced-colors`, Windows' contrast themes): all text, lines and backgrounds are theirs, in figures too. Only the dots and a figure's series colours are still the site's. Greys and tinted backgrounds are gone there, so nothing may be told by one alone: what is picked (a row in search, a menu item, a figure's view) takes the reader's selection colours, and what is current (the page in the header, the section in the contents) is underlined.
 
 ## Type
 
@@ -131,6 +136,10 @@ One reply or edit box is open at a time. What is typed is kept as a draft until 
 The name is sized in `cqw` so it is the same part of the picture at every width; the line under it is in rem. Each still picture assumes where that type is (`calm`, in the picture's units), measured at the narrow end of the widths it is shown at. After changing the name's size, the line under it or a shape, measure again: with scripts off, no dot may sit under the type at any width, and at 360, 480, 768 and from 1280px the still picture and the canvas must be the same picture.
 
 Adding an area means adding it to `DOMAIN_IDS`, `SPECTRUM_ORDER` and `domains` in `src/data/domains.ts` and a `[data-domain]` rule in `global.css`.
+
+## Paper
+
+A post prints, or saves as a PDF, in the light page's colours whatever theme is on (`src/styles/print.css`): the text, its figures and where it is from. No header, votes, comments or cards, and no buttons that only change a figure's view. A heading stays with what follows it. A figure, a picture, a table row or a short block of code is never cut in half. Long lines of code wrap, a table is a table even when printed from a phone, and a link out says its address instead of being underlined. The other pages print plainly: their text and lists, the home page without its field of dots. Print from both Chrome and Firefox after changing it: they break pages differently.
 
 ## Phones
 

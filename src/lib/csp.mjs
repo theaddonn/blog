@@ -12,10 +12,15 @@ const PLACE = '{inline-scripts}';
 /** Cloudflare ignores a line in _headers that is longer. */
 const LONGEST_LINE = 2000;
 
-/** The scripts in a page that a browser would run and that have no address: not data, like JSON-LD. */
+/** Attributes, with whatever is in their quotes; `>` too. */
+const ATTRIBUTES = `(?:"[^"]*"|'[^']*'|[^"'>])*`;
+/** A comment, a script or any other tag, each taken whole: the word `<script>` in a comment or a description isn't one. */
+const PIECES = new RegExp(`<!--[\\s\\S]*?-->|<script\\b(${ATTRIBUTES})>([\\s\\S]*?)</script\\b|<[a-z]${ATTRIBUTES}>`, 'gi');
+
+/** The scripts written into a page. Not JSON (what the page is, for search engines): a browser doesn't run it, so nothing has to allow it. */
 export function inlineScripts(html) {
-  return [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
-    .filter(([, attributes]) => !/\ssrc\s*=/i.test(attributes) && !/\stype\s*=\s*["']?(?!module|text\/javascript)[\w/+.-]+/i.test(attributes))
+  return [...html.matchAll(PIECES)]
+    .filter(([, attributes, code]) => code && !/\ssrc\s*=/i.test(attributes) && !/\stype\s*=\s*["']?application\/(ld\+)?json\b/i.test(attributes))
     .map(([, , code]) => code);
 }
 
@@ -31,9 +36,12 @@ export const contentPolicy = () => ({
       const hashes = new Set();
       for (const page of pages) for (const code of inlineScripts(await readFile(`${root}/${page}`, 'utf8'))) hashes.add(hashOf(code));
       const file = `${root}/_headers`;
-      const headers = (await readFile(file, 'utf8')).replaceAll(PLACE, [...hashes].sort().join(' '));
+      const template = await readFile(file, 'utf8');
+      // Better no build than a site whose own scripts are stopped, or one that goes out with no policy at all.
+      if (!template.includes(PLACE)) throw new Error(`_headers: ${PLACE} is gone from it, so the policy would stop every script written into a page`);
+      const headers = template.replaceAll(PLACE, [...hashes].sort().join(' '));
       const long = headers.split('\n').find((line) => line.length > LONGEST_LINE);
-      if (long) throw new Error(`_headers: a line is ${long.length} characters and Cloudflare stops at ${LONGEST_LINE}: ${long.slice(0, 80)}…`);
+      if (long) throw new Error(`_headers: a line is ${long.length} characters, and Cloudflare leaves out any over ${LONGEST_LINE}. ${hashes.size} scripts are named in it: make some of them files. ${long.trim().slice(0, 60)}…`);
       await writeFile(file, headers);
       logger.info(`${hashes.size} inline scripts allowed by their hash`);
     },

@@ -27,10 +27,13 @@ export function FieldTable({ fields, label }: { fields: readonly StructField[]; 
         <span role="columnheader">offset</span>
         <span role="columnheader">field</span>
         <span role="columnheader">type</span>
-        <span role="columnheader" className="hidden sm:block">
+        {/* Read out over their cells even where they aren't shown: size on a phone, note anywhere. */}
+        <span role="columnheader" className="max-sm:sr-only">
           size
         </span>
-        <span role="columnheader" className="hidden sm:block" />
+        <span role="columnheader" className="sr-only">
+          note
+        </span>
       </div>
       {fields.map((field, index) => (
         <div key={`${field.offset}-${field.name}`} role="row" className="col-span-full grid grid-cols-subgrid items-baseline gap-y-0.5 border-t border-line py-2.5">

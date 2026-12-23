@@ -1,89 +1,93 @@
 /**
  * `client:wanted`: when the search menu's scripts are fetched. Not with the page, and not once it is
- * idle either: the menu is the only thing on most pages that needs React, and most visits never open
- * it. They are fetched when the pointer or the keyboard reaches the search field, which is a moment
- * before it is pressed, or with the shortcut. A menu asked for before it is there opens as soon as
- * it is, with what was typed in the meantime.
+ * idle either: the menu is the only thing on most pages that needs React, and a visit without a search
+ * has no use for it. They are fetched when the pointer or the keyboard reaches the search field, which
+ * is a moment before it is pressed, or with the shortcut. A menu asked for before it is there opens as
+ * soon as it is, with what was typed in the meantime.
  *
- * Astro puts this script in the page itself, on its own, so it shares nothing with the page's other
- * scripts but events. The menu stays on the page from one page to the next. Each new page brings
- * another, which Astro starts too before it puts the first one back in its place: only the first
- * one ever started counts.
+ * Astro puts this script in the page itself, so it is listening before any of the page's other
+ * scripts are there, and shares nothing with them but events.
  */
 import type { ClientDirective } from 'astro';
-import { onOpenSearch, onSearchReady, openSearch } from '../events';
+import { onSearchReady } from '../events';
 import { notice } from '../notice';
-import { isMenuShortcut } from './shortcut';
+import { isMenuShortcut, isTyping, onSearchField, searchField } from './shortcut';
 
-const FIELD = '[data-command-open]';
-
-let started = false;
+let menu: HTMLElement | undefined;
 
 const wanted: ClientDirective = (load, _options, island) => {
-  if (started) return;
-  started = true;
+  // The menu stays from one page to the next. Astro starts the one each new page brings too, before
+  // it puts the first back in its place; all that is of use from it is where the scripts are now,
+  // which changes when the site is deployed.
+  if (menu) {
+    for (const name of ['component-url', 'renderer-url']) menu.setAttribute(name, island.getAttribute(name)!);
+    return;
+  }
+  menu = island;
 
   let coming: Promise<void> | undefined;
-  let opening = false;
+  let asked = false;
   let typed = '';
-  const busy = (is: boolean) => document.querySelector(FIELD)?.toggleAttribute('data-busy', is);
+  let failures = 0;
 
+  const ask = (is: boolean) => {
+    asked = is;
+    if (!is) typed = '';
+    searchField()?.setAttribute('aria-busy', String(is));
+  };
   const giveUp = () => {
-    if (opening) notice("search didn't load, try again");
     coming = undefined;
-    opening = false;
-    typed = '';
-    busy(false);
+    if (!asked) return;
+    ask(false);
+    // A second time is more than a bad moment: a deploy may have taken the scripts away, and some
+    // browsers don't fetch again what failed once.
+    const action = failures++ ? { label: 'reload the page', run: () => location.reload() } : { label: 'try again', run: open };
+    notice("search didn't load", { action });
   };
   const fetchMenu = () => {
     coming ??= load()
       .then((hydrate) => hydrate())
       // Astro keeps a failed fetch to itself and hands over nothing to start: the island is then
-      // still as the server sent it, and the next try starts over.
+      // still as the server sent it.
       .then(() => {
         if (island.hasAttribute('ssr')) giveUp();
       }, giveUp);
   };
   const open = () => {
-    opening = true;
-    busy(true);
+    ask(true);
     fetchMenu();
   };
 
-  const near = (event: Event) => {
-    if (event.target instanceof Element && event.target.closest(FIELD)) fetchMenu();
-  };
   const onKeyDown = (event: KeyboardEvent) => {
-    // Asked for and not here yet: what is typed now is the search.
-    if (opening && !event.metaKey && !event.ctrlKey && !event.altKey) {
-      if (event.key === 'Escape') {
-        opening = false;
-        typed = '';
-        busy(false);
-      } else if (event.key === 'Backspace') typed = typed.slice(0, -1);
-      else if (event.key.length === 1) typed += event.key;
-      else return;
+    if (!asked || event.metaKey || event.ctrlKey || event.altKey) {
+      if (!isMenuShortcut(event)) return;
       event.preventDefault();
+      open();
       return;
     }
-    if (!isMenuShortcut(event)) return;
+    // Asked for and not here yet: what is typed now is the search, unless it goes into another field.
+    if (isTyping(event.target)) return ask(false);
+    if (event.key === 'Escape') ask(false);
+    else if (event.key === 'Backspace') typed = typed.slice(0, -1);
+    else if (event.key.length === 1) typed += event.key;
+    // Enter would follow whatever link has the focus.
+    else if (event.key !== 'Enter') return;
     event.preventDefault();
-    open();
   };
 
-  const NEAR = ['pointerover', 'pointerdown', 'focusin'] as const;
-  for (const kind of NEAR) document.addEventListener(kind, near, { passive: true });
-  document.addEventListener('keydown', onKeyDown);
-  const stopListening = onOpenSearch(open);
+  const waiting = new AbortController();
+  const { signal } = waiting;
+  for (const kind of ['pointerover', 'focusin']) document.addEventListener(kind, (event) => onSearchField(event) && fetchMenu(), { passive: true, signal });
+  document.addEventListener('click', (event) => onSearchField(event) && open(), { signal });
+  document.addEventListener('keydown', onKeyDown, { signal });
+  // Going to another page instead.
+  document.addEventListener('astro:before-preparation', () => ask(false), { signal });
 
   // From here on the menu listens for itself (useMenuShortcuts.ts).
-  const stopWaiting = onSearchReady(() => {
-    stopWaiting();
-    stopListening();
-    for (const kind of NEAR) document.removeEventListener(kind, near);
-    document.removeEventListener('keydown', onKeyDown);
-    busy(false);
-    if (opening) openSearch(typed);
+  onSearchReady((openWith) => {
+    waiting.abort();
+    if (asked) openWith(typed);
+    ask(false);
   });
 };
 

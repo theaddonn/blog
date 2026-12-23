@@ -443,7 +443,8 @@ export async function logFetch(request: Request, env: Env, kind: Kind, url: URL)
   if (!success || !(await room(env))) return;
   const path = cleanPath(url.pathname);
   if (!path) return;
-  const post = kind === 'markdown' ? (path.match(/^\/writing\/([a-z0-9-]{1,100})\.md$/)?.[1] ?? null) : kind === 'page' ? postOf(path) : null;
+  // A post's Markdown is at `<post>.md`, and at the post's own address for a program that asks for it.
+  const post = kind === 'markdown' || kind === 'page' ? postOf(path.replace(/\.md$/, '')) : null;
   await env.DB.prepare('INSERT INTO stat_hits (id, at, path, post, kind, class, agent, source, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
     .bind(crypto.randomUUID(), Date.now(), path, post, kind, who.class, who.agent, cleanSource(url.searchParams.get('s') ?? url.searchParams.get('utm_source')), country(request))
     .run();

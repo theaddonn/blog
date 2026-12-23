@@ -60,7 +60,6 @@ export function RangeSlider({ label, value, min, max, step = 1, onChange, format
         step={step}
         value={[value]}
         onValueChange={([next]) => onChange(next ?? min)}
-        aria-label={label}
       >
         <Slider.Track className="relative h-1.5 grow rounded-full bg-line-strong">
           <Slider.Range className="absolute h-full rounded-full bg-ink" />

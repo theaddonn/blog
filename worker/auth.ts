@@ -4,6 +4,7 @@
  */
 
 import { Discord, GitHub } from 'arctic';
+import { avatarPath } from './avatars';
 import { cookie, getCookie, HttpError, json, randomToken, safeReturn, sha256 } from './http';
 
 export type Role = 'user' | 'trusted' | 'admin' | 'banned';
@@ -53,7 +54,7 @@ export async function signOut(request: Request, env: Env) {
 export const publicUser = (user: User) => ({
   id: user.id,
   name: user.name,
-  avatar: user.avatar,
+  avatar: avatarPath(user.id, user.avatar),
   github: user.github_login,
   admin: user.role === 'admin',
   banned: user.role === 'banned',
@@ -208,7 +209,7 @@ function closePage(back: string) {
   return new Response(html, {
     headers: {
       'content-type': 'text/html; charset=utf-8',
-      'content-security-policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'`,
+      'content-security-policy': `default-src 'none'; script-src 'nonce-${nonce}'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`,
       'x-content-type-options': 'nosniff',
     },
   });
