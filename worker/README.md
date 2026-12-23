@@ -1,12 +1,13 @@
 # The Worker
 
-The site is static, but a few things need a server: signing in, comments, votes and view counts. They live in a Cloudflare Worker, configured in `wrangler.jsonc` at the root of the repo. `/api/*` runs the Worker. Pages pass through it too, for two reasons: when Discord fetches a page, it is pointed at the dark version of that page's share card, and a crawler or link preview fetching a post is counted as a view. Everything else is served straight from `dist/`.
+The site is static, but a few things need a server: signing in, comments, votes and view counts. They live in a Cloudflare Worker, configured in `wrangler.jsonc` at the root of the repo. `/api/*` runs the Worker. Pages pass through it too, for three reasons: when Discord fetches a page, it is pointed at the dark version of that page's share card, and a crawler or link preview fetching a post is counted as a view. A program that asks for Markdown (`Accept: text/markdown`) at a page's own address gets the page's Markdown. Everything else is served straight from `dist/`.
 
 | File | What it is |
 | --- | --- |
 | `index.ts` | Routes, the origin check on writes and the per-IP rate limit. |
 | `auth.ts` | GitHub and Discord sign-in (OAuth in a popup) and sessions. |
 | `comments.ts` | Comments, replies, votes, views, reports and moderation, with the spam rules. |
+| `markdown.ts` | Which pages have a Markdown version and who is given it. |
 | `stats.ts` | Statistics for the author: what was opened, by whom, from where, and how far it was read. |
 | `migrations/` | The D1 database schema. Add a new numbered file to change it. Never edit one that has been applied. |
 
