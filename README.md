@@ -106,7 +106,7 @@ Commit messages and pull request titles follow [Conventional Commits](https://ww
 
 Push to `main`. [`.github/workflows/site.yml`](.github/workflows/site.yml) type-checks, builds, looks over the result, applies new database migrations and deploys to https://theaddonn.dev. It also runs every night to refresh the numbers, and checks every pull request without deploying.
 
-Looking over the result is `scripts/check-site.mjs`: a link that goes nowhere, a picture nobody described or a page that got too heavy stops the deploy, and the site stays as it was. What is wrong, and what to do about it, is at the top of the run on GitHub.
+Looking over the result is `scripts/check-site.mjs`: a link that goes nowhere, a picture nobody described or a page that got too heavy stops the deploy, and the site stays as it was. What is wrong, and what to do about it, is listed on the run's page on GitHub, which can also mail you when a run fails, nightly ones included (Settings, Notifications, Actions).
 
 It needs one repository secret, `CLOUDFLARE_API_TOKEN`: a Cloudflare API token from the "Edit Cloudflare Workers" template with "D1: Edit" added.
 

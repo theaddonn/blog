@@ -168,7 +168,7 @@ for (const file of files) if (file.endsWith('.css')) for (const address of inSty
 
 console.log(`scripts, gzipped\n${report.join('\n')}\n`);
 if (problems.size) {
-  // On GitHub each one is also shown at the top of the run, so nobody has to look for it in the log.
+  // GitHub lists these on the page of the run, so nobody has to look for them in the log.
   const say = (line) => console.log(process.env.GITHUB_ACTIONS ? `::error::${line.replaceAll('%', '%25')}` : `  ${line}`);
   console.log(`${problems.size} problem${problems.size === 1 ? '' : 's'}, so this build shouldn't be published`);
   for (const [what, [first, ...others]] of problems) say(`${first}${others.length ? ` and ${others.length} more` : ''}: ${what}`.replace(/\s+/g, ' '));
