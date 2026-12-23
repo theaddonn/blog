@@ -5,6 +5,7 @@ The site is static, but a few things need a server: signing in, comments, votes 
 | File | What it is |
 | --- | --- |
 | `index.ts` | Routes, the origin check on writes and the per-IP rate limit. |
+| `avatars.ts` | Commenters' pictures, fetched from GitHub and Discord and passed on, so readers' browsers never ask there. |
 | `auth.ts` | GitHub and Discord sign-in (OAuth in a popup) and sessions. |
 | `comments.ts` | Comments, replies, votes, views, reports and moderation, with the spam rules. |
 | `stats.ts` | Statistics for the author: what was opened, by whom, from where, and how far it was read. |
@@ -25,6 +26,16 @@ The comment UI is in `src/components/react/discussion/`. Type-check the Worker w
 - Comments are capped at 4000 characters and 80 lines. Long ones are folded with "Read more".
 
 The GitHub account in `ADMIN_GITHUB_ID` is the site author. Signed in as that account, every post shows the comments waiting for approval, with approve, remove and ban buttons on each comment.
+
+## Commenters' pictures
+
+`GET /api/avatar/<user>?v=<mark>` passes on the picture whose address was stored when its owner signed in, so a reader's browser never asks GitHub or Discord for it. `/privacy` promises that, so keep the two in step.
+
+- The request to them is a new one, with nothing of the reader's in it: no address, cookie or browser. Cloudflare adds the site's name (`CF-Worker`) and the data centre (`Cf-Ray`).
+- Only someone's current picture has an address here, so a made-up one is neither fetched nor kept. A picture comes from the two picture hosts or not at all: no redirects, bitmaps only, at most 256 kB and 5 seconds.
+- Each data centre keeps a picture for up to a week, and remembers for ten minutes that one didn't come. The page then draws the disc of dots.
+- A new Discord picture has a new address, which the site learns when its owner signs in again. A GitHub picture's address never changes, so a new one shows by itself, but only once the kept copies have run out, within a week or two.
+- A banned account's picture isn't fetched any more. Copies already kept run out within the week.
 
 ## Statistics
 
