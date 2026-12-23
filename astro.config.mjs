@@ -24,6 +24,14 @@ const changed = Object.fromEntries(
 );
 const newest = new Date(Math.max(...Object.values(changed).map(Number)));
 
+/** `client:wanted`, for the search menu. @returns {import('astro').AstroIntegration} */
+const clientWanted = () => ({
+  name: 'client-wanted',
+  hooks: {
+    'astro:config:setup': ({ addClientDirective }) => addClientDirective({ name: 'wanted', entrypoint: './src/lib/search/client-wanted.ts' }),
+  },
+});
+
 export default defineConfig({
   // Hosted at theaddonn.dev on Cloudflare. Set these to host somewhere else, e.g. BASE_PATH=/blog for a GitHub Pages project site. See the README.
   site: process.env.SITE_URL ?? 'https://theaddonn.dev',
@@ -31,6 +39,7 @@ export default defineConfig({
   devToolbar: { enabled: false },
   integrations: [
     react(),
+    clientWanted(),
     mdx(),
     sitemap({
       // The statistics page is the author's own; search engines have no use for it.

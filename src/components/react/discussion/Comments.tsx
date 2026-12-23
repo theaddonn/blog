@@ -12,16 +12,20 @@
  */
 
 import { track } from '@/lib/stats/track';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { notice } from '@/lib/notice';
 import { api, load, loaded, shownCount, update, useDiscussion, type CommentData, type Me } from './api';
-import { Comment, useMaxDepth, type Thread } from './Comment';
+import type { Comment as CommentItem, Thread } from './Comment';
 import { Composer } from './Composer';
 import { SignIn } from './SignIn';
 import { Avatar } from './Avatar';
-import { Moderation } from './Moderation';
+import { Boundary } from './Boundary';
 import { BAR, PostVotes, ShareButton } from './PostBar';
 import { pageUrl } from './share';
+import { useMaxDepth } from './useMaxDepth';
+
+// Only the site's author has this list.
+const Moderation = lazy(() => import('./Moderation').then((module) => ({ default: module.Moderation })));
 
 type Sort = 'top' | 'new';
 
@@ -40,8 +44,29 @@ function useOrder(comments: CommentData[] | undefined, sort: Sort) {
   return (a: CommentData, b: CommentData) => (place?.get(a.id) ?? -a.createdAt) - (place?.get(b.id) ?? -b.createdAt);
 }
 
+/**
+ * What draws a comment: its Markdown, its menu. More than half of what the comments weigh, so it is
+ * fetched once there is a comment to draw. Not `lazy`: the thread has to know when it is there, to
+ * scroll to a comment someone followed a link to.
+ */
+function useCommentItem(needed: boolean) {
+  const [Item, setItem] = useState<typeof CommentItem | null>(null);
+  const [failed, setFailed] = useState(false);
+  const fetchItem = () => {
+    setFailed(false);
+    import('./Comment').then((module) => setItem(() => module.Comment), () => setFailed(true));
+  };
+  useEffect(() => {
+    if (needed && !Item) fetchItem();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [needed]);
+  return { Item, failed, fetchItem };
+}
+
 export default function Comments({ post }: { post: string }) {
-  const { status, data, config } = useDiscussion(post);
+  const discussion = useDiscussion(post);
+  const { data, config } = discussion;
+  const { Item, failed, fetchItem } = useCommentItem(Boolean(data?.comments.length));
   const [sort, setSort] = useState<Sort>('top');
   // Deep threads open on their own ("continue this thread").
   const [focus, setFocus] = useState<string | null>(null);
@@ -84,13 +109,15 @@ export default function Comments({ post }: { post: string }) {
 
   useEffect(() => {
     const show = toShow.current;
-    if (!show) return;
+    const element = show && document.getElementById(`comment-${show.id}`);
+    // The very first comment is written before what draws it has arrived; it is shown when it has.
+    if (!element) return;
     toShow.current = null;
-    document.getElementById(`comment-${show.id}`)?.scrollIntoView({ block: show.block });
+    element.scrollIntoView({ block: show.block });
   });
 
   // A link to one comment (`#comment-<id>`): followed once the comments are here, and whenever the address changes.
-  const ready = status === 'ready';
+  const ready = discussion.status === 'ready';
   useEffect(() => {
     if (!ready) return;
     const follow = () => {
@@ -150,8 +177,8 @@ export default function Comments({ post }: { post: string }) {
       </div>
 
       <div className="mt-2.5">
-        {status === 'loading' && <p className="text-sm text-mute">Loading comments…</p>}
-        {status === 'error' && (
+        {discussion.status === 'loading' && <p className="text-sm text-mute">Loading comments…</p>}
+        {discussion.status === 'error' && (
           <p className="text-sm text-mute">
             Comments didn't load.{' '}
             <button type="button" className="link" onClick={() => load(post)}>
@@ -159,10 +186,16 @@ export default function Comments({ post }: { post: string }) {
             </button>
           </p>
         )}
-        {status === 'ready' && data && config && (
+        {discussion.status === 'ready' && data && config && (
           <>
             {data.me ? <NewComment post={post} me={data.me} onSent={arrive} /> : <SignIn {...config} />}
-            {data.me?.admin && <Moderation post={post} comments={data.comments} />}
+            {data.me?.admin && (
+              <Boundary instead={<p className="mt-3 text-xs text-mute">The waiting list didn't load.</p>}>
+                <Suspense>
+                  <Moderation post={post} comments={data.comments} />
+                </Suspense>
+              </Boundary>
+            )}
             {focused && (
               <button
                 type="button"
@@ -176,10 +209,20 @@ export default function Comments({ post }: { post: string }) {
                 ← all comments
               </button>
             )}
-            {top.length > 0 && (
+            {top.length > 0 && !Item && (
+              <p className="mt-8 text-sm text-mute">
+                {failed ? "Comments didn't load. " : 'Loading comments…'}
+                {failed && (
+                  <button type="button" className="link" onClick={fetchItem}>
+                    Try again
+                  </button>
+                )}
+              </p>
+            )}
+            {top.length > 0 && Item && (
               <ul className="mt-8 grid gap-7">
                 {top.map((comment) => (
-                  <Comment key={comment.id} comment={comment} thread={thread} depth={0} />
+                  <Item key={comment.id} comment={comment} thread={thread} depth={0} />
                 ))}
               </ul>
             )}

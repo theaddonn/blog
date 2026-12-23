@@ -52,7 +52,7 @@ export default function CommandMenu({ indexUrl, homeUrl, rssUrl, email, links }:
   const docs = useSearchIndex(indexUrl, open);
   const [recent, remember] = useRecent(open);
   const { commands, run } = useCommands({ email, rssUrl, links });
-  useMenuShortcuts(setOpen);
+  useMenuShortcuts(setOpen, setQuery);
 
   const terms = useMemo(() => toTerms(query), [query]);
   const searching = terms.length > 0 && docs !== null;
@@ -157,6 +157,12 @@ export default function CommandMenu({ indexUrl, homeUrl, rssUrl, email, links }:
         <Command.Input
           value={query}
           onValueChange={setQuery}
+          // The dialog selects what is in the field when it opens. Opened with something typed on the
+          // way (client-wanted.ts), the next letter would replace it: the caret goes to its end.
+          onFocus={(event) => {
+            const field = event.currentTarget;
+            queueMicrotask(() => field.setSelectionRange(field.value.length, field.value.length));
+          }}
           placeholder="search writing, projects, areas…"
           className="h-14 w-full bg-transparent text-base text-ink outline-none placeholder:text-mute"
         />
